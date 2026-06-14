@@ -48,10 +48,16 @@
   - 8 SVG arc gauges (RPM, MPH, Coolant, Boost, IAT, Throttle, MAF, Battery) with safe/warn/danger color zones
   - DTC scan + clear with internal P-code lookup table (80+ codes incl. EcoBoost & Powerstroke specifics)
 
+### Iteration 4 (Auto-Record loop)
+- **Live Dash REC button** — toggles a recording session that buffers every gauge sample with a timestamp
+- On STOP → builds a TORQUE PRO-compatible CSV (header `Time,RPM(RPM),Vehicle Speed (MPH),ECT,IAT,Boost(psi),TPS(%),MAF`), uploads via `POST /api/vehicles/{vid}/datalogs`, and (if AUTO_AI_ANALYZE checkbox is on) chains directly into the Claude Sonnet 4.5 refinement pipeline
+- Auto-navigates to `/garage/:id` after analysis so user sees the parsed log + refined params
+- Closure-safe via `recordingRef` (toggling during an active poll loop reads the latest value)
+- Closes the drive → log → AI → tune loop entirely from the phone in the truck
+
 ## Tests
-- Iteration 1: 19/19 backend pass
-- Iteration 2: 21/21 backend pass
-- Iteration 3: 19/19 backend pass (incl. real Claude Sonnet 4.5 analyze) + frontend flows green
+- Iteration 1-3: 19/19 backend pass each round
+- Iteration 4: verified end-to-end via headless browser (REC → STOP → upload → AI analyze → navigate)
 
 ## User Personas
 - F150 owner / weekend tuner who wants to draft parameters before paying a calibrator

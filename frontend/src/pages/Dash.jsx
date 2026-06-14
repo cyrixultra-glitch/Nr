@@ -2,10 +2,19 @@ import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { ELM327, DemoFeed, isWebBluetoothSupported, kphToMph, cToF, kpaToPsi } from "../lib/elm327";
-import Gauge, { MiniReadout } from "../components/Gauge";
+import Gauge from "../components/Gauge";
 import { Button } from "../components/ui/button";
-import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2 } from "lucide-react";
+import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+
+const REC_CSV_HEADER = "Time,RPM(RPM),Vehicle Speed (MPH),ECT,IAT,Boost(psi),TPS(%),MAF";
+
+function buildRecCsv(samples) {
+  const rows = samples.map((s) =>
+    [s.t, s.rpm ?? "", s.speed ?? "", s.coolant ?? "", s.iat ?? "", s.boost ?? "", s.tps ?? "", s.maf ?? ""].join(",")
+  );
+  return REC_CSV_HEADER + "\n" + rows.join("\n");
+}
 
 export default function Dash() {
   const { id: vehicleId } = useParams();
@@ -18,6 +27,15 @@ export default function Dash() {
   const [dtcs, setDtcs] = useState(null);
   const [scanning, setScanning] = useState(false);
   const stopRef = useRef(false);
+
+  // Recording state
+  const [recording, setRecording] = useState(false);
+  const recordingRef = useRef(false);
+  const [recCount, setRecCount] = useState(0);
+  const [uploading, setUploading] = useState(false);
+  const [autoAnalyze, setAutoAnalyze] = useState(true);
+  const recBufferRef = useRef([]);
+  const recStartRef = useRef(0);
 
   useEffect(() => {
     if (vehicleId) api.getVehicle(vehicleId).then(setVehicle).catch(() => toast.error("Vehicle not found"));
@@ -59,6 +77,10 @@ export default function Dash() {
 
   const stop = async () => {
     stopRef.current = true;
+    recordingRef.current = false;
+    setRecording(false);
+    recBufferRef.current = [];
+    setRecCount(0);
     try {
       await feedRef.current?.disconnect?.();
     } catch (err) {
@@ -84,12 +106,77 @@ export default function Dash() {
           safe(() => feedRef.current.readMAPkpa()),
           safe(() => feedRef.current.readBatteryV()),
         ]);
-        setData({ rpm, speed: kphToMph(speedK), coolant: cToF(coolantC), iat: cToF(iatC),
-                  tps, maf: mafGs, boost: kpaToPsi(mapK), battery: batV });
+        const sample = {
+          rpm,
+          speed: kphToMph(speedK),
+          coolant: cToF(coolantC),
+          iat: cToF(iatC),
+          tps,
+          maf: mafGs,
+          boost: kpaToPsi(mapK),
+          battery: batV,
+        };
+        setData(sample);
+
+        // If recording, push timestamped row into the buffer
+        if (recordingRef.current) {
+          const t = ((Date.now() - recStartRef.current) / 1000).toFixed(2);
+          recBufferRef.current.push({ t, ...sample });
+          setRecCount(recBufferRef.current.length);
+        }
       } catch (err) {
         console.warn("OBD poll error:", err);
       }
       await new Promise((r) => setTimeout(r, mode === "demo" ? 350 : 200));
+    }
+  };
+
+  const toggleRecording = async () => {
+    if (!feedRef.current) {
+      toast.error("Connect to ELM327 or start DEMO first");
+      return;
+    }
+    if (!recording) {
+      // Start
+      recBufferRef.current = [];
+      recStartRef.current = Date.now();
+      setRecCount(0);
+      recordingRef.current = true;
+      setRecording(true);
+      toast.success("Recording started — drive normally");
+      return;
+    }
+    // Stop → build CSV → upload → maybe analyze
+    recordingRef.current = false;
+    setRecording(false);
+    const samples = recBufferRef.current;
+    if (samples.length < 5) {
+      toast.error("Too few samples — record at least 5 seconds of driving");
+      return;
+    }
+    const csv = buildRecCsv(samples);
+    const blob = new Blob([csv], { type: "text/csv" });
+    const filename = `live_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv`;
+    const file = new File([blob], filename, { type: "text/csv" });
+
+    setUploading(true);
+    try {
+      const datalog = await api.uploadDatalog(vehicleId, file);
+      toast.success(`Datalog uploaded — ${samples.length} samples`);
+      if (autoAnalyze) {
+        toast.message("Running AI refinement…");
+        try {
+          await api.analyzeDatalog(vehicleId, datalog.id);
+          toast.success("AI refinement ready");
+          nav(`/garage/${vehicleId}`);
+        } catch (e) {
+          toast.error(e?.response?.data?.detail || "AI analysis failed — datalog saved");
+        }
+      }
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Upload failed");
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -183,6 +270,59 @@ export default function Dash() {
               <Gauge testid="gauge-maf"     label="MAF"      value={data.maf}     unit="g/s" min={0} max={300}  warn={250} danger={280}  size={170} />
               <Gauge testid="gauge-battery" label="BATTERY"  value={data.battery} unit="V"   min={11} max={15}  warn={11.5} danger={11}  size={170} />
             </div>
+
+            {/* Record section — turns the dash into an auto-logger */}
+            <section className="mt-8 border border-zinc-800 bg-zinc-950 p-5" data-testid="rec-section">
+              <div className="flex justify-between items-center mb-4 gap-4 flex-wrap">
+                <div>
+                  <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">AUTO_RECORD</div>
+                  <h3 className="font-display text-xl mt-1">Drive → Log → AI Refine</h3>
+                  <p className="text-xs text-zinc-500 mt-1 max-w-md">
+                    Press REC, drive normally for a couple of minutes, press STOP — the dash auto-uploads the log and
+                    the AI refines this vehicle's most recent tune.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:items-end gap-2">
+                  <label className="flex items-center gap-2 text-[11px] font-mono-data text-zinc-400 uppercase tracking-widest cursor-pointer" data-testid="rec-autoanalyze">
+                    <input
+                      type="checkbox"
+                      checked={autoAnalyze}
+                      onChange={(e) => setAutoAnalyze(e.target.checked)}
+                      className="accent-cyan-500"
+                    />
+                    AUTO_AI_ANALYZE ON STOP
+                  </label>
+                  <Button
+                    data-testid="rec-toggle-btn"
+                    onClick={toggleRecording}
+                    disabled={uploading}
+                    className={`rounded-none text-xs uppercase tracking-widest font-bold ${
+                      recording
+                        ? "bg-red-500 hover:bg-red-400 text-white animate-pulse"
+                        : "bg-cyan-500 hover:bg-cyan-400 text-black"
+                    }`}
+                  >
+                    {uploading ? (
+                      <><Sparkles className="w-4 h-4 animate-pulse" /> PROCESSING…</>
+                    ) : recording ? (
+                      <><Square className="w-4 h-4" /> STOP & UPLOAD</>
+                    ) : (
+                      <><Circle className="w-4 h-4 fill-red-500" /> REC</>
+                    )}
+                  </Button>
+                </div>
+              </div>
+              {recording && (
+                <div className="border border-red-900 bg-red-950/30 p-3 flex items-center gap-3 font-mono-data text-xs" data-testid="rec-indicator">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+                  <span className="text-red-400 uppercase tracking-widest">RECORDING</span>
+                  <span className="text-zinc-400">·</span>
+                  <span className="text-white" data-testid="rec-sample-count">{recCount} samples</span>
+                  <span className="text-zinc-400">·</span>
+                  <span className="text-zinc-500">{((recCount * (mode === "demo" ? 0.35 : 0.2))).toFixed(1)}s elapsed</span>
+                </div>
+              )}
+            </section>
 
             {/* DTC scan section */}
             <section className="mt-8 border border-zinc-800 bg-zinc-950 p-5" data-testid="dtc-section">
