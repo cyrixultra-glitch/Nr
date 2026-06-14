@@ -25,8 +25,8 @@ DTC_CODES = {
     "P0190": "Fuel Rail Pressure Sensor Circuit",
     # P02xx — Injectors
     "P0200": "Injector Circuit Malfunction",
-    "P0234": "Turbocharger Overboost Condition",
-    "P0299": "Turbocharger Underboost Condition",
+    "P0299": "Turbocharger Underboost — common on EcoBoost when intercooler is iced or wastegate sticks",
+    "P0087": "Fuel Rail / System Pressure Too Low",
     # P03xx — Misfire
     "P0300": "Random / Multiple Cylinder Misfire Detected",
     "P0301": "Cylinder 1 Misfire Detected",
@@ -61,7 +61,6 @@ DTC_CODES = {
     "P1518": "Intake Manifold Runner Control Stuck Open",
     "P144A": "EVAP Canister Purge Valve Open",
     "P024C": "Throttle Actuator Control Range/Performance",
-    "P0299": "Turbocharger Underboost — common on EcoBoost when intercooler is iced or wastegate sticks",
     "P0087": "Fuel Rail / System Pressure Too Low",
     # Diesel-specific (6.7L Powerstroke)
     "P132B": "Turbocharger Boost Control Position Performance",

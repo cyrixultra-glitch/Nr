@@ -36,9 +36,22 @@
 - AI Builder includes vehicle picker + uses dynamic schema for full 30-param generation
 - PUT /api/tunes validates engine match when changing vehicle_id
 
+### Iteration 3 (Engine Sync / Datalog AI / Stock Files / Live Dash)
+- **Engine-change impact preview** — `/api/vehicles/{vid}/engine-change-impact` lists affected linked tunes; PUT vehicle returns 409 if mismatch unless `?unlink_mismatched=true` is passed
+- **Datalog CSV import** — upload from FORScan / SCT Livelink / Torque Pro; backend auto-detects 13 signals (RPM, MAP, IAT, KR, AFR, MAF, TPS, STFT, LTFT, EGT, etc.), computes summary stats and flags events (knock retard > 2°, lean AFR under boost, heat soak, fuel trim drift)
+- **AI datalog refinement** — `/api/vehicles/{vid}/datalogs/{did}/analyze` sends the parsed summary to Claude Sonnet 4.5, returns a refined parameter set + rationale + events_addressed; clamped to engine ranges
+- **Stock-file backup tracking** — metadata-only records (filename, source tool, file kind, storage location, size, notes); file content stays on user's machine
+- **Vehicle Detail page** (`/garage/:id`) — config, engine swap with preview, datalogs with analysis modal, stock files
+- **Live Dash** (`/dash/:id`) — mobile/tablet-optimized digital instrument cluster:
+  - Web Bluetooth ELM327 connection (Chrome Android + desktop)
+  - Demo mode fallback when no adapter
+  - 8 SVG arc gauges (RPM, MPH, Coolant, Boost, IAT, Throttle, MAF, Battery) with safe/warn/danger color zones
+  - DTC scan + clear with internal P-code lookup table (80+ codes incl. EcoBoost & Powerstroke specifics)
+
 ## Tests
-- Iteration 1: 19/19 backend pass (`/app/backend/tests/backend_test.py`)
-- Iteration 2: 21/21 backend pass + all new frontend flows verified
+- Iteration 1: 19/19 backend pass
+- Iteration 2: 21/21 backend pass
+- Iteration 3: 19/19 backend pass (incl. real Claude Sonnet 4.5 analyze) + frontend flows green
 
 ## User Personas
 - F150 owner / weekend tuner who wants to draft parameters before paying a calibrator

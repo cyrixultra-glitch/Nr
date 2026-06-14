@@ -131,8 +131,10 @@ export default function Dash() {
           <ConnectionBadge mode={mode} adapter={adapterName} />
           {mode === "idle" || mode === "connecting" ? (
             <>
-              <Button data-testid="dash-connect-bt" onClick={() => start("bluetooth")} disabled={mode === "connecting"}
-                className="rounded-none bg-cyan-500 hover:bg-cyan-400 text-black text-xs uppercase tracking-widest font-bold">
+              <Button data-testid="dash-connect-bt" onClick={() => start("bluetooth")}
+                disabled={mode === "connecting" || !isWebBluetoothSupported()}
+                title={isWebBluetoothSupported() ? "Pair an ELM327 Bluetooth adapter" : "Web Bluetooth unavailable — use Chrome on Android/desktop"}
+                className="rounded-none bg-cyan-500 hover:bg-cyan-400 text-black text-xs uppercase tracking-widest font-bold disabled:opacity-40">
                 <Bluetooth className="w-4 h-4" /> CONNECT
               </Button>
               <Button data-testid="dash-demo" onClick={() => start("demo")} variant="outline"
@@ -157,16 +159,16 @@ export default function Dash() {
           <>
             {/* Gauges — wrap into mobile 2-col / tablet 3-col / desktop 4-col */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 place-items-center" data-testid="dash-gauges">
-              <Gauge testid="g-rpm"     label="RPM"    value={data.rpm}     unit=""    min={0} max={7000} warn={5500} danger={6500} size={170} />
-              <Gauge testid="g-speed"   label="MPH"    value={data.speed}   unit="mph" min={0} max={160}  warn={90}  danger={130}  size={170} />
-              <Gauge testid="g-coolant" label="COOLANT" value={data.coolant} unit="°F"  min={120} max={240} warn={215} danger={230} size={170} />
+              <Gauge testid="gauge-rpm"     label="RPM"      value={data.rpm}     unit=""    min={0} max={7000} warn={5500} danger={6500} size={170} />
+              <Gauge testid="gauge-speed"   label="MPH"      value={data.speed}   unit="mph" min={0} max={160}  warn={90}  danger={130}  size={170} />
+              <Gauge testid="gauge-coolant" label="COOLANT"  value={data.coolant} unit="°F"  min={120} max={240} warn={215} danger={230} size={170} />
               {isTurbo && (
-                <Gauge testid="g-boost" label="BOOST"  value={data.boost}   unit="psi" min={-15} max={30}  warn={20}  danger={25}   size={170} />
+                <Gauge testid="gauge-boost" label="BOOST"    value={data.boost}   unit="psi" min={-15} max={30}  warn={20}  danger={25}   size={170} />
               )}
-              <Gauge testid="g-iat"     label="IAT"    value={data.iat}     unit="°F"  min={32} max={200} warn={140} danger={170}  size={170} />
-              <Gauge testid="g-tps"     label="THROTTLE" value={data.tps}   unit="%"   min={0} max={100}  warn={85}  danger={95}   size={170} />
-              <Gauge testid="g-maf"     label="MAF"    value={data.maf}     unit="g/s" min={0} max={300}  warn={250} danger={280}  size={170} />
-              <Gauge testid="g-bat"     label="BATTERY" value={data.battery} unit="V"   min={11} max={15}  warn={11.5} danger={11}  size={170} />
+              <Gauge testid="gauge-iat"     label="IAT"      value={data.iat}     unit="°F"  min={32} max={200} warn={140} danger={170}  size={170} />
+              <Gauge testid="gauge-tps"     label="THROTTLE" value={data.tps}     unit="%"   min={0} max={100}  warn={85}  danger={95}   size={170} />
+              <Gauge testid="gauge-maf"     label="MAF"      value={data.maf}     unit="g/s" min={0} max={300}  warn={250} danger={280}  size={170} />
+              <Gauge testid="gauge-battery" label="BATTERY"  value={data.battery} unit="V"   min={11} max={15}  warn={11.5} danger={11}  size={170} />
             </div>
 
             {/* DTC scan section */}
