@@ -277,6 +277,13 @@ async def get_tune(tune_id: str):
 @api_router.put("/tunes/{tune_id}", response_model=Tune)
 async def update_tune(tune_id: str, payload: TuneUpdate):
     existing = await _get_tune(tune_id)
+    # If linking to a vehicle, validate engine match
+    if payload.vehicle_id is not None and payload.vehicle_id != "":
+        v = await db.vehicles.find_one({"id": payload.vehicle_id}, {"_id": 0})
+        if not v:
+            raise HTTPException(status_code=404, detail="Vehicle not found")
+        if v["engine_id"] != existing["engine_id"]:
+            raise HTTPException(status_code=400, detail="Vehicle engine does not match tune engine")
     # Save current snapshot as revision
     revision = {
         "rev_id": str(uuid.uuid4()),
@@ -285,6 +292,7 @@ async def update_tune(tune_id: str, payload: TuneUpdate):
         "name": existing["name"],
         "goal": existing["goal"],
         "fuel_octane": existing["fuel_octane"],
+        "notes": existing.get("notes", ""),
     }
     updates = {k: v for k, v in payload.model_dump(exclude_none=True).items()}
     updates["updated_at"] = _now()

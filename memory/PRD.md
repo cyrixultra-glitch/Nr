@@ -16,20 +16,29 @@
 - **Theme**: Dark tactical motorsport (MoTeC/AEM-inspired), JetBrains Mono for data, Chivo display, cyan #06B6D4 accents
 
 ## What's Implemented (Feb 2026)
+### Iteration 1 (MVP)
 - 5-engine spec library with safe/max ranges per parameter (`/app/backend/engines.py`)
 - Tune CRUD + 20-deep version history (`/api/tunes`)
 - Real-time HP/TQ + dyno curve simulator (`/api/simulate`)
 - AI tune generator with parameter clamping (`/api/ai/suggest`)
 - Multi-format export endpoint (`/api/tunes/{id}/export?format=json|csv|xml`)
-- Dashboard (list/create/delete/export)
-- Tune Editor (4 param groups · live simulation · revisions · warnings)
-- Simulator (engine + octane + 4 scenario presets · Recharts dyno curve)
-- AI Builder (terminal-style UI · prompt suggestions · save→editor)
-- Compare (side-by-side delta table)
+- Dashboard, Tune Editor (4 groups), Simulator, AI Builder (terminal UI), Compare
+
+### Iteration 2 (Multi-vehicle / VIN-lock / Expanded params)
+- **Garage** — vehicle profiles with 17-char VIN validation (no I/O/Q), year/model/trim/odometer/mods
+- Vehicle catalog covers F150, F250, F350, Ranger, Bronco (8 engines total)
+- Tunes can be linked to a vehicle; engine auto-locks to vehicle engine in create flows
+- **VIN-stamped exports** — JSON / XML now carry `<Vehicle><VIN>...</VIN></Vehicle>` block, filename includes last 6 of VIN
+- ExportModal shows green VIN_LOCKED or amber NO_VIN_LINKED banner
+- Dashboard `?vehicle=<id>` filter chip, tune cards show VIN row
+- **Expanded ~30 ECU params per engine, grouped by 7 categories**: spark, fuel, air (incl. **ve_table_threshold_pct = Exhaust Flow Efficiency**, VVT, MAF), boost, limiters, trans, drive
+- Editor renders categories dynamically (NA engines hide BOOST; diesel shows VGT vane duty)
+- AI Builder includes vehicle picker + uses dynamic schema for full 30-param generation
+- PUT /api/tunes validates engine match when changing vehicle_id
 
 ## Tests
-- Backend pytest: 19/19 pass at `/app/backend/tests/backend_test.py`
-- Frontend: all flows verified by testing agent (iteration_1.json)
+- Iteration 1: 19/19 backend pass (`/app/backend/tests/backend_test.py`)
+- Iteration 2: 21/21 backend pass + all new frontend flows verified
 
 ## User Personas
 - F150 owner / weekend tuner who wants to draft parameters before paying a calibrator
