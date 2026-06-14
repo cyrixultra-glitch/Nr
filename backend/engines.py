@@ -1,109 +1,213 @@
-"""F150 engine specifications and safe parameter ranges.
+"""F150 / Ford truck engine specs with expanded ECU parameters organized by category.
 
-These ranges are conservative estimates derived from public tuner forums (SCT, HP Tuners,
-5StarTuning, Livernois). Values are approximate baselines for hobbyist tune editing —
-they are NOT a substitute for a dyno or a professional calibrator.
+Categories:
+- spark    : ignition timing & knock control
+- fuel     : air/fuel ratio, fuel trim, injection
+- air      : volumetric efficiency (VE/exhaust flow), VVT, MAF
+- boost    : turbo-only — boost target, wastegate, overboost protection
+- limiters : rev, speed, line pressure caps
+- trans    : transmission shift behaviour
+- drive    : drivability — fan temps, pedal map, cold start
+
+Values are conservative public-tuner approximations (SCT, HP Tuners, 5StarTuning,
+Livernois, MPT). They are tune *blueprints* — your final tune still needs to be
+VIN-locked onto your truck's strategy code via SCT Advantage III or HP Tuners VCM Suite.
 """
+from typing import Dict
+
+
+def _base_params(aspiration: str, redline: int, top_speed: int) -> Dict[str, dict]:
+    """Generate the full parameter dict for an engine.
+
+    The same 20-ish ECU adjustables, with safe ranges keyed off engine attributes.
+    Turbo-only params (boost_target_psi, wastegate_duty_pct, boost_ramp_rate_psi_s,
+    overboost_protection_psi, anti_lag_enable) are zeroed for NA engines.
+    """
+    is_turbo = "turbo" in aspiration
+
+    p: Dict[str, dict] = {
+        # ── SPARK & KNOCK ─────────────────────────────────────────
+        "spark_advance_deg": {"min": -3, "max": 8, "stock": 0, "safe_max": 4,
+                              "unit": "°", "label": "Spark Advance (global)", "category": "spark"},
+        "high_load_timing_pct": {"min": 80, "max": 120, "stock": 100, "safe_max": 110,
+                                 "unit": "%", "label": "High-Load Timing Mult", "category": "spark"},
+        "part_throttle_timing_deg": {"min": -3, "max": 6, "stock": 0, "safe_max": 4,
+                                     "unit": "°", "label": "Part-Throttle Timing", "category": "spark"},
+        "knock_sensitivity_pct": {"min": 50, "max": 150, "stock": 100, "safe_max": 130,
+                                  "unit": "%", "label": "Knock Sensor Sensitivity", "category": "spark"},
+
+        # ── FUEL & AFR ───────────────────────────────────────────
+        "fuel_trim_pct": {"min": -10, "max": 15, "stock": 0, "safe_max": 10,
+                          "unit": "%", "label": "Fuel Trim (LTFT)", "category": "fuel"},
+        "afr_wot_target": {"min": 10.5, "max": 14.0, "stock": 12.5, "safe_max": 13.2,
+                           "unit": "AFR", "label": "WOT AFR Target", "category": "fuel"},
+        "cold_start_enrich_pct": {"min": 0, "max": 60, "stock": 25, "safe_max": 50,
+                                  "unit": "%", "label": "Cold-Start Enrichment", "category": "fuel"},
+        "injector_scaling_pct": {"min": 90, "max": 130, "stock": 100, "safe_max": 120,
+                                 "unit": "%", "label": "Injector Scaling", "category": "fuel"},
+        "e85_blend_pct": {"min": 0, "max": 85, "stock": 0, "safe_max": 50,
+                          "unit": "%", "label": "E85 Blend %", "category": "fuel"},
+
+        # ── AIR & EXHAUST FLOW ───────────────────────────────────
+        "ve_table_threshold_pct": {"min": 80, "max": 130, "stock": 100, "safe_max": 120,
+                                   "unit": "%", "label": "Exhaust Flow Efficiency Threshold (VE)",
+                                   "category": "air"},
+        "vvt_intake_deg": {"min": -10, "max": 25, "stock": 0, "safe_max": 18,
+                           "unit": "°", "label": "VVT Intake Cam Angle", "category": "air"},
+        "vvt_exhaust_deg": {"min": -10, "max": 25, "stock": 0, "safe_max": 18,
+                            "unit": "°", "label": "VVT Exhaust Cam Angle", "category": "air"},
+        "maf_scaling_pct": {"min": 85, "max": 120, "stock": 100, "safe_max": 115,
+                            "unit": "%", "label": "MAF Sensor Scaling", "category": "air"},
+        "throttle_response_pct": {"min": 70, "max": 150, "stock": 100, "safe_max": 140,
+                                  "unit": "%", "label": "Throttle Response Curve", "category": "air"},
+
+        # ── BOOST CONTROL (turbo) ────────────────────────────────
+        "boost_target_psi": {"min": 14, "max": 28, "stock": 18, "safe_max": 24,
+                             "unit": "psi", "label": "Boost Target",
+                             "category": "boost"} if is_turbo else
+                            {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                             "unit": "psi", "label": "Boost Target (N/A)", "category": "boost"},
+        "wastegate_duty_pct": {"min": 50, "max": 95, "stock": 75, "safe_max": 90,
+                               "unit": "%", "label": "Wastegate Duty",
+                               "category": "boost"} if is_turbo else
+                              {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                               "unit": "%", "label": "Wastegate Duty (N/A)", "category": "boost"},
+        "boost_ramp_rate_psi_s": {"min": 5, "max": 30, "stock": 12, "safe_max": 22,
+                                  "unit": "psi/s", "label": "Boost Ramp Rate",
+                                  "category": "boost"} if is_turbo else
+                                 {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                                  "unit": "psi/s", "label": "Boost Ramp (N/A)", "category": "boost"},
+        "overboost_protection_psi": {"min": 20, "max": 35, "stock": 26, "safe_max": 30,
+                                     "unit": "psi", "label": "Overboost Cutoff",
+                                     "category": "boost"} if is_turbo else
+                                    {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                                     "unit": "psi", "label": "Overboost (N/A)", "category": "boost"},
+
+        # ── LIMITERS ─────────────────────────────────────────────
+        "rev_limiter_rpm": {"min": int(redline * 0.95), "max": int(redline * 1.1),
+                            "stock": redline, "safe_max": int(redline * 1.06),
+                            "unit": "RPM", "label": "Rev Limiter", "category": "limiters"},
+        "speed_limiter_mph": {"min": 80, "max": top_speed + 20,
+                              "stock": min(109, top_speed), "safe_max": top_speed,
+                              "unit": "MPH", "label": "Speed Limiter", "category": "limiters"},
+
+        # ── TRANSMISSION ─────────────────────────────────────────
+        "shift_firmness_pct": {"min": 0, "max": 100, "stock": 40, "safe_max": 90,
+                               "unit": "%", "label": "Shift Firmness", "category": "trans"},
+        "torque_management_pct": {"min": 0, "max": 100, "stock": 70, "safe_max": 100,
+                                  "unit": "%", "label": "Torque Management", "category": "trans"},
+        "tc_lockup_rpm": {"min": 1200, "max": 3000, "stock": 1800, "safe_max": 2600,
+                          "unit": "RPM", "label": "TC Lockup RPM", "category": "trans"},
+        "line_pressure_pct": {"min": 90, "max": 140, "stock": 100, "safe_max": 130,
+                              "unit": "%", "label": "Line Pressure", "category": "trans"},
+        "shift_point_wot_rpm": {"min": int(redline * 0.7), "max": redline,
+                                "stock": int(redline * 0.85), "safe_max": int(redline * 0.97),
+                                "unit": "RPM", "label": "WOT Shift Point", "category": "trans"},
+
+        # ── DRIVABILITY ──────────────────────────────────────────
+        "fan_on_temp_f": {"min": 180, "max": 230, "stock": 215, "safe_max": 225,
+                          "unit": "°F", "label": "Cooling Fan ON Temp", "category": "drive"},
+        "fan_off_temp_f": {"min": 170, "max": 220, "stock": 200, "safe_max": 215,
+                           "unit": "°F", "label": "Cooling Fan OFF Temp", "category": "drive"},
+        "cold_idle_rpm": {"min": 600, "max": 1400, "stock": 900, "safe_max": 1300,
+                          "unit": "RPM", "label": "Cold Idle RPM", "category": "drive"},
+        "pedal_map_aggression_pct": {"min": 50, "max": 150, "stock": 100, "safe_max": 140,
+                                     "unit": "%", "label": "Pedal Map Aggression", "category": "drive"},
+        "anti_lag_enable": {"min": 0, "max": 1, "stock": 0, "safe_max": 1,
+                            "unit": "", "label": "Anti-Lag",
+                            "category": "drive"} if is_turbo else
+                           {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                            "unit": "", "label": "Anti-Lag (N/A)", "category": "drive"},
+    }
+    return p
+
+
+def _engine(eid: str, label: str, disp: float, aspiration: str,
+            hp: int, tq: int, redline: int, top_speed: int = 130,
+            overrides: dict | None = None) -> dict:
+    params = _base_params(aspiration, redline, top_speed)
+    if overrides:
+        for k, patch in overrides.items():
+            if k in params:
+                params[k].update(patch)
+    return {
+        "id": eid, "label": label, "displacement_l": disp, "aspiration": aspiration,
+        "stock_hp": hp, "stock_tq": tq, "redline_rpm": redline, "params": params,
+    }
+
 
 ENGINES = {
-    "3.5L_ECOBOOST": {
-        "id": "3.5L_ECOBOOST",
-        "label": "3.5L EcoBoost V6 (Twin-Turbo)",
-        "displacement_l": 3.5,
-        "aspiration": "twin-turbo",
-        "stock_hp": 365,
-        "stock_tq": 420,
-        "redline_rpm": 6000,
-        "params": {
-            "spark_advance_deg": {"min": -3, "max": 6, "stock": 0, "safe_max": 4, "unit": "°", "label": "Spark Advance"},
-            "boost_target_psi": {"min": 14, "max": 28, "stock": 18, "safe_max": 24, "unit": "psi", "label": "Boost Target"},
-            "fuel_trim_pct": {"min": -10, "max": 15, "stock": 0, "safe_max": 10, "unit": "%", "label": "Fuel Trim"},
-            "wastegate_duty_pct": {"min": 50, "max": 95, "stock": 75, "safe_max": 90, "unit": "%", "label": "Wastegate Duty"},
-            "rev_limiter_rpm": {"min": 5800, "max": 6800, "stock": 6000, "safe_max": 6500, "unit": "RPM", "label": "Rev Limiter"},
-            "speed_limiter_mph": {"min": 100, "max": 155, "stock": 109, "safe_max": 150, "unit": "MPH", "label": "Speed Limiter"},
-            "shift_firmness_pct": {"min": 0, "max": 100, "stock": 40, "safe_max": 90, "unit": "%", "label": "Shift Firmness"},
-            "torque_management_pct": {"min": 0, "max": 100, "stock": 70, "safe_max": 100, "unit": "%", "label": "Torque Management"},
+    "3.5L_ECOBOOST": _engine(
+        "3.5L_ECOBOOST", "3.5L EcoBoost V6 (Twin-Turbo)", 3.5, "twin-turbo",
+        365, 420, 6000, 150,
+        overrides={
+            "boost_target_psi": {"max": 28, "stock": 18, "safe_max": 24},
         },
-    },
-    "2.7L_ECOBOOST": {
-        "id": "2.7L_ECOBOOST",
-        "label": "2.7L EcoBoost V6 (Twin-Turbo)",
-        "displacement_l": 2.7,
-        "aspiration": "twin-turbo",
-        "stock_hp": 325,
-        "stock_tq": 375,
-        "redline_rpm": 6250,
-        "params": {
-            "spark_advance_deg": {"min": -3, "max": 6, "stock": 0, "safe_max": 4, "unit": "°", "label": "Spark Advance"},
-            "boost_target_psi": {"min": 12, "max": 25, "stock": 17, "safe_max": 22, "unit": "psi", "label": "Boost Target"},
-            "fuel_trim_pct": {"min": -10, "max": 15, "stock": 0, "safe_max": 10, "unit": "%", "label": "Fuel Trim"},
-            "wastegate_duty_pct": {"min": 50, "max": 95, "stock": 72, "safe_max": 90, "unit": "%", "label": "Wastegate Duty"},
-            "rev_limiter_rpm": {"min": 6000, "max": 7000, "stock": 6250, "safe_max": 6700, "unit": "RPM", "label": "Rev Limiter"},
-            "speed_limiter_mph": {"min": 100, "max": 155, "stock": 109, "safe_max": 150, "unit": "MPH", "label": "Speed Limiter"},
-            "shift_firmness_pct": {"min": 0, "max": 100, "stock": 40, "safe_max": 90, "unit": "%", "label": "Shift Firmness"},
-            "torque_management_pct": {"min": 0, "max": 100, "stock": 70, "safe_max": 100, "unit": "%", "label": "Torque Management"},
+    ),
+    "2.7L_ECOBOOST": _engine(
+        "2.7L_ECOBOOST", "2.7L EcoBoost V6 (Twin-Turbo)", 2.7, "twin-turbo",
+        325, 375, 6250, 150,
+        overrides={
+            "boost_target_psi": {"min": 12, "max": 25, "stock": 17, "safe_max": 22},
         },
-    },
-    "5.0L_COYOTE": {
-        "id": "5.0L_COYOTE",
-        "label": "5.0L Coyote V8 (NA)",
-        "displacement_l": 5.0,
-        "aspiration": "naturally-aspirated",
-        "stock_hp": 385,
-        "stock_tq": 387,
-        "redline_rpm": 6500,
-        "params": {
-            "spark_advance_deg": {"min": -3, "max": 8, "stock": 0, "safe_max": 6, "unit": "°", "label": "Spark Advance"},
-            "boost_target_psi": {"min": 0, "max": 0, "stock": 0, "safe_max": 0, "unit": "psi", "label": "Boost Target (N/A)"},
-            "fuel_trim_pct": {"min": -10, "max": 15, "stock": 0, "safe_max": 10, "unit": "%", "label": "Fuel Trim"},
-            "wastegate_duty_pct": {"min": 0, "max": 0, "stock": 0, "safe_max": 0, "unit": "%", "label": "Wastegate Duty (N/A)"},
-            "rev_limiter_rpm": {"min": 6300, "max": 7200, "stock": 6500, "safe_max": 7000, "unit": "RPM", "label": "Rev Limiter"},
-            "speed_limiter_mph": {"min": 100, "max": 165, "stock": 109, "safe_max": 155, "unit": "MPH", "label": "Speed Limiter"},
-            "shift_firmness_pct": {"min": 0, "max": 100, "stock": 40, "safe_max": 90, "unit": "%", "label": "Shift Firmness"},
-            "torque_management_pct": {"min": 0, "max": 100, "stock": 70, "safe_max": 100, "unit": "%", "label": "Torque Management"},
+    ),
+    "5.0L_COYOTE": _engine(
+        "5.0L_COYOTE", "5.0L Coyote V8 (NA)", 5.0, "naturally-aspirated",
+        385, 387, 6500, 155,
+        overrides={"spark_advance_deg": {"max": 8, "safe_max": 6}},
+    ),
+    "3.5L_NA": _engine(
+        "3.5L_NA", "3.5L Ti-VCT V6 (NA)", 3.5, "naturally-aspirated",
+        282, 253, 6500, 145,
+    ),
+    "5.4L_TRITON": _engine(
+        "5.4L_TRITON", "5.4L Triton V8 (NA, older)", 5.4, "naturally-aspirated",
+        360, 380, 5750, 140,
+        overrides={"spark_advance_deg": {"max": 5, "safe_max": 3}},
+    ),
+    "2.3L_ECOBOOST": _engine(
+        "2.3L_ECOBOOST", "2.3L EcoBoost I4 (Ranger / Bronco)", 2.3, "turbo",
+        270, 310, 6500, 150,
+        overrides={"boost_target_psi": {"min": 14, "max": 26, "stock": 18, "safe_max": 23}},
+    ),
+    "6.2L_BOSS_V8": _engine(
+        "6.2L_BOSS_V8", "6.2L Boss V8 (F250/F350 gas)", 6.2, "naturally-aspirated",
+        385, 430, 5800, 125,
+    ),
+    "6.7L_POWERSTROKE": _engine(
+        "6.7L_POWERSTROKE", "6.7L Powerstroke Diesel (F250/F350)", 6.7, "turbo-diesel",
+        440, 925, 4000, 120,
+        overrides={
+            "spark_advance_deg": {"min": -5, "max": 8, "stock": 0, "safe_max": 6,
+                                  "label": "Injection Timing"},
+            "boost_target_psi": {"min": 18, "max": 42, "stock": 28, "safe_max": 38},
+            "wastegate_duty_pct": {"min": 50, "max": 100, "stock": 80, "safe_max": 95,
+                                   "label": "VGT Vane Duty"},
+            "overboost_protection_psi": {"min": 30, "max": 50, "stock": 42, "safe_max": 46},
+            "fuel_trim_pct": {"min": -10, "max": 25, "stock": 0, "safe_max": 18,
+                              "label": "Fuel Quantity"},
+            "afr_wot_target": {"min": 17.0, "max": 24.0, "stock": 19.5, "safe_max": 22.0,
+                               "label": "AFR Target (lambda)"},
         },
-    },
-    "3.5L_NA": {
-        "id": "3.5L_NA",
-        "label": "3.5L Ti-VCT V6 (NA)",
-        "displacement_l": 3.5,
-        "aspiration": "naturally-aspirated",
-        "stock_hp": 282,
-        "stock_tq": 253,
-        "redline_rpm": 6500,
-        "params": {
-            "spark_advance_deg": {"min": -3, "max": 6, "stock": 0, "safe_max": 4, "unit": "°", "label": "Spark Advance"},
-            "boost_target_psi": {"min": 0, "max": 0, "stock": 0, "safe_max": 0, "unit": "psi", "label": "Boost Target (N/A)"},
-            "fuel_trim_pct": {"min": -10, "max": 12, "stock": 0, "safe_max": 8, "unit": "%", "label": "Fuel Trim"},
-            "wastegate_duty_pct": {"min": 0, "max": 0, "stock": 0, "safe_max": 0, "unit": "%", "label": "Wastegate Duty (N/A)"},
-            "rev_limiter_rpm": {"min": 6300, "max": 7000, "stock": 6500, "safe_max": 6800, "unit": "RPM", "label": "Rev Limiter"},
-            "speed_limiter_mph": {"min": 100, "max": 155, "stock": 109, "safe_max": 145, "unit": "MPH", "label": "Speed Limiter"},
-            "shift_firmness_pct": {"min": 0, "max": 100, "stock": 40, "safe_max": 90, "unit": "%", "label": "Shift Firmness"},
-            "torque_management_pct": {"min": 0, "max": 100, "stock": 70, "safe_max": 100, "unit": "%", "label": "Torque Management"},
-        },
-    },
-    "5.4L_TRITON": {
-        "id": "5.4L_TRITON",
-        "label": "5.4L Triton V8 (NA, older)",
-        "displacement_l": 5.4,
-        "aspiration": "naturally-aspirated",
-        "stock_hp": 360,
-        "stock_tq": 380,
-        "redline_rpm": 5750,
-        "params": {
-            "spark_advance_deg": {"min": -3, "max": 5, "stock": 0, "safe_max": 3, "unit": "°", "label": "Spark Advance"},
-            "boost_target_psi": {"min": 0, "max": 0, "stock": 0, "safe_max": 0, "unit": "psi", "label": "Boost Target (N/A)"},
-            "fuel_trim_pct": {"min": -10, "max": 12, "stock": 0, "safe_max": 8, "unit": "%", "label": "Fuel Trim"},
-            "wastegate_duty_pct": {"min": 0, "max": 0, "stock": 0, "safe_max": 0, "unit": "%", "label": "Wastegate Duty (N/A)"},
-            "rev_limiter_rpm": {"min": 5500, "max": 6200, "stock": 5750, "safe_max": 6000, "unit": "RPM", "label": "Rev Limiter"},
-            "speed_limiter_mph": {"min": 100, "max": 150, "stock": 100, "safe_max": 140, "unit": "MPH", "label": "Speed Limiter"},
-            "shift_firmness_pct": {"min": 0, "max": 100, "stock": 40, "safe_max": 90, "unit": "%", "label": "Shift Firmness"},
-            "torque_management_pct": {"min": 0, "max": 100, "stock": 70, "safe_max": 100, "unit": "%", "label": "Torque Management"},
-        },
-    },
+    ),
 }
 
 
+VEHICLE_CATALOG = {
+    "F150":   {"label": "Ford F-150",             "years": list(range(2011, 2027)),
+               "engines": ["3.5L_ECOBOOST", "2.7L_ECOBOOST", "5.0L_COYOTE", "3.5L_NA", "5.4L_TRITON"]},
+    "F250":   {"label": "Ford F-250 Super Duty",  "years": list(range(2011, 2027)),
+               "engines": ["6.2L_BOSS_V8", "6.7L_POWERSTROKE", "5.4L_TRITON"]},
+    "F350":   {"label": "Ford F-350 Super Duty",  "years": list(range(2011, 2027)),
+               "engines": ["6.2L_BOSS_V8", "6.7L_POWERSTROKE"]},
+    "RANGER": {"label": "Ford Ranger",            "years": list(range(2019, 2027)),
+               "engines": ["2.3L_ECOBOOST"]},
+    "BRONCO": {"label": "Ford Bronco",            "years": list(range(2021, 2027)),
+               "engines": ["2.3L_ECOBOOST", "2.7L_ECOBOOST"]},
+}
+
+
+# ── helpers ─────────────────────────────────────────────────────
 def stock_params(engine_id: str) -> dict:
     eng = ENGINES[engine_id]
     return {k: v["stock"] for k, v in eng["params"].items()}
@@ -112,35 +216,45 @@ def stock_params(engine_id: str) -> dict:
 def estimate_gains(engine_id: str, params: dict, octane: int) -> dict:
     """Rough HP/TQ gain estimator. Heuristic only — not a dyno."""
     eng = ENGINES[engine_id]
-    base_hp = eng["stock_hp"]
-    base_tq = eng["stock_tq"]
+    base_hp, base_tq = eng["stock_hp"], eng["stock_tq"]
 
-    # Octane multiplier (87 = baseline, higher octane allows more advance/boost benefit)
     octane_factor = {87: 1.0, 89: 1.015, 91: 1.035, 93: 1.05, 100: 1.07}.get(octane, 1.0)
 
-    # Spark advance contribution: +1° ~= +1.2% HP up to safe range
     spark = params.get("spark_advance_deg", 0)
-    spark_gain = max(0, min(spark, eng["params"]["spark_advance_deg"]["safe_max"])) * 0.012
+    spark_safe = eng["params"]["spark_advance_deg"]["safe_max"]
+    spark_gain = max(0, min(spark, spark_safe)) * 0.012
 
-    # Boost contribution (turbo only): +1 psi above stock ~= +3.5% HP
     boost = params.get("boost_target_psi", 0)
     stock_boost = eng["params"]["boost_target_psi"]["stock"]
-    boost_gain = max(0, (boost - stock_boost)) * 0.035 if eng["aspiration"].endswith("turbo") else 0
+    is_turbo = "turbo" in eng["aspiration"]
+    boost_gain = max(0, (boost - stock_boost)) * 0.035 if is_turbo else 0
 
-    # Fuel trim slight contribution
     fuel = params.get("fuel_trim_pct", 0)
     fuel_gain = max(0, fuel) * 0.003
+
+    # New: VE / exhaust flow contribution
+    ve = params.get("ve_table_threshold_pct", 100)
+    ve_gain = max(0, (ve - 100)) * 0.008  # +1% VE ~= +0.8% HP
+
+    # VVT contribution (small)
+    vvt_i = params.get("vvt_intake_deg", 0)
+    vvt_e = params.get("vvt_exhaust_deg", 0)
+    vvt_gain = (max(0, vvt_i) + max(0, vvt_e)) * 0.002
+
+    # High-load timing multiplier
+    hltm = params.get("high_load_timing_pct", 100)
+    hltm_gain = max(0, (hltm - 100)) * 0.004
 
     # Penalty if exceeds safe ranges
     penalty = 0.0
     for k, v in params.items():
         spec = eng["params"].get(k)
-        if not spec:
+        if not spec or spec.get("max") == spec.get("min"):
             continue
         if spec.get("safe_max") and v > spec["safe_max"]:
-            penalty += 0.02  # 2% reliability cost per exceeded limit
+            penalty += 0.015  # 1.5% reliability cost per exceeded limit
 
-    total_factor = (1 + spark_gain + boost_gain + fuel_gain) * octane_factor
+    total_factor = (1 + spark_gain + boost_gain + fuel_gain + ve_gain + vvt_gain + hltm_gain) * octane_factor
 
     new_hp = round(base_hp * total_factor, 1)
     new_tq = round(base_tq * total_factor, 1)
@@ -162,36 +276,37 @@ def _warnings(engine_id: str, params: dict, octane: int) -> list:
     warns = []
     for k, v in params.items():
         spec = eng["params"].get(k)
-        if not spec:
+        if not spec or spec.get("max") == spec.get("min"):
             continue
         if spec.get("safe_max") and v > spec["safe_max"]:
-            warns.append(f"{spec['label']} ({v}{spec['unit']}) exceeds safe limit of {spec['safe_max']}{spec['unit']}")
+            warns.append(
+                f"{spec['label']} ({v}{spec['unit']}) exceeds safe limit of {spec['safe_max']}{spec['unit']}"
+            )
         if v < spec["min"] or v > spec["max"]:
-            warns.append(f"{spec['label']} ({v}{spec['unit']}) is out of hardware range [{spec['min']}, {spec['max']}]")
+            warns.append(
+                f"{spec['label']} ({v}{spec['unit']}) is outside hardware range [{spec['min']}, {spec['max']}]"
+            )
     if octane < 91 and params.get("spark_advance_deg", 0) > 3:
-        warns.append(f"Spark advance >3° on {octane} octane risks detonation. Use 91+ octane.")
+        warns.append(f"Spark advance >3° on {octane} octane — detonation risk. Use 91+ octane.")
     if octane < 93 and params.get("boost_target_psi", 0) > eng["params"]["boost_target_psi"]["stock"] + 4:
         warns.append(f"Boost target high for {octane} octane — knock risk.")
+    if params.get("afr_wot_target", 12.5) > 13.0 and "turbo" in eng["aspiration"]:
+        warns.append("Lean WOT AFR on a turbocharged engine — high risk of detonation and piston damage.")
     return warns
 
 
 def dyno_curve(engine_id: str, params: dict, octane: int) -> list:
-    """Return a synthetic HP/TQ vs RPM curve for the dyno graph."""
     eng = ENGINES[engine_id]
     redline = params.get("rev_limiter_rpm", eng["redline_rpm"])
     gains = estimate_gains(engine_id, params, octane)
-    peak_hp = gains["estimated_hp"]
-    peak_tq = gains["estimated_tq"]
-    # Peak HP near 80% of redline, peak TQ around 45% redline
+    peak_hp, peak_tq = gains["estimated_hp"], gains["estimated_tq"]
     peak_hp_rpm = redline * 0.82
     peak_tq_rpm = redline * 0.45
 
-    curve = []
-    rpm = 1000
+    curve, rpm = [], 1000
     while rpm <= redline:
-        # Triangle-shaped curves around peaks
         hp = peak_hp * max(0.15, 1 - abs(rpm - peak_hp_rpm) / (redline * 0.9))
-        tq = peak_tq * max(0.4, 1 - abs(rpm - peak_tq_rpm) / (redline * 0.7))
+        tq = peak_tq * max(0.40, 1 - abs(rpm - peak_tq_rpm) / (redline * 0.7))
         curve.append({"rpm": rpm, "hp": round(hp, 1), "tq": round(tq, 1)})
         rpm += 500
     return curve

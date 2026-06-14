@@ -13,11 +13,14 @@ import { Save, Download, AlertTriangle, History, ArrowLeft, FlaskConical } from 
 const GOALS = ["Daily", "Tow", "Performance", "Economy", "Off-Road"];
 const OCTANES = [87, 89, 91, 93];
 
-const GROUPS = [
-  { title: "FUEL & SPARK", keys: ["spark_advance_deg", "fuel_trim_pct"] },
-  { title: "BOOST CONTROL", keys: ["boost_target_psi", "wastegate_duty_pct"] },
-  { title: "LIMITERS", keys: ["rev_limiter_rpm", "speed_limiter_mph"] },
-  { title: "TRANSMISSION", keys: ["shift_firmness_pct", "torque_management_pct"] },
+const CATEGORIES = [
+  { id: "spark",    title: "SPARK & KNOCK" },
+  { id: "fuel",     title: "FUEL & AFR" },
+  { id: "air",      title: "AIR & EXHAUST FLOW" },
+  { id: "boost",    title: "BOOST CONTROL" },
+  { id: "limiters", title: "LIMITERS" },
+  { id: "trans",    title: "TRANSMISSION" },
+  { id: "drive",    title: "DRIVABILITY" },
 ];
 
 export default function Editor() {
@@ -217,24 +220,31 @@ export default function Editor() {
 
         {/* Right: parameter editor */}
         <section className="xl:col-span-8 bg-[#0A0A0A] p-6 space-y-6" data-testid="param-editor">
-          {GROUPS.map((grp) => (
-            <div key={grp.title} className="border border-zinc-900 p-5" data-testid={`group-${grp.title}`}>
-              <h3 className="font-mono-data text-xs uppercase tracking-[0.25em] text-cyan-400 mb-4 pb-2 border-b border-zinc-900">
-                {grp.title}
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {grp.keys.map((k) => (
-                  <ParamSlider
-                    key={k}
-                    name={k}
-                    spec={engine.params[k]}
-                    value={params[k] ?? engine.params[k].stock}
-                    onChange={(v) => setParams((p) => ({ ...p, [k]: v }))}
-                  />
-                ))}
+          {CATEGORIES.map((cat) => {
+            const keys = Object.entries(engine.params)
+              .filter(([_, s]) => s.category === cat.id && s.min !== s.max)
+              .map(([k]) => k);
+            if (keys.length === 0) return null;
+            return (
+              <div key={cat.id} className="border border-zinc-900 p-5" data-testid={`group-${cat.id}`}>
+                <h3 className="font-mono-data text-xs uppercase tracking-[0.25em] text-cyan-400 mb-4 pb-2 border-b border-zinc-900 flex items-center justify-between">
+                  <span>{cat.title}</span>
+                  <span className="text-zinc-600">{keys.length} PARAMS</span>
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {keys.map((k) => (
+                    <ParamSlider
+                      key={k}
+                      name={k}
+                      spec={engine.params[k]}
+                      value={params[k] ?? engine.params[k].stock}
+                      onChange={(v) => setParams((p) => ({ ...p, [k]: v }))}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
 
           <Link
             to="/simulator"

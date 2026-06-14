@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field, ConfigDict
 
-from engines import ENGINES, stock_params, estimate_gains, dyno_curve
+from engines import ENGINES, VEHICLE_CATALOG, stock_params, estimate_gains, dyno_curve
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -42,9 +42,50 @@ logger = logging.getLogger(__name__)
 
 
 # ============= Models =============
+class VehicleCreate(BaseModel):
+    name: str
+    vin: str
+    year: int
+    model: str  # F150, F250, F350, RANGER, BRONCO
+    trim: str = ""
+    engine_id: str
+    modifications: List[str] = Field(default_factory=list)
+    odometer_mi: int = 0
+    notes: str = ""
+
+
+class VehicleUpdate(BaseModel):
+    name: Optional[str] = None
+    vin: Optional[str] = None
+    year: Optional[int] = None
+    model: Optional[str] = None
+    trim: Optional[str] = None
+    engine_id: Optional[str] = None
+    modifications: Optional[List[str]] = None
+    odometer_mi: Optional[int] = None
+    notes: Optional[str] = None
+
+
+class Vehicle(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    name: str
+    vin: str
+    year: int
+    model: str
+    trim: str
+    engine_id: str
+    modifications: List[str] = Field(default_factory=list)
+    odometer_mi: int
+    notes: str
+    created_at: str
+    updated_at: str
+
+
 class TuneCreate(BaseModel):
     name: str
     engine_id: str
+    vehicle_id: Optional[str] = None
     fuel_octane: int = 91
     goal: str = "Daily"  # Daily | Tow | Performance | Economy
     notes: str = ""
@@ -53,6 +94,7 @@ class TuneCreate(BaseModel):
 
 class TuneUpdate(BaseModel):
     name: Optional[str] = None
+    vehicle_id: Optional[str] = None
     fuel_octane: Optional[int] = None
     goal: Optional[str] = None
     notes: Optional[str] = None
@@ -64,6 +106,7 @@ class Tune(BaseModel):
     id: str
     name: str
     engine_id: str
+    vehicle_id: Optional[str] = None
     fuel_octane: int
     goal: str
     notes: str
@@ -99,16 +142,100 @@ async def _get_tune(tune_id: str) -> dict:
     return doc
 
 
-# ============= Engines =============
+# ============= Engines & Vehicle Catalog =============
 @api_router.get("/engines")
 async def list_engines():
     return list(ENGINES.values())
 
 
+@api_router.get("/vehicle-catalog")
+async def vehicle_catalog():
+    return [{"id": k, **v} for k, v in VEHICLE_CATALOG.items()]
+
+
+# ============= Vehicles (Garage) =============
+def _validate_vin(vin: str) -> str:
+    vin = vin.strip().upper().replace(" ", "")
+    if len(vin) != 17:
+        raise HTTPException(status_code=400, detail="VIN must be 17 characters")
+    if any(c in vin for c in "IOQ"):
+        raise HTTPException(status_code=400, detail="VIN cannot contain I, O, or Q")
+    return vin
+
+
+async def _get_vehicle(vid: str) -> dict:
+    doc = await db.vehicles.find_one({"id": vid}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    return doc
+
+
+@api_router.get("/vehicles", response_model=List[Vehicle])
+async def list_vehicles():
+    docs = await db.vehicles.find({}, {"_id": 0}).sort("updated_at", -1).to_list(200)
+    return docs
+
+
+@api_router.post("/vehicles", response_model=Vehicle)
+async def create_vehicle(payload: VehicleCreate):
+    if payload.engine_id not in ENGINES:
+        raise HTTPException(status_code=400, detail=f"Unknown engine: {payload.engine_id}")
+    if payload.model not in VEHICLE_CATALOG:
+        raise HTTPException(status_code=400, detail=f"Unknown model: {payload.model}")
+    if payload.engine_id not in VEHICLE_CATALOG[payload.model]["engines"]:
+        raise HTTPException(status_code=400, detail=f"{payload.engine_id} not available on {payload.model}")
+    vin = _validate_vin(payload.vin)
+    now = _now()
+    doc = {
+        "id": str(uuid.uuid4()),
+        "name": payload.name,
+        "vin": vin,
+        "year": payload.year,
+        "model": payload.model,
+        "trim": payload.trim,
+        "engine_id": payload.engine_id,
+        "modifications": payload.modifications,
+        "odometer_mi": payload.odometer_mi,
+        "notes": payload.notes,
+        "created_at": now,
+        "updated_at": now,
+    }
+    await db.vehicles.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api_router.get("/vehicles/{vid}", response_model=Vehicle)
+async def get_vehicle(vid: str):
+    return await _get_vehicle(vid)
+
+
+@api_router.put("/vehicles/{vid}", response_model=Vehicle)
+async def update_vehicle(vid: str, payload: VehicleUpdate):
+    await _get_vehicle(vid)
+    updates = {k: v for k, v in payload.model_dump(exclude_none=True).items()}
+    if "vin" in updates:
+        updates["vin"] = _validate_vin(updates["vin"])
+    updates["updated_at"] = _now()
+    await db.vehicles.update_one({"id": vid}, {"$set": updates})
+    return await _get_vehicle(vid)
+
+
+@api_router.delete("/vehicles/{vid}")
+async def delete_vehicle(vid: str):
+    res = await db.vehicles.delete_one({"id": vid})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    # Unlink tunes (don't delete — keep as standalone templates)
+    await db.tunes.update_many({"vehicle_id": vid}, {"$set": {"vehicle_id": None}})
+    return {"ok": True}
+
+
 # ============= Tunes CRUD =============
 @api_router.get("/tunes", response_model=List[Tune])
-async def list_tunes():
-    docs = await db.tunes.find({}, {"_id": 0}).sort("updated_at", -1).to_list(500)
+async def list_tunes(vehicle_id: Optional[str] = Query(None)):
+    q = {"vehicle_id": vehicle_id} if vehicle_id else {}
+    docs = await db.tunes.find(q, {"_id": 0}).sort("updated_at", -1).to_list(500)
     return docs
 
 
@@ -116,12 +243,19 @@ async def list_tunes():
 async def create_tune(payload: TuneCreate):
     if payload.engine_id not in ENGINES:
         raise HTTPException(status_code=400, detail=f"Unknown engine: {payload.engine_id}")
+    if payload.vehicle_id:
+        v = await db.vehicles.find_one({"id": payload.vehicle_id}, {"_id": 0})
+        if not v:
+            raise HTTPException(status_code=404, detail="Vehicle not found")
+        if v["engine_id"] != payload.engine_id:
+            raise HTTPException(status_code=400, detail="Engine does not match vehicle engine")
     params = payload.params or stock_params(payload.engine_id)
     now = _now()
     doc = {
         "id": str(uuid.uuid4()),
         "name": payload.name,
         "engine_id": payload.engine_id,
+        "vehicle_id": payload.vehicle_id,
         "fuel_octane": payload.fuel_octane,
         "goal": payload.goal,
         "notes": payload.notes,
@@ -189,23 +323,25 @@ async def ai_suggest(req: AISuggestRequest):
     from emergentintegrations.llm.chat import LlmChat, UserMessage
 
     eng = ENGINES[req.engine_id]
+    # Build dynamic param spec list grouped by category
     param_specs_text = "\n".join(
-        f"- {k}: range [{v['min']}, {v['max']}], stock={v['stock']}, safe_max={v['safe_max']}, unit={v['unit']}"
+        f"- {k} ({v.get('category','misc')}): range [{v['min']}, {v['max']}], "
+        f"stock={v['stock']}, safe_max={v['safe_max']}, unit={v['unit']}"
         for k, v in eng["params"].items()
+        if v["max"] != v["min"]  # skip N/A params for NA engines
     )
+    param_keys = [k for k, v in eng["params"].items() if v["max"] != v["min"]]
 
     system_msg = (
-        "You are an expert Ford EcoBoost / Coyote ECU calibrator. You output ONLY valid JSON "
-        "with the following exact schema (no markdown, no commentary):\n"
+        "You are an expert Ford EcoBoost / Coyote / Powerstroke ECU calibrator. "
+        "You output ONLY valid JSON with this exact schema (no markdown, no commentary):\n"
         "{\n"
-        '  "params": { "spark_advance_deg": number, "boost_target_psi": number, '
-        '"fuel_trim_pct": number, "wastegate_duty_pct": number, "rev_limiter_rpm": number, '
-        '"speed_limiter_mph": number, "shift_firmness_pct": number, "torque_management_pct": number },\n'
-        '  "rationale": "short 2-3 sentence explanation",\n'
+        '  "params": { ' + ", ".join(f'"{k}": number' for k in param_keys) + " },\n"
+        '  "rationale": "2-3 sentence explanation citing key params you adjusted and why",\n'
         '  "tune_name": "creative short name for the tune"\n'
         "}\n\n"
-        "Always stay within the parameter ranges supplied. For naturally-aspirated engines, "
-        "leave boost_target_psi and wastegate_duty_pct at 0."
+        "Always stay within the parameter ranges supplied. Include ALL listed parameters. "
+        "For parameters not relevant to the goal, return the stock value."
     )
 
     user_prompt = (
@@ -229,7 +365,10 @@ async def ai_suggest(req: AISuggestRequest):
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
 
     try:
-        response = await chat.send_message(UserMessage(text=user_prompt))
+        import asyncio
+        response = await asyncio.wait_for(chat.send_message(UserMessage(text=user_prompt)), timeout=45)
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="AI service timed out (45s)")
     except Exception as e:
         logger.error(f"AI suggest failed: {e}")
         raise HTTPException(status_code=502, detail=f"AI service error: {e}")
@@ -276,33 +415,63 @@ async def ai_suggest(req: AISuggestRequest):
 
 
 # ============= Export =============
-def _to_csv(tune: dict) -> str:
-    lines = ["parameter,value,unit"]
+from xml.sax.saxutils import escape as _xml_escape
+
+
+async def _vehicle_for_tune(tune: dict) -> Optional[dict]:
+    if not tune.get("vehicle_id"):
+        return None
+    return await db.vehicles.find_one({"id": tune["vehicle_id"]}, {"_id": 0})
+
+
+def _to_csv(tune: dict, vehicle: Optional[dict]) -> str:
+    lines = []
+    if vehicle:
+        lines.append(f"# VIN,{vehicle['vin']}")
+        lines.append(f"# Vehicle,{vehicle['year']} {vehicle['model']} {vehicle.get('trim','')}")
+        lines.append(f"# Odometer_mi,{vehicle.get('odometer_mi', 0)}")
+    else:
+        lines.append("# VIN,UNASSIGNED — link to a vehicle in Garage before flashing")
+    lines.append(f"# Tune,{tune['name']}")
+    lines.append(f"# Engine,{tune['engine_id']}")
+    lines.append(f"# Goal,{tune['goal']}")
+    lines.append(f"# Octane,{tune['fuel_octane']}")
+    lines.append("parameter,value,unit,category")
     eng = ENGINES.get(tune["engine_id"], {})
     specs = eng.get("params", {})
     for k, v in tune["params"].items():
-        unit = specs.get(k, {}).get("unit", "")
-        lines.append(f"{k},{v},{unit}")
+        s = specs.get(k, {})
+        lines.append(f'{k},{v},{s.get("unit","")},{s.get("category","")}')
     return "\n".join(lines)
 
 
-def _to_xml(tune: dict) -> str:
+def _to_xml(tune: dict, vehicle: Optional[dict]) -> str:
     eng = ENGINES.get(tune["engine_id"], {})
     specs = eng.get("params", {})
+    e = _xml_escape
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<CustomTune format="SCT-Compatible" version="1.0">',
-        f'  <Name>{tune["name"]}</Name>',
-        f'  <Engine>{tune["engine_id"]}</Engine>',
-        f'  <Goal>{tune["goal"]}</Goal>',
-        f'  <FuelOctane>{tune["fuel_octane"]}</FuelOctane>',
+        '<CustomTune format="SCT-Compatible" version="1.1">',
+        "  <Vehicle>",
+        f"    <VIN>{e(vehicle['vin']) if vehicle else 'UNASSIGNED'}</VIN>",
+        f"    <Year>{vehicle['year'] if vehicle else ''}</Year>",
+        f"    <Model>{e(vehicle['model']) if vehicle else ''}</Model>",
+        f"    <Trim>{e(vehicle.get('trim','')) if vehicle else ''}</Trim>",
+        f"    <Odometer>{vehicle.get('odometer_mi', 0) if vehicle else 0}</Odometer>",
+        "  </Vehicle>",
+        f'  <Name>{e(tune["name"])}</Name>',
+        f"  <Engine>{e(tune['engine_id'])}</Engine>",
+        f"  <Goal>{e(tune['goal'])}</Goal>",
+        f"  <FuelOctane>{tune['fuel_octane']}</FuelOctane>",
         "  <Parameters>",
     ]
     for k, v in tune["params"].items():
-        unit = specs.get(k, {}).get("unit", "")
-        lines.append(f'    <Param name="{k}" unit="{unit}">{v}</Param>')
+        s = specs.get(k, {})
+        lines.append(
+            f'    <Param name="{e(k)}" unit="{e(s.get("unit",""))}" category="{e(s.get("category",""))}">{v}</Param>'
+        )
     lines.append("  </Parameters>")
-    lines.append(f'  <Notes>{tune.get("notes","")}</Notes>')
+    lines.append(f'  <Notes>{e(tune.get("notes",""))}</Notes>')
     lines.append("</CustomTune>")
     return "\n".join(lines)
 
@@ -310,23 +479,33 @@ def _to_xml(tune: dict) -> str:
 @api_router.get("/tunes/{tune_id}/export")
 async def export_tune(tune_id: str, format: str = Query("json", pattern="^(json|csv|xml)$")):
     tune = await _get_tune(tune_id)
+    vehicle = await _vehicle_for_tune(tune)
     safe_name = tune["name"].replace(" ", "_")
+    vin_suffix = f"_{vehicle['vin'][-6:]}" if vehicle else ""
+    filename = f"{safe_name}{vin_suffix}"
     if format == "csv":
         return PlainTextResponse(
-            _to_csv(tune),
+            _to_csv(tune, vehicle),
             media_type="text/csv",
-            headers={"Content-Disposition": f'attachment; filename="{safe_name}.csv"'},
+            headers={"Content-Disposition": f'attachment; filename="{filename}.csv"'},
         )
     if format == "xml":
         return Response(
-            content=_to_xml(tune),
+            content=_to_xml(tune, vehicle),
             media_type="application/xml",
-            headers={"Content-Disposition": f'attachment; filename="{safe_name}.xml"'},
+            headers={"Content-Disposition": f'attachment; filename="{filename}.xml"'},
         )
     # JSON
     payload = {
         "format": "SCT-Compatible-JSON",
-        "version": "1.0",
+        "version": "1.1",
+        "vehicle": {
+            "vin": vehicle["vin"] if vehicle else None,
+            "year": vehicle["year"] if vehicle else None,
+            "model": vehicle["model"] if vehicle else None,
+            "trim": vehicle.get("trim", "") if vehicle else None,
+            "odometer_mi": vehicle.get("odometer_mi", 0) if vehicle else None,
+        },
         "name": tune["name"],
         "engine": tune["engine_id"],
         "goal": tune["goal"],
@@ -334,11 +513,12 @@ async def export_tune(tune_id: str, format: str = Query("json", pattern="^(json|
         "params": tune["params"],
         "notes": tune.get("notes", ""),
         "exported_at": _now(),
+        "warning": None if vehicle else "TUNE NOT LINKED TO A VIN — link to a Garage vehicle before flashing via SCT X4 / HP Tuners",
     }
     return Response(
         content=json.dumps(payload, indent=2),
         media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{safe_name}.json"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}.json"'},
     )
 
 

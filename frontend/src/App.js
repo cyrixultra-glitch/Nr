@@ -6,6 +6,7 @@ import Editor from "@/pages/Editor";
 import Simulator from "@/pages/Simulator";
 import AIBuilder from "@/pages/AIBuilder";
 import Compare from "@/pages/Compare";
+import Garage from "@/pages/Garage";
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/garage" element={<Garage />} />
           <Route path="/editor" element={<Navigate to="/" replace />} />
           <Route path="/editor/:id" element={<Editor />} />
           <Route path="/simulator" element={<Simulator />} />

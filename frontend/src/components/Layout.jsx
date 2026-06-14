@@ -1,9 +1,10 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck } from "lucide-react";
+import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse } from "lucide-react";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, testid: "nav-dashboard" },
+  { to: "/garage", label: "Garage", icon: Warehouse, testid: "nav-garage" },
   { to: "/editor", label: "Tune Editor", icon: Settings2, testid: "nav-editor" },
   { to: "/simulator", label: "Simulator", icon: Gauge, testid: "nav-simulator" },
   { to: "/ai", label: "AI Builder", icon: Sparkles, testid: "nav-ai" },

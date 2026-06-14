@@ -20,6 +20,8 @@ const SUGGESTIONS = [
 
 export default function AIBuilder() {
   const [engines, setEngines] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [vehicleId, setVehicleId] = useState("");
   const [engineId, setEngineId] = useState("");
   const [goal, setGoal] = useState("Performance");
   const [octane, setOctane] = useState(93);
@@ -31,11 +33,22 @@ export default function AIBuilder() {
   const nav = useNavigate();
 
   useEffect(() => {
-    api.listEngines().then((e) => {
+    Promise.all([api.listEngines(), api.listVehicles()]).then(([e, v]) => {
       setEngines(e);
+      setVehicles(v);
       if (!engineId && e.length) setEngineId(e[0].id);
     });
-  }, []);
+  }, []); // eslint-disable-line
+
+  const handleVehicleChange = (vid) => {
+    if (vid === "__none__") {
+      setVehicleId("");
+      return;
+    }
+    setVehicleId(vid);
+    const v = vehicles.find((x) => x.id === vid);
+    if (v) setEngineId(v.engine_id);
+  };
 
   const engine = engines.find((e) => e.id === engineId);
 
@@ -67,6 +80,7 @@ export default function AIBuilder() {
       const t = await api.createTune({
         name: result.tune_name || `${goal} ${octane}oct`,
         engine_id: engineId,
+        vehicle_id: vehicleId || null,
         fuel_octane: octane,
         goal,
         notes: result.rationale,
@@ -93,10 +107,26 @@ export default function AIBuilder() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-px bg-zinc-900">
         {/* Input panel */}
         <section className="lg:col-span-5 bg-[#0A0A0A] p-6 space-y-5" data-testid="ai-input-panel">
+          <Field label="LINK TO VEHICLE (LOCKS ENGINE)">
+            <Select value={vehicleId || "__none__"} onValueChange={handleVehicleChange}>
+              <SelectTrigger data-testid="ai-vehicle" className="rounded-none bg-zinc-900 border-zinc-800">
+                <SelectValue placeholder="No vehicle" />
+              </SelectTrigger>
+              <SelectContent className="rounded-none bg-[#0F0F10] border-zinc-800">
+                <SelectItem value="__none__" className="rounded-none">— No vehicle (template tune) —</SelectItem>
+                {vehicles.map((v) => (
+                  <SelectItem key={v.id} value={v.id} className="rounded-none">
+                    {v.name} · VIN {v.vin.slice(-6)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+
           <div className="grid grid-cols-2 gap-3">
-            <Field label="ENGINE">
-              <Select value={engineId} onValueChange={setEngineId}>
-                <SelectTrigger data-testid="ai-engine" className="rounded-none bg-zinc-900 border-zinc-800"><SelectValue/></SelectTrigger>
+            <Field label={vehicleId ? "ENGINE (LOCKED)" : "ENGINE"}>
+              <Select value={engineId} onValueChange={setEngineId} disabled={!!vehicleId}>
+                <SelectTrigger data-testid="ai-engine" className="rounded-none bg-zinc-900 border-zinc-800 disabled:opacity-70"><SelectValue/></SelectTrigger>
                 <SelectContent className="rounded-none bg-[#0F0F10] border-zinc-800">
                   {engines.map((e) => <SelectItem key={e.id} value={e.id} className="rounded-none">{e.label}</SelectItem>)}
                 </SelectContent>

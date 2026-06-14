@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import Layout, { PageHeader } from "../components/Layout";
-import { Plus, Trash2, Pencil, Download, Sparkles } from "lucide-react";
+import { Plus, Trash2, Pencil, Download, Sparkles, Truck, X, ShieldAlert } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
@@ -16,17 +16,21 @@ const OCTANES = [87, 89, 91, 93];
 export default function Dashboard() {
   const [tunes, setTunes] = useState([]);
   const [engines, setEngines] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [exportTune, setExportTune] = useState(null);
+  const [params] = useSearchParams();
+  const vehicleFilter = params.get("vehicle") || "";
   const nav = useNavigate();
 
   const load = async () => {
     setLoading(true);
     try {
-      const [t, e] = await Promise.all([api.listTunes(), api.listEngines()]);
+      const [t, e, v] = await Promise.all([api.listTunes(vehicleFilter || undefined), api.listEngines(), api.listVehicles()]);
       setTunes(t);
       setEngines(e);
+      setVehicles(v);
     } catch (err) {
       toast.error("Failed to load tunes");
     } finally {
@@ -36,7 +40,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [vehicleFilter]); // eslint-disable-line
 
   const del = async (id) => {
     if (!window.confirm("Delete this tune?")) return;
@@ -78,13 +82,49 @@ export default function Dashboard() {
       />
 
       <div className="p-8">
+        {/* Vehicle filter chip */}
+        {vehicleFilter && (
+          <div className="flex items-center gap-3 mb-6" data-testid="vehicle-filter-chip">
+            <span className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">FILTERED_BY_VEHICLE</span>
+            <div className="border border-cyan-700 bg-cyan-950/30 px-3 py-1.5 flex items-center gap-2">
+              <Truck className="w-3 h-3 text-cyan-400" />
+              <span className="text-cyan-400 font-mono-data text-xs">
+                {vehicles.find((v) => v.id === vehicleFilter)?.name || vehicleFilter}
+              </span>
+              <button onClick={() => nav("/")} className="text-zinc-500 hover:text-white" data-testid="clear-vehicle-filter">
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Stats strip */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-px bg-zinc-800 border border-zinc-800 mb-8" data-testid="stats-strip">
           <StatBlock label="TOTAL TUNES" value={tunes.length} />
-          <StatBlock label="ENGINES SUPPORTED" value={engines.length} />
+          <StatBlock label="GARAGE" value={vehicles.length || "—"} />
           <StatBlock label="ACTIVE PROFILE" value={tunes[0]?.name || "—"} small />
           <StatBlock label="LAST MODIFIED" value={tunes[0]?.updated_at?.slice(0, 10) || "—"} small />
         </div>
+
+        {/* Garage CTA when empty */}
+        {vehicles.length === 0 && !loading && (
+          <div className="border border-amber-900 bg-amber-950/20 p-5 mb-8 flex gap-4 items-start" data-testid="garage-cta">
+            <ShieldAlert className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <div className="font-mono-data text-[10px] uppercase tracking-widest text-amber-400">VIN_NOT_REGISTERED</div>
+              <p className="text-sm text-zinc-300 mt-1">
+                Tunes exported without a linked vehicle won't carry a VIN — your SCT/HP Tuners workflow needs that to flash.
+              </p>
+            </div>
+            <Button
+              data-testid="goto-garage-btn"
+              onClick={() => nav("/garage")}
+              className="rounded-none bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-widest text-xs"
+            >
+              ADD VEHICLE
+            </Button>
+          </div>
+        )}
 
         {loading ? (
           <div className="font-mono-data text-zinc-500 text-sm">LOADING_TELEMETRY...</div>
@@ -92,57 +132,76 @@ export default function Dashboard() {
           <EmptyState onCreate={() => setCreating(true)} />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="tunes-grid">
-            {tunes.map((t) => (
-              <div
-                key={t.id}
-                data-testid={`tune-card-${t.id}`}
-                className="border border-zinc-800 bg-zinc-950 p-5 hover:border-cyan-400/60 transition-colors group reveal"
-              >
-                <div className="flex justify-between items-start gap-2">
-                  <div className="min-w-0">
-                    <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">
-                      {t.goal} · {t.fuel_octane} OCT
+            {tunes.map((t) => {
+              const v = vehicles.find((x) => x.id === t.vehicle_id);
+              return (
+                <div
+                  key={t.id}
+                  data-testid={`tune-card-${t.id}`}
+                  className="border border-zinc-800 bg-zinc-950 p-5 hover:border-cyan-400/60 transition-colors group reveal"
+                >
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">
+                        {t.goal} · {t.fuel_octane} OCT
+                      </div>
+                      <h3 className="font-display text-xl font-bold tracking-tight mt-1 truncate">
+                        {t.name}
+                      </h3>
+                      <div className="text-xs text-zinc-500 mt-1 truncate">{engineLabel(t.engine_id)}</div>
                     </div>
-                    <h3 className="font-display text-xl font-bold tracking-tight mt-1 truncate">
-                      {t.name}
-                    </h3>
-                    <div className="text-xs text-zinc-500 mt-1 truncate">{engineLabel(t.engine_id)}</div>
+                    <div className="font-mono-data text-cyan-400 text-xs">v{(t.revisions?.length || 0) + 1}</div>
                   </div>
-                  <div className="font-mono-data text-cyan-400 text-xs">v{(t.revisions?.length || 0) + 1}</div>
-                </div>
 
-                <div className="grid grid-cols-3 gap-2 mt-5 font-mono-data text-xs">
-                  <Metric label="SPARK" v={t.params.spark_advance_deg} unit="°" />
-                  <Metric label="BOOST" v={t.params.boost_target_psi} unit="psi" />
-                  <Metric label="REV LIM" v={t.params.rev_limiter_rpm} unit="" />
-                </div>
+                  {/* VIN row */}
+                  <div className="mt-3 flex items-center gap-2 text-[10px] font-mono-data" data-testid={`tune-vin-${t.id}`}>
+                    {v ? (
+                      <>
+                        <Truck className="w-3 h-3 text-emerald-400" />
+                        <span className="text-emerald-400 truncate">{v.vin}</span>
+                        <span className="text-zinc-600 truncate">{v.name}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShieldAlert className="w-3 h-3 text-amber-400" />
+                        <span className="text-amber-400 uppercase tracking-widest">UNLINKED · NO VIN</span>
+                      </>
+                    )}
+                  </div>
 
-                <div className="flex gap-2 mt-5 pt-4 border-t border-zinc-900">
-                  <Link
-                    to={`/editor/${t.id}`}
-                    data-testid={`edit-${t.id}`}
-                    className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
-                  >
-                    <Pencil className="w-3 h-3" /> EDIT
-                  </Link>
-                  <button
-                    data-testid={`export-${t.id}`}
-                    onClick={() => setExportTune(t)}
-                    className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
-                  >
-                    <Download className="w-3 h-3" /> FLASH
-                  </button>
-                  <button
-                    data-testid={`delete-${t.id}`}
-                    onClick={() => del(t.id)}
-                    className="border border-zinc-800 hover:border-red-500 hover:text-red-400 px-3 py-2"
-                    aria-label="Delete tune"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
+                  <div className="grid grid-cols-3 gap-2 mt-4 font-mono-data text-xs">
+                    <Metric label="SPARK" v={t.params.spark_advance_deg} unit="°" />
+                    <Metric label="BOOST" v={t.params.boost_target_psi} unit="psi" />
+                    <Metric label="REV LIM" v={t.params.rev_limiter_rpm} unit="" />
+                  </div>
+
+                  <div className="flex gap-2 mt-5 pt-4 border-t border-zinc-900">
+                    <Link
+                      to={`/editor/${t.id}`}
+                      data-testid={`edit-${t.id}`}
+                      className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
+                    >
+                      <Pencil className="w-3 h-3" /> EDIT
+                    </Link>
+                    <button
+                      data-testid={`export-${t.id}`}
+                      onClick={() => setExportTune(t)}
+                      className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
+                    >
+                      <Download className="w-3 h-3" /> FLASH
+                    </button>
+                    <button
+                      data-testid={`delete-${t.id}`}
+                      onClick={() => del(t.id)}
+                      className="border border-zinc-800 hover:border-red-500 hover:text-red-400 px-3 py-2"
+                      aria-label="Delete tune"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -151,6 +210,8 @@ export default function Dashboard() {
         open={creating}
         onOpenChange={setCreating}
         engines={engines}
+        vehicles={vehicles}
+        preselectedVehicleId={vehicleFilter}
         onCreated={(id) => {
           setCreating(false);
           load();
@@ -204,8 +265,9 @@ function EmptyState({ onCreate }) {
   );
 }
 
-function CreateTuneModal({ open, onOpenChange, engines, onCreated }) {
+function CreateTuneModal({ open, onOpenChange, engines, vehicles, preselectedVehicleId, onCreated }) {
   const [name, setName] = useState("");
+  const [vehicleId, setVehicleId] = useState("");
   const [engineId, setEngineId] = useState("");
   const [goal, setGoal] = useState("Daily");
   const [octane, setOctane] = useState(91);
@@ -214,11 +276,25 @@ function CreateTuneModal({ open, onOpenChange, engines, onCreated }) {
   useEffect(() => {
     if (open) {
       setName("");
-      setEngineId(engines[0]?.id || "");
+      setVehicleId(preselectedVehicleId || "");
+      // If a vehicle is preselected, lock engine to its engine_id
+      const v = vehicles?.find((x) => x.id === preselectedVehicleId);
+      setEngineId(v?.engine_id || engines[0]?.id || "");
       setGoal("Daily");
       setOctane(91);
     }
-  }, [open, engines]);
+  }, [open, engines, vehicles, preselectedVehicleId]);
+
+  // When vehicle picked, lock engine to its engine
+  const handleVehicleChange = (vid) => {
+    setVehicleId(vid);
+    if (vid === "__none__") {
+      setVehicleId("");
+      return;
+    }
+    const v = vehicles.find((x) => x.id === vid);
+    if (v) setEngineId(v.engine_id);
+  };
 
   const submit = async () => {
     if (!name.trim() || !engineId) {
@@ -227,15 +303,23 @@ function CreateTuneModal({ open, onOpenChange, engines, onCreated }) {
     }
     setSubmitting(true);
     try {
-      const t = await api.createTune({ name: name.trim(), engine_id: engineId, goal, fuel_octane: octane });
+      const t = await api.createTune({
+        name: name.trim(),
+        engine_id: engineId,
+        vehicle_id: vehicleId || null,
+        goal,
+        fuel_octane: octane,
+      });
       toast.success("Tune created");
       onCreated(t.id);
     } catch (e) {
-      toast.error("Create failed");
+      toast.error(e?.response?.data?.detail || "Create failed");
     } finally {
       setSubmitting(false);
     }
   };
+
+  const vehicleLocked = !!vehicleId;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -253,9 +337,24 @@ function CreateTuneModal({ open, onOpenChange, engines, onCreated }) {
               className="rounded-none bg-zinc-900 border-zinc-800 focus-visible:ring-cyan-400"
             />
           </Field>
-          <Field label="ENGINE">
-            <Select value={engineId} onValueChange={setEngineId}>
-              <SelectTrigger data-testid="create-engine" className="rounded-none bg-zinc-900 border-zinc-800">
+          <Field label="LINK TO VEHICLE (RECOMMENDED)">
+            <Select value={vehicleId || "__none__"} onValueChange={handleVehicleChange}>
+              <SelectTrigger data-testid="create-vehicle" className="rounded-none bg-zinc-900 border-zinc-800">
+                <SelectValue placeholder="No vehicle (unlinked tune)" />
+              </SelectTrigger>
+              <SelectContent className="rounded-none bg-[#0F0F10] border-zinc-800">
+                <SelectItem value="__none__" className="rounded-none">— No vehicle (unlinked) —</SelectItem>
+                {(vehicles || []).map((v) => (
+                  <SelectItem key={v.id} value={v.id} className="rounded-none">
+                    {v.name} · {v.vin.slice(-6)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label={vehicleLocked ? "ENGINE (LOCKED TO VEHICLE)" : "ENGINE"}>
+            <Select value={engineId} onValueChange={setEngineId} disabled={vehicleLocked}>
+              <SelectTrigger data-testid="create-engine" className="rounded-none bg-zinc-900 border-zinc-800 disabled:opacity-70">
                 <SelectValue placeholder="Pick engine" />
               </SelectTrigger>
               <SelectContent className="rounded-none bg-[#0F0F10] border-zinc-800">

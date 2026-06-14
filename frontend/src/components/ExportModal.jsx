@@ -1,10 +1,21 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { Button } from "../components/ui/button";
-import { Download, FileJson, FileSpreadsheet, FileCode } from "lucide-react";
+import { Download, FileJson, FileSpreadsheet, FileCode, ShieldCheck, ShieldAlert, Truck } from "lucide-react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 
 export default function ExportModal({ open, onOpenChange, tune }) {
+  const [vehicle, setVehicle] = useState(null);
+
+  useEffect(() => {
+    if (open && tune?.vehicle_id) {
+      api.getVehicle(tune.vehicle_id).then(setVehicle).catch(() => setVehicle(null));
+    } else {
+      setVehicle(null);
+    }
+  }, [open, tune?.vehicle_id]);
+
   if (!tune) return null;
   const formats = [
     { fmt: "json", label: "JSON", icon: FileJson, desc: "Universal — import via SCT Advantage III or HP Tuners Editor" },
@@ -21,6 +32,32 @@ export default function ExportModal({ open, onOpenChange, tune }) {
             {tune.name} · {tune.engine_id}
           </DialogDescription>
         </DialogHeader>
+
+        {/* VIN lock status */}
+        {vehicle ? (
+          <div className="border border-emerald-900 bg-emerald-950/30 p-3 flex items-start gap-3" data-testid="export-vin-ok">
+            <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+            <div className="font-mono-data text-xs">
+              <div className="text-emerald-400 uppercase tracking-widest text-[10px]">VIN_LOCKED</div>
+              <div className="text-white break-all mt-1 flex items-center gap-2">
+                <Truck className="w-3 h-3" /> {vehicle.vin}
+              </div>
+              <div className="text-zinc-500 mt-0.5">{vehicle.year} {vehicle.model} · {vehicle.name}</div>
+            </div>
+          </div>
+        ) : (
+          <div className="border border-amber-900 bg-amber-950/30 p-3 flex items-start gap-3" data-testid="export-vin-missing">
+            <ShieldAlert className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+            <div className="font-mono-data text-xs flex-1">
+              <div className="text-amber-400 uppercase tracking-widest text-[10px]">NO_VIN_LINKED</div>
+              <div className="text-zinc-300 mt-1">
+                This tune isn't linked to a vehicle. Your SCT X4 / HP Tuners workflow needs the VIN baked into the strategy.
+              </div>
+              <Link to="/garage" className="text-amber-300 hover:text-white underline mt-1 inline-block">→ Register a vehicle in Garage</Link>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-2 mt-2">
           {formats.map((f) => {
             const Icon = f.icon;
