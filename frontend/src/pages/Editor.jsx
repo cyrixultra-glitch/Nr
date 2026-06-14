@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
 import Layout, { PageHeader } from "../components/Layout";
@@ -63,7 +63,9 @@ export default function Editor() {
       try {
         const data = await api.simulate({ engine_id: engine.id, fuel_octane: octane, params });
         setSim(data);
-      } catch {}
+      } catch (err) {
+        console.warn("Live simulate failed:", err);
+      }
     }, 250);
     return () => clearTimeout(handler);
   }, [engine, params, octane]);
@@ -90,6 +92,9 @@ export default function Editor() {
       </Layout>
     );
   }
+
+  const exportTune = { ...tune, params, name, goal, fuel_octane: octane };
+  const simulatorState = { engine_id: engine.id, fuel_octane: octane, params };
 
   return (
     <Layout>
@@ -179,8 +184,8 @@ export default function Editor() {
               </div>
             ) : (
               <div className="space-y-2 mt-2">
-                {warnings.map((w, i) => (
-                  <div key={i} className="border border-amber-900 bg-amber-950/30 text-amber-400 p-3 font-mono-data text-xs flex gap-2" data-testid={`warning-${i}`}>
+                {warnings.map((w) => (
+                  <div key={w} className="border border-amber-900 bg-amber-950/30 text-amber-400 p-3 font-mono-data text-xs flex gap-2" data-testid={`warning-${w.slice(0, 20)}`}>
                     <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                     <span>{w}</span>
                   </div>
@@ -249,7 +254,7 @@ export default function Editor() {
           <Link
             to="/simulator"
             data-testid="open-simulator-btn"
-            state={{ engine_id: engine.id, fuel_octane: octane, params }}
+            state={simulatorState}
             className="inline-flex items-center gap-2 border border-zinc-800 hover:border-cyan-400 px-4 py-3 text-xs font-mono-data uppercase tracking-widest"
           >
             <FlaskConical className="w-4 h-4 text-cyan-400" /> OPEN IN SIMULATOR · DYNO_CURVE
@@ -257,7 +262,7 @@ export default function Editor() {
         </section>
       </div>
 
-      <ExportModal open={showExport} onOpenChange={setShowExport} tune={{ ...tune, params, name, goal, fuel_octane: octane }} />
+      <ExportModal open={showExport} onOpenChange={setShowExport} tune={exportTune} />
     </Layout>
   );
 }

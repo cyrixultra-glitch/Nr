@@ -10,6 +10,17 @@ import Garage from "@/pages/Garage";
 import VehicleDetail from "@/pages/VehicleDetail";
 import Dash from "@/pages/Dash";
 
+const TOAST_OPTIONS = {
+  style: {
+    background: "#0A0A0A",
+    border: "1px solid #27272A",
+    borderRadius: "0",
+    color: "#fff",
+    fontFamily: "JetBrains Mono, monospace",
+    fontSize: "12px",
+  },
+};
+
 function App() {
   return (
     <div className="App">
@@ -26,20 +37,7 @@ function App() {
           <Route path="/compare" element={<Compare />} />
         </Routes>
       </BrowserRouter>
-      <Toaster
-        position="bottom-right"
-        theme="dark"
-        toastOptions={{
-          style: {
-            background: "#0A0A0A",
-            border: "1px solid #27272A",
-            borderRadius: "0",
-            color: "#fff",
-            fontFamily: "JetBrains Mono, monospace",
-            fontSize: "12px",
-          },
-        }}
-      />
+      <Toaster position="bottom-right" theme="dark" toastOptions={TOAST_OPTIONS} />
     </div>
   );
 }

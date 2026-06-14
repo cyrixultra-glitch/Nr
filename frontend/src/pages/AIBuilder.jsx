@@ -173,10 +173,10 @@ export default function AIBuilder() {
           <div data-testid="suggestions">
             <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500 mb-2">QUICK_PROMPTS</div>
             <div className="space-y-1.5">
-              {SUGGESTIONS.map((s, i) => (
+              {SUGGESTIONS.map((s) => (
                 <button
-                  key={i}
-                  data-testid={`suggestion-${i}`}
+                  key={s}
+                  data-testid={`suggestion-${s.slice(0, 20)}`}
                   onClick={() => setPrompt(s)}
                   className="block w-full text-left text-xs border border-zinc-900 hover:border-cyan-400/60 p-2.5 text-zinc-400 hover:text-white transition-colors font-mono-data"
                 >

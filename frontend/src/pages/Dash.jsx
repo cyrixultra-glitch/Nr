@@ -21,7 +21,14 @@ export default function Dash() {
 
   useEffect(() => {
     if (vehicleId) api.getVehicle(vehicleId).then(setVehicle).catch(() => toast.error("Vehicle not found"));
-    return () => { stopRef.current = true; if (feedRef.current?.disconnect) feedRef.current.disconnect(); };
+    return () => {
+      stopRef.current = true;
+      try {
+        feedRef.current?.disconnect?.();
+      } catch (err) {
+        console.warn("Cleanup disconnect error:", err);
+      }
+    };
   }, [vehicleId]);
 
   const start = async (kind) => {
@@ -52,7 +59,11 @@ export default function Dash() {
 
   const stop = async () => {
     stopRef.current = true;
-    try { await feedRef.current?.disconnect?.(); } catch {}
+    try {
+      await feedRef.current?.disconnect?.();
+    } catch (err) {
+      console.warn("Disconnect error:", err);
+    }
     feedRef.current = null;
     setMode("idle");
     setAdapterName("");
@@ -75,7 +86,9 @@ export default function Dash() {
         ]);
         setData({ rpm, speed: kphToMph(speedK), coolant: cToF(coolantC), iat: cToF(iatC),
                   tps, maf: mafGs, boost: kpaToPsi(mapK), battery: batV });
-      } catch {}
+      } catch (err) {
+        console.warn("OBD poll error:", err);
+      }
       await new Promise((r) => setTimeout(r, mode === "demo" ? 350 : 200));
     }
   };

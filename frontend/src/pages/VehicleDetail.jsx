@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
 import Layout, { PageHeader } from "../components/Layout";
@@ -32,7 +32,7 @@ export default function VehicleDetail() {
 
   const fileInputRef = useRef(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const [v, t, dl, sf, e, c] = await Promise.all([
       api.getVehicle(id),
       api.listTunes(id),
@@ -43,23 +43,12 @@ export default function VehicleDetail() {
     ]);
     setVehicle(v); setTunes(t); setDatalogs(dl); setStockFiles(sf);
     setEngines(e); setCatalog(c);
-  };
+  }, [id]);
 
-  useEffect(() => { load(); }, [id]);
+  useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    if (editingEngine && newEngine) previewEngineChange();
-    // eslint-disable-next-line
-  }, [newEngine, editingEngine]);
-
-  if (!vehicle) {
-    return <Layout><div className="p-8 font-mono-data text-zinc-500">LOADING_VEHICLE...</div></Layout>;
-  }
-
-  const catalogEntry = catalog.find((c) => c.id === vehicle.model);
-
-  // ── Engine change ──────────────────────────────────────────
-  const previewEngineChange = async () => {
+  const previewEngineChange = useCallback(async () => {
+    if (!vehicle) return;
     if (!newEngine || newEngine === vehicle.engine_id) {
       setEngineImpact({ affected: [], current_engine: vehicle.engine_id, new_engine: newEngine });
       return;
@@ -70,7 +59,17 @@ export default function VehicleDetail() {
     } catch (e) {
       toast.error(e?.response?.data?.detail || "Preview failed");
     }
-  };
+  }, [vehicle, newEngine, id]);
+
+  useEffect(() => {
+    if (editingEngine && newEngine) previewEngineChange();
+  }, [newEngine, editingEngine, previewEngineChange]);
+
+  if (!vehicle) {
+    return <Layout><div className="p-8 font-mono-data text-zinc-500">LOADING_VEHICLE...</div></Layout>;
+  }
+
+  const catalogEntry = catalog.find((c) => c.id === vehicle.model);
 
   const applyEngineChange = async (unlink) => {
     try {
@@ -243,8 +242,8 @@ export default function VehicleDetail() {
                       <h4 className="font-bold mt-1 truncate">{d.filename}</h4>
                       {d.events.length > 0 && (
                         <ul className="mt-2 space-y-1">
-                          {d.events.map((ev, i) => (
-                            <li key={i} className="text-xs text-amber-400 font-mono-data flex gap-2 items-start">
+                          {d.events.map((ev) => (
+                            <li key={ev} className="text-xs text-amber-400 font-mono-data flex gap-2 items-start">
                               <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-0.5" /> {ev}
                             </li>
                           ))}
@@ -474,8 +473,8 @@ function AnalysisModal({ result, onClose, onApply }) {
             <p className="text-zinc-300 mt-2 leading-relaxed">{result.rationale}</p>
             {result.events_addressed?.length > 0 && (
               <ul className="mt-3 space-y-1">
-                {result.events_addressed.map((e, i) => (
-                  <li key={i} className="text-xs text-emerald-400 font-mono-data flex gap-2 items-start">
+                {result.events_addressed.map((e) => (
+                  <li key={e} className="text-xs text-emerald-400 font-mono-data flex gap-2 items-start">
                     <CheckCircle2 className="w-3 h-3 flex-shrink-0 mt-0.5" /> {e}
                   </li>
                 ))}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import Layout, { PageHeader } from "../components/Layout";
@@ -16,13 +16,13 @@ export default function Garage() {
   const [creating, setCreating] = useState(false);
   const nav = useNavigate();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const [v, c, t] = await Promise.all([api.listVehicles(), api.listVehicleCatalog(), api.listTunes()]);
     setVehicles(v);
     setCatalog(c);
     setTunes(t);
-  };
-  useEffect(() => { load(); }, []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const tuneCount = (vid) => tunes.filter((t) => t.vehicle_id === vid).length;
 
@@ -120,8 +120,8 @@ export default function Garage() {
                     <div className="col-span-2">
                       <div className="text-[9px] uppercase tracking-widest text-zinc-600">MODS</div>
                       <div className="flex flex-wrap gap-1 mt-1">
-                        {v.modifications.map((m, i) => (
-                          <span key={i} className="border border-zinc-800 text-zinc-300 px-2 py-0.5 text-[10px]">
+                        {v.modifications.map((m) => (
+                          <span key={m} className="border border-zinc-800 text-zinc-300 px-2 py-0.5 text-[10px]">
                             {m}
                           </span>
                         ))}

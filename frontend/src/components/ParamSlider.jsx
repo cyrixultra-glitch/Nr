@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import * as Slider from "@radix-ui/react-slider";
 
 /**
@@ -8,6 +8,7 @@ import * as Slider from "@radix-ui/react-slider";
  * onChange: (v) => void
  */
 export default function ParamSlider({ name, spec, value, onChange }) {
+  const sliderValue = useMemo(() => [value], [value]);
   if (spec.min === spec.max) {
     // Disabled / N/A param (e.g. boost on NA engine)
     return (
@@ -79,7 +80,7 @@ export default function ParamSlider({ name, spec, value, onChange }) {
           min={spec.min}
           max={spec.max}
           step={stepGuess}
-          value={[value]}
+          value={sliderValue}
           onValueChange={(v) => onChange(v[0])}
           data-testid={`param-${name}-slider`}
         >

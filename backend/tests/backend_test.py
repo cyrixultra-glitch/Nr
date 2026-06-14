@@ -240,13 +240,13 @@ class TestDTC:
         assert r.status_code == 200
         d = r.json()
         assert d["code"] == "P0420"
-        assert d["known"] is True
+        assert d["known"] == True
         assert "Catalyst" in d["description"]
 
     def test_dtc_unknown(self, session):
         r = session.get(f"{API}/dtc/P9999", timeout=10)
         assert r.status_code == 200
-        assert r.json()["known"] is False
+        assert r.json()["known"] == False
 
     def test_dtc_batch(self, session):
         r = session.post(f"{API}/dtc/lookup-batch", json={"codes": ["P0299", "P0171"]}, timeout=10)
@@ -256,7 +256,7 @@ class TestDTC:
         codes = {i["code"] for i in items}
         assert codes == {"P0299", "P0171"}
         for i in items:
-            assert i["known"] is True
+            assert i["known"] == True
 
 
 # ============= Cascade delete =============

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import Layout, { PageHeader } from "../components/Layout";
@@ -24,7 +24,7 @@ export default function Dashboard() {
   const vehicleFilter = params.get("vehicle") || "";
   const nav = useNavigate();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [t, e, v] = await Promise.all([api.listTunes(vehicleFilter || undefined), api.listEngines(), api.listVehicles()]);
@@ -32,15 +32,16 @@ export default function Dashboard() {
       setEngines(e);
       setVehicles(v);
     } catch (err) {
+      console.error("Dashboard load failed:", err);
       toast.error("Failed to load tunes");
     } finally {
       setLoading(false);
     }
-  };
+  }, [vehicleFilter]);
 
   useEffect(() => {
     load();
-  }, [vehicleFilter]); // eslint-disable-line
+  }, [load]);
 
   const del = async (id) => {
     if (!window.confirm("Delete this tune?")) return;

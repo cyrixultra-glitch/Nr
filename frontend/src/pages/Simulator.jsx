@@ -18,6 +18,14 @@ const SCENARIOS = [
   { id: "eco",  label: "ECONOMY",        bias: { spark: 0.3, boost: -0.2, fuel: -0.2 } },
 ];
 
+// Chart styling — hoisted out of the component so we don't recreate these object
+// literals on every render (fixes recharts memoization breakage).
+const CHART_TICK = { fill: "#A1A1AA", fontSize: 10, fontFamily: "JetBrains Mono" };
+const CHART_XLABEL = { value: "RPM", position: "insideBottom", offset: -2, fill: "#71717A", fontSize: 10 };
+const CHART_TOOLTIP = { background: "#0A0A0A", border: "1px solid #27272A", fontFamily: "JetBrains Mono", fontSize: 12 };
+const CHART_TOOLTIP_LABEL = { color: "#A1A1AA" };
+const CHART_LEGEND = { fontFamily: "JetBrains Mono", fontSize: 11, color: "#A1A1AA" };
+
 export default function Simulator() {
   const loc = useLocation();
   const initial = loc.state || {};
@@ -31,7 +39,7 @@ export default function Simulator() {
   useEffect(() => {
     api.listEngines().then((e) => {
       setEngines(e);
-      if (!engineId && e.length) setEngineId(e[0].id);
+      setEngineId((prev) => prev || (e.length ? e[0].id : ""));
     });
   }, []);
 
@@ -62,12 +70,12 @@ export default function Simulator() {
 
   useEffect(() => {
     if (!engine) return;
-    if (Object.keys(params).length === 0) {
-      // initialize stock
+    setParams((prev) => {
+      if (Object.keys(prev).length > 0) return prev;
       const p = {};
       for (const [k, spec] of Object.entries(engine.params)) p[k] = spec.stock;
-      setParams(p);
-    }
+      return p;
+    });
   }, [engine]);
 
   useEffect(() => {
@@ -76,7 +84,8 @@ export default function Simulator() {
       try {
         const data = await api.simulate({ engine_id: engineId, fuel_octane: octane, params });
         setSim(data);
-      } catch {
+      } catch (err) {
+        console.warn("Sim recompute failed:", err);
         toast.error("Sim failed");
       }
     }, 200);
@@ -146,8 +155,8 @@ export default function Simulator() {
 
           {sim?.gains?.warnings?.length > 0 && (
             <div className="space-y-2" data-testid="sim-warnings">
-              {sim.gains.warnings.map((w, i) => (
-                <div key={i} className="border border-amber-900 bg-amber-950/30 text-amber-400 p-3 font-mono-data text-xs">
+              {sim.gains.warnings.map((w) => (
+                <div key={w} className="border border-amber-900 bg-amber-950/30 text-amber-400 p-3 font-mono-data text-xs">
                   {w}
                 </div>
               ))}
@@ -174,18 +183,18 @@ export default function Simulator() {
                 <XAxis
                   dataKey="rpm"
                   stroke="#52525B"
-                  tick={{ fill: "#A1A1AA", fontSize: 10, fontFamily: "JetBrains Mono" }}
-                  label={{ value: "RPM", position: "insideBottom", offset: -2, fill: "#71717A", fontSize: 10 }}
+                  tick={CHART_TICK}
+                  label={CHART_XLABEL}
                 />
                 <YAxis
                   stroke="#52525B"
-                  tick={{ fill: "#A1A1AA", fontSize: 10, fontFamily: "JetBrains Mono" }}
+                  tick={CHART_TICK}
                 />
                 <Tooltip
-                  contentStyle={{ background: "#0A0A0A", border: "1px solid #27272A", fontFamily: "JetBrains Mono", fontSize: 12 }}
-                  labelStyle={{ color: "#A1A1AA" }}
+                  contentStyle={CHART_TOOLTIP}
+                  labelStyle={CHART_TOOLTIP_LABEL}
                 />
-                <Legend wrapperStyle={{ fontFamily: "JetBrains Mono", fontSize: 11, color: "#A1A1AA" }} />
+                <Legend wrapperStyle={CHART_LEGEND} />
                 <Line type="monotone" dataKey="hp" stroke="#06B6D4" strokeWidth={2} dot={false} name="HP" />
                 <Line type="monotone" dataKey="tq" stroke="#D9F99D" strokeWidth={2} dot={false} name="TQ (lb-ft)" />
               </LineChart>

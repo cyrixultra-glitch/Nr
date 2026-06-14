@@ -71,7 +71,10 @@ export class ELM327 {
           await this._init();
           return { name: this.adapter };
         }
-      } catch {}
+      } catch (err) {
+        // Service not present on this adapter — try the next UUID
+        console.debug(`ELM327: service ${svcUuid} not found:`, err.message);
+      }
     }
 
     if (found) {
@@ -91,7 +94,9 @@ export class ELM327 {
   async disconnect() {
     try {
       if (this.device?.gatt?.connected) this.device.gatt.disconnect();
-    } catch {}
+    } catch (err) {
+      console.warn("ELM327 disconnect failed:", err);
+    }
     this.connected = false;
   }
 
@@ -131,11 +136,14 @@ export class ELM327 {
   }
 
   async _init() {
-    try { await this._send("ATZ"); } catch {}
-    try { await this._send("ATE0"); } catch {}
-    try { await this._send("ATL0"); } catch {}
-    try { await this._send("ATSP0"); } catch {}
-    try { await this._send("ATH0"); } catch {}
+    const cmds = ["ATZ", "ATE0", "ATL0", "ATSP0", "ATH0"];
+    for (const cmd of cmds) {
+      try {
+        await this._send(cmd);
+      } catch (err) {
+        console.debug(`ELM327 init '${cmd}' failed (often safe to ignore):`, err.message);
+      }
+    }
   }
 
   // Parse "41 0C 1A F8" → bytes
