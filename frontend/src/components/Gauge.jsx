@@ -1,5 +1,13 @@
 import React from "react";
 
+const ZONE_COLORS = { danger: "#EF4444", warn: "#F59E0B", safe: "#06B6D4" };
+
+function pickZoneColor(inDanger, inWarn) {
+  if (inDanger) return ZONE_COLORS.danger;
+  if (inWarn) return ZONE_COLORS.warn;
+  return ZONE_COLORS.safe;
+}
+
 /**
  * Telemetry gauge — circular arc with needle-free fill style.
  * Designed to feel like a digital instrument cluster.
@@ -40,7 +48,7 @@ export default function Gauge({
   const fillEnd = startAngle + sweep * pct;
   const inDanger = danger != null && safeValue >= danger;
   const inWarn = warn != null && safeValue >= warn;
-  const color = inDanger ? "#EF4444" : inWarn ? "#F59E0B" : "#06B6D4";
+  const color = pickZoneColor(inDanger, inWarn);
 
   // Tick marks
   const ticks = [];

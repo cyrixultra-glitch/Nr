@@ -271,14 +271,21 @@ function Lbl({ children }) {
   return <div className="font-mono-data text-[10px] uppercase tracking-[0.25em] text-zinc-500">{children}</div>;
 }
 
+function gainTone(gain) {
+  if (gain > 0) return "text-emerald-400";
+  if (gain < 0) return "text-red-400";
+  return "text-zinc-500";
+}
+
 function Readout({ label, value, stock, gain }) {
   const isPos = gain > 0;
+  const sign = isPos ? "+" : "";
   return (
     <div>
       <div className="font-mono-data text-[10px] text-zinc-500">{label}</div>
       <div className="font-mono-data text-3xl font-bold text-white mt-1">{value ?? "—"}</div>
-      <div className={`font-mono-data text-xs mt-1 ${isPos ? "text-emerald-400" : gain < 0 ? "text-red-400" : "text-zinc-500"}`}>
-        {gain != null ? (isPos ? "+" : "") + gain : "—"} vs {stock ?? "?"} stock
+      <div className={`font-mono-data text-xs mt-1 ${gainTone(gain)}`}>
+        {gain != null ? sign + gain : "—"} vs {stock ?? "?"} stock
       </div>
     </div>
   );

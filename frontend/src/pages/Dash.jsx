@@ -204,26 +204,7 @@ export default function Dash() {
                   )}
                 </div>
               </div>
-              {dtcs == null ? (
-                <p className="text-zinc-500 font-mono-data text-sm">Press SCAN to query the ECU for active fault codes.</p>
-              ) : dtcs.length === 0 ? (
-                <div className="border border-emerald-900 bg-emerald-950/30 text-emerald-400 p-4 font-mono-data text-sm">
-                  ● NO_ACTIVE_FAULT_CODES — ECU is clean
-                </div>
-              ) : (
-                <div className="space-y-2" data-testid="dtc-list">
-                  {dtcs.map((d) => (
-                    <div key={d.code} data-testid={`dtc-${d.code}`}
-                      className="border border-amber-900 bg-amber-950/20 p-3 flex gap-3 items-start">
-                      <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-1" />
-                      <div>
-                        <div className="font-mono-data text-amber-400 font-bold">{d.code}</div>
-                        <div className="text-sm text-zinc-300 mt-0.5">{d.description}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <DTCResult dtcs={dtcs} />
             </section>
           </>
         )}
@@ -234,13 +215,48 @@ export default function Dash() {
 
 function safe(fn) { return fn().catch(() => null); }
 
+function DTCResult({ dtcs }) {
+  if (dtcs == null) {
+    return <p className="text-zinc-500 font-mono-data text-sm">Press SCAN to query the ECU for active fault codes.</p>;
+  }
+  if (dtcs.length === 0) {
+    return (
+      <div className="border border-emerald-900 bg-emerald-950/30 text-emerald-400 p-4 font-mono-data text-sm">
+        ● NO_ACTIVE_FAULT_CODES — ECU is clean
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2" data-testid="dtc-list">
+      {dtcs.map((d) => (
+        <div key={d.code} data-testid={`dtc-${d.code}`}
+          className="border border-amber-900 bg-amber-950/20 p-3 flex gap-3 items-start">
+          <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-1" />
+          <div>
+            <div className="font-mono-data text-amber-400 font-bold">{d.code}</div>
+            <div className="text-sm text-zinc-300 mt-0.5">{d.description}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const CONNECTION_BADGE_COLOR = {
+  bluetooth: "bg-emerald-500",
+  demo: "bg-amber-400",
+  connecting: "bg-cyan-400 animate-pulse",
+  idle: "bg-zinc-600",
+};
+
 function ConnectionBadge({ mode, adapter }) {
-  const color = mode === "bluetooth" ? "bg-emerald-500" : mode === "demo" ? "bg-amber-400" : mode === "connecting" ? "bg-cyan-400 animate-pulse" : "bg-zinc-600";
+  const color = CONNECTION_BADGE_COLOR[mode] || CONNECTION_BADGE_COLOR.idle;
+  const labelText = mode === "idle" ? "OFFLINE" : (adapter || mode.toUpperCase());
   return (
     <div className="hidden sm:flex items-center gap-2 border border-zinc-800 bg-zinc-950 px-3 py-1.5" data-testid="dash-connection-badge">
       <span className={`w-2 h-2 rounded-full ${color}`} />
       <span className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-400">
-        {mode === "idle" ? "OFFLINE" : adapter || mode.toUpperCase()}
+        {labelText}
       </span>
     </div>
   );

@@ -127,84 +127,15 @@ export default function Dashboard() {
           </div>
         )}
 
-        {loading ? (
-          <div className="font-mono-data text-zinc-500 text-sm">LOADING_TELEMETRY...</div>
-        ) : tunes.length === 0 ? (
-          <EmptyState onCreate={() => setCreating(true)} />
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="tunes-grid">
-            {tunes.map((t) => {
-              const v = vehicles.find((x) => x.id === t.vehicle_id);
-              return (
-                <div
-                  key={t.id}
-                  data-testid={`tune-card-${t.id}`}
-                  className="border border-zinc-800 bg-zinc-950 p-5 hover:border-cyan-400/60 transition-colors group reveal"
-                >
-                  <div className="flex justify-between items-start gap-2">
-                    <div className="min-w-0">
-                      <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">
-                        {t.goal} · {t.fuel_octane} OCT
-                      </div>
-                      <h3 className="font-display text-xl font-bold tracking-tight mt-1 truncate">
-                        {t.name}
-                      </h3>
-                      <div className="text-xs text-zinc-500 mt-1 truncate">{engineLabel(t.engine_id)}</div>
-                    </div>
-                    <div className="font-mono-data text-cyan-400 text-xs">v{(t.revisions?.length || 0) + 1}</div>
-                  </div>
-
-                  {/* VIN row */}
-                  <div className="mt-3 flex items-center gap-2 text-[10px] font-mono-data" data-testid={`tune-vin-${t.id}`}>
-                    {v ? (
-                      <>
-                        <Truck className="w-3 h-3 text-emerald-400" />
-                        <span className="text-emerald-400 truncate">{v.vin}</span>
-                        <span className="text-zinc-600 truncate">{v.name}</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShieldAlert className="w-3 h-3 text-amber-400" />
-                        <span className="text-amber-400 uppercase tracking-widest">UNLINKED · NO VIN</span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 mt-4 font-mono-data text-xs">
-                    <Metric label="SPARK" v={t.params.spark_advance_deg} unit="°" />
-                    <Metric label="BOOST" v={t.params.boost_target_psi} unit="psi" />
-                    <Metric label="REV LIM" v={t.params.rev_limiter_rpm} unit="" />
-                  </div>
-
-                  <div className="flex gap-2 mt-5 pt-4 border-t border-zinc-900">
-                    <Link
-                      to={`/editor/${t.id}`}
-                      data-testid={`edit-${t.id}`}
-                      className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
-                    >
-                      <Pencil className="w-3 h-3" /> EDIT
-                    </Link>
-                    <button
-                      data-testid={`export-${t.id}`}
-                      onClick={() => setExportTune(t)}
-                      className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
-                    >
-                      <Download className="w-3 h-3" /> FLASH
-                    </button>
-                    <button
-                      data-testid={`delete-${t.id}`}
-                      onClick={() => del(t.id)}
-                      className="border border-zinc-800 hover:border-red-500 hover:text-red-400 px-3 py-2"
-                      aria-label="Delete tune"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <TunesList
+          loading={loading}
+          tunes={tunes}
+          vehicles={vehicles}
+          engineLabel={engineLabel}
+          onCreate={() => setCreating(true)}
+          onDelete={del}
+          onExport={setExportTune}
+        />
       </div>
 
       <CreateTuneModal
@@ -221,6 +152,94 @@ export default function Dashboard() {
       />
       <ExportModal open={!!exportTune} onOpenChange={(o) => !o && setExportTune(null)} tune={exportTune} />
     </Layout>
+  );
+}
+
+function TunesList({ loading, tunes, vehicles, engineLabel, onCreate, onDelete, onExport }) {
+  if (loading) {
+    return <div className="font-mono-data text-zinc-500 text-sm">LOADING_TELEMETRY...</div>;
+  }
+  if (tunes.length === 0) {
+    return <EmptyState onCreate={onCreate} />;
+  }
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="tunes-grid">
+      {tunes.map((t) => {
+        const v = vehicles.find((x) => x.id === t.vehicle_id);
+        return <TuneCard key={t.id} tune={t} vehicle={v} engineLabel={engineLabel} onDelete={onDelete} onExport={onExport} />;
+      })}
+    </div>
+  );
+}
+
+function TuneCard({ tune: t, vehicle: v, engineLabel, onDelete, onExport }) {
+  return (
+    <div
+      data-testid={`tune-card-${t.id}`}
+      className="border border-zinc-800 bg-zinc-950 p-5 hover:border-cyan-400/60 transition-colors group reveal"
+    >
+      <div className="flex justify-between items-start gap-2">
+        <div className="min-w-0">
+          <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">
+            {t.goal} · {t.fuel_octane} OCT
+          </div>
+          <h3 className="font-display text-xl font-bold tracking-tight mt-1 truncate">{t.name}</h3>
+          <div className="text-xs text-zinc-500 mt-1 truncate">{engineLabel(t.engine_id)}</div>
+        </div>
+        <div className="font-mono-data text-cyan-400 text-xs">v{(t.revisions?.length || 0) + 1}</div>
+      </div>
+
+      <VinRow vehicle={v} tuneId={t.id} />
+
+      <div className="grid grid-cols-3 gap-2 mt-4 font-mono-data text-xs">
+        <Metric label="SPARK" v={t.params.spark_advance_deg} unit="°" />
+        <Metric label="BOOST" v={t.params.boost_target_psi} unit="psi" />
+        <Metric label="REV LIM" v={t.params.rev_limiter_rpm} unit="" />
+      </div>
+
+      <div className="flex gap-2 mt-5 pt-4 border-t border-zinc-900">
+        <Link
+          to={`/editor/${t.id}`}
+          data-testid={`edit-${t.id}`}
+          className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
+        >
+          <Pencil className="w-3 h-3" /> EDIT
+        </Link>
+        <button
+          data-testid={`export-${t.id}`}
+          onClick={() => onExport(t)}
+          className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
+        >
+          <Download className="w-3 h-3" /> FLASH
+        </button>
+        <button
+          data-testid={`delete-${t.id}`}
+          onClick={() => onDelete(t.id)}
+          className="border border-zinc-800 hover:border-red-500 hover:text-red-400 px-3 py-2"
+          aria-label="Delete tune"
+        >
+          <Trash2 className="w-3 h-3" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function VinRow({ vehicle: v, tuneId }) {
+  if (!v) {
+    return (
+      <div className="mt-3 flex items-center gap-2 text-[10px] font-mono-data" data-testid={`tune-vin-${tuneId}`}>
+        <ShieldAlert className="w-3 h-3 text-amber-400" />
+        <span className="text-amber-400 uppercase tracking-widest">UNLINKED · NO VIN</span>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 flex items-center gap-2 text-[10px] font-mono-data" data-testid={`tune-vin-${tuneId}`}>
+      <Truck className="w-3 h-3 text-emerald-400" />
+      <span className="text-emerald-400 truncate">{v.vin}</span>
+      <span className="text-zinc-600 truncate">{v.name}</span>
+    </div>
   );
 }
 

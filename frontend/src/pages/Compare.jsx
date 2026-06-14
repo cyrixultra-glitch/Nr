@@ -4,6 +4,12 @@ import Layout, { PageHeader } from "../components/Layout";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { ArrowRight } from "lucide-react";
 
+function deltaColor(delta) {
+  if (delta > 0) return "text-emerald-400";
+  if (delta < 0) return "text-rose-400";
+  return "text-zinc-600";
+}
+
 export default function Compare() {
   const [tunes, setTunes] = useState([]);
   const [engines, setEngines] = useState([]);
@@ -57,7 +63,7 @@ export default function Compare() {
               const va = a.params[k] ?? spec.stock;
               const vb = b.params[k] ?? spec.stock;
               const delta = vb - va;
-              const color = delta > 0 ? "text-emerald-400" : delta < 0 ? "text-rose-400" : "text-zinc-600";
+              const color = deltaColor(delta);
               const sign = delta > 0 ? "+" : "";
               return (
                 <div key={k} className="grid grid-cols-12 border-b border-zinc-900 hover:bg-zinc-950/60" data-testid={`compare-${k}`}>

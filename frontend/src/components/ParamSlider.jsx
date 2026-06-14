@@ -1,6 +1,19 @@
 import React, { useMemo } from "react";
 import * as Slider from "@radix-ui/react-slider";
 
+const VALUE_TEXT = { danger: "text-red-400", warn: "text-amber-400", safe: "text-emerald-400" };
+const THUMB_COLOR = {
+  danger: "border-red-500 bg-red-500",
+  warn: "border-amber-400 bg-amber-400",
+  safe: "border-cyan-400 bg-cyan-400",
+};
+
+function pickZone(isDanger, isWarn) {
+  if (isDanger) return "danger";
+  if (isWarn) return "warn";
+  return "safe";
+}
+
 /**
  * ParamSlider — telemetry-style parameter editor.
  * spec: { min, max, stock, safe_max, unit, label }
@@ -30,18 +43,9 @@ export default function ParamSlider({ name, spec, value, onChange }) {
 
   const isWarn = value > spec.safe_max && value <= spec.max;
   const isDanger = value > spec.max || value < spec.min;
-
-  const valueColor = isDanger
-    ? "text-red-400"
-    : isWarn
-    ? "text-amber-400"
-    : "text-emerald-400";
-
-  const thumbColor = isDanger
-    ? "border-red-500 bg-red-500"
-    : isWarn
-    ? "border-amber-400 bg-amber-400"
-    : "border-cyan-400 bg-cyan-400";
+  const zone = pickZone(isDanger, isWarn);
+  const valueColor = VALUE_TEXT[zone];
+  const thumbColor = THUMB_COLOR[zone];
 
   const stepGuess = Number.isInteger(spec.stock) && Number.isInteger(spec.min) && Number.isInteger(spec.max) ? 1 : 0.1;
 
