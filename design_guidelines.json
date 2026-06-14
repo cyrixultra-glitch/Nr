@@ -1,0 +1,109 @@
+{
+  "project_name": "F150 Custom Tune Dashboard",
+  "theme": "dark",
+  "archetype": "Archetype 2 (The Performance Pro) / Tactical Motorsport",
+  "core_philosophy": "A driver-first, data-dense, highly structured telemetry interface. Inspired by MoTeC and AEM electronics. Precision, high contrast, and zero clutter. Tactical minimalism.",
+  "color_palette": {
+    "background": {
+      "base": "#0A0A0A",
+      "surface": "#121212",
+      "surface_elevated": "#1A1A1A"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A1A1AA",
+      "muted": "#52525B"
+    },
+    "accents": {
+      "primary": "#06B6D4",
+      "success": "#10B981",
+      "warning": "#F59E0B",
+      "danger": "#EF4444",
+      "electric_volt": "#D9F99D"
+    },
+    "borders": {
+      "default": "#27272A",
+      "focus": "#06B6D4"
+    }
+  },
+  "typography": {
+    "fonts": {
+      "headings": "Chivo, sans-serif",
+      "body": "Manrope, sans-serif",
+      "data_monospace": "JetBrains Mono, monospace"
+    },
+    "hierarchy": {
+      "h1": "text-4xl tracking-tighter font-black",
+      "h2": "text-2xl tracking-tight font-bold",
+      "h3": "text-xl font-semibold",
+      "h4": "text-sm uppercase tracking-[0.2em] text-secondary font-bold",
+      "body": "text-base text-secondary",
+      "data_large": "text-5xl font-data_monospace font-bold tracking-tight",
+      "data_small": "text-sm font-data_monospace"
+    }
+  },
+  "spacing_and_layout": {
+    "grid_system": "MODE B: THE CONTROL ROOM GRID. Dense, data-heavy, grid-cols-1 md:grid-cols-3 lg:grid-cols-4 or grid-cols-12 for detailed editor. Gap-4 to gap-6.",
+    "container_padding": "p-6 to p-8 for main sections",
+    "surface_style": "Grid Borders (Technical Look). 1px solid borders border-zinc-800. No soft shadows. Hard, tactical edges. Flat solid backgrounds."
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-cyan-500 text-black font-bold hover:bg-cyan-400 rounded-none border border-cyan-500 uppercase tracking-wider text-sm",
+      "secondary": "bg-transparent text-white border border-zinc-700 hover:border-zinc-500 rounded-none text-sm uppercase",
+      "danger": "bg-red-500/10 text-red-500 border border-red-500/50 hover:bg-red-500 hover:text-white rounded-none"
+    },
+    "cards": {
+      "base": "bg-zinc-950 border border-zinc-800 p-6 rounded-none relative overflow-hidden",
+      "hover_state": "hover:border-zinc-600 transition-colors"
+    },
+    "inputs": {
+      "base": "bg-zinc-900 border border-zinc-800 text-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 rounded-none",
+      "sliders": "Accent color changes based on range (e.g., green for safe, amber for aggressive, red for danger)"
+    },
+    "tables_and_lists": {
+      "base": "w-full text-left text-sm",
+      "header": "text-xs uppercase tracking-widest text-zinc-500 border-b border-zinc-800 pb-2",
+      "row": "border-b border-zinc-900 hover:bg-zinc-900/50"
+    }
+  },
+  "features_implementation": {
+    "Tune_Dashboard": "List view with sparklines or small monospace stat blocks. Show Engine, Fuel, Goal, and Last Modified.",
+    "Tune_Editor": "Split pane layout. Left: Categories (Fuel, Spark, Boost). Right: Sliders and numeric inputs. Use JetBrains Mono for exact values. Show safe ranges via colored slider tracks and warning alerts.",
+    "Engine_Selector": "Visual cards with engine specs (3.5L EcoBoost, 5.0L Coyote, etc.) highlighted.",
+    "Performance_Simulator": "Input panel on left, large dynamic visual readouts (HP/TQ estimates) on right. Use Recharts for dyno curve estimation (HP vs RPM).",
+    "AI_Tune_Builder": "Terminal/Console style input. Blinking cursor, typewriter effect for AI responses. Pre-filled prompt suggestions.",
+    "Tune_Comparison": "Two-column exact parameter layout. Use text-emerald-400 for increases, text-rose-400 for decreases, with delta values explicitly shown (+2.5 psi).",
+    "Export_Module": "Simple modal with JSON/CSV/XML format selectors. 'Download to SCT X4' themed."
+  },
+  "visual_enhancers": {
+    "icons": "Phosphor Icons (Duotone or Regular) - sharp, technical aesthetic.",
+    "motion": "Fast, crisp transitions (0.15s ease-in-out). No bouncy spring animations. Feels like instant telemetry feedback."
+  },
+  "media_assets": {
+    "background_texture": "Subtle noise or dark matte texture. Very low opacity (5%).",
+    "images": {
+      "hero_truck": {
+        "url": "https://images.unsplash.com/photo-1640020601421-560fbfbbdae8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA0MTJ8MHwxfHNlYXJjaHwxfHxmb3JkJTIwZjE1MCUyMHRydWNrJTIwZGFya3xlbnwwfHx8fDE3ODE0MjA2NDR8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Dark Ford F150 parked at night. Use as a subtle background for the AI Tune Builder or Welcome screen with a heavy black gradient overlay."
+      },
+      "engine_bay": {
+        "url": "https://images.unsplash.com/photo-1615906655593-ad0386982a0f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA0MTJ8MHwxfHNlYXJjaHwxfHxjYXIlMjBlbmdpbmUlMjBiYXklMjBtZWNoYW5pY3xlbnwwfHx8fDE3ODE0MjA2NDR8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Mechanic working on an engine. Good for Engine Selector background or Loading states."
+      }
+    }
+  },
+  "testing": {
+    "rules": "All interactive and key informational elements MUST have `data-testid` attributes (e.g., `data-testid=\"save-tune-button\"`, `data-testid=\"boost-slider\"`)."
+  },
+  "instructions_to_main_agent": [
+    "Strictly adhere to the dark mode Tactical Minimalism theme. Do NOT use generic Shadcn borders (rounded-md), use rounded-none or max rounded-sm to maintain a hardware/telemetry feel.",
+    "Use Phosphor icons for a sharp technical aesthetic. Command: `yarn add @phosphor-icons/react`",
+    "Use Recharts for the Performance Simulator dyno graph. Command: `yarn add recharts`",
+    "For sliders, customize the Shadcn slider to show safe/warning zones. e.g., if boost > 20psi for 3.5L EcoBoost, turn the track red.",
+    "Implement the UI using a dense 'Control Room' grid approach.",
+    "Do NOT use HTML `<select>` or `<input type=\"date\">`. Rely on Shadcn components for complex interactions.",
+    "Add 'data-testid' to ALL buttons, inputs, sliders, and list items.",
+    "For font pairing, include standard web fonts if the specified ones aren't installed or fall back gracefully (e.g., JetBrains Mono -> ui-monospace, Chivo -> ui-sans-serif)."
+  ]
+}
