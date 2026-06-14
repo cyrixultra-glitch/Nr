@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
 import Layout, { PageHeader } from "../components/Layout";
@@ -262,16 +262,7 @@ export default function VehicleDetail() {
                   </div>
 
                   {/* Summary numbers */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
-                    {Object.entries(d.summary || {}).filter(([_, s]) => s).slice(0, 8).map(([sig, s]) => (
-                      <div key={sig} className="border border-zinc-900 p-2">
-                        <div className="text-[9px] text-zinc-600 uppercase tracking-wider font-mono-data">{sig}</div>
-                        <div className="font-mono-data text-xs text-zinc-300">
-                          avg <span className="text-white">{s.avg}</span> · max <span className="text-cyan-400">{s.max}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <DatalogSummary summary={d.summary} />
                 </div>
               ))}
             </div>
@@ -339,6 +330,27 @@ function Section({ title, icon: Icon, children }) {
     </section>
   );
 }
+
+// Memoized so the inner Object.entries/filter/slice only runs when this datalog's
+// summary changes — not on every parent rerender.
+const DatalogSummary = memo(function DatalogSummary({ summary }) {
+  const entries = useMemo(
+    () => Object.entries(summary || {}).filter(([_, s]) => s).slice(0, 8),
+    [summary]
+  );
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+      {entries.map(([sig, s]) => (
+        <div key={sig} className="border border-zinc-900 p-2">
+          <div className="text-[9px] text-zinc-600 uppercase tracking-wider font-mono-data">{sig}</div>
+          <div className="font-mono-data text-xs text-zinc-300">
+            avg <span className="text-white">{s.avg}</span> · max <span className="text-cyan-400">{s.max}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+});
 
 function Field({ k, v, mono }) {
   return (
