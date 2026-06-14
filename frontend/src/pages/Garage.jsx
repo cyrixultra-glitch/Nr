@@ -134,13 +134,31 @@ export default function Garage() {
                   <div className="font-mono-data text-[11px] text-zinc-500">
                     {tuneCount(v.id)} TUNE{tuneCount(v.id) === 1 ? "" : "S"} LINKED
                   </div>
-                  <button
-                    data-testid={`vehicle-tunes-${v.id}`}
-                    onClick={() => nav(`/?vehicle=${v.id}`)}
-                    className="text-xs font-mono-data uppercase tracking-widest text-cyan-400 hover:text-cyan-300"
-                  >
-                    VIEW TUNES →
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      data-testid={`vehicle-dash-${v.id}`}
+                      onClick={() => nav(`/dash/${v.id}`)}
+                      className="text-xs font-mono-data uppercase tracking-widest text-cyan-400 hover:text-white flex items-center gap-1.5"
+                    >
+                      LIVE DASH →
+                    </button>
+                    <span className="text-zinc-700">·</span>
+                    <button
+                      data-testid={`vehicle-detail-${v.id}`}
+                      onClick={() => nav(`/garage/${v.id}`)}
+                      className="text-xs font-mono-data uppercase tracking-widest text-cyan-400 hover:text-white"
+                    >
+                      DETAILS
+                    </button>
+                    <span className="text-zinc-700">·</span>
+                    <button
+                      data-testid={`vehicle-tunes-${v.id}`}
+                      onClick={() => nav(`/?vehicle=${v.id}`)}
+                      className="text-xs font-mono-data uppercase tracking-widest text-zinc-500 hover:text-cyan-400"
+                    >
+                      TUNES
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

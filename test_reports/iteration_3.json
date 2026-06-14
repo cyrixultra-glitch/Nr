@@ -1,0 +1,40 @@
+{
+  "summary": "Iteration 3 testing of F150 Tune Builder — engine-change impact + 409 unlink workflow, datalog CSV upload+parser+AI analyze, stock-file metadata CRUD, DTC lookup, vehicle delete cascade, and new digital dash route. Backend pytest: 19/19 pass including real Claude Sonnet 4.5 analyze call with param clamping. Frontend tested: /garage (sidebar 6 items, add-vehicle works), /garage/:id (VehicleDetail full layout with VEHICLE_CONFIG, CHANGE ENGINE button, DATALOGS+AI_REFINEMENT section, STOCK_FILE_BACKUPS with ADD RECORD), datalog CSV upload renders TORQUE PRO source detection + 4 flagged events + 7 summary stat blocks (rpm/iat/boost/kr/afr/tps/maf — speed not in test CSV), ANALYZE button visible. /dash/:id ConnectScreen shows both CONNECT (Bluetooth, not disabled) + DEMO buttons; DEMO mode renders all 8 gauges (RPM/MPH/Coolant/Boost/IAT/Throttle/MAF/Battery) with live updating values; DTC SCAN returns P0299 + P0171 with descriptions from /api/dtc/; CLEAR empties the list with 'Codes cleared' toast.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dash gauges", "issues": ["Individual gauges have no per-gauge data-testid (e.g. gauge-rpm, gauge-boost). The Gauge.jsx component accepts a testid prop but Dash.jsx does not pass one. Only the container has data-testid='dash-gauges'. Adding per-gauge testids would make automated value-assertion tests easier."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Pass testid='gauge-rpm'|'gauge-speed'|… props from Dash.jsx to each <Gauge> instance so automated tests can assert per-gauge values.",
+    "(Optional) The datalog summary card only renders stat blocks for signals the CSV actually contained; if a customer uploads a CSV without speed/MPH column they will see 7 blocks instead of 8. This is correct behaviour; mention it in the help text."
+  ],
+  "critical_code_review_comments": [
+    "server.py update_vehicle: the 409 'engine_mismatch_block' guard is well-implemented and matches the engine-change-impact preview API — but the same guard is NOT applied when an engine_id changes via a path that bypasses unlink_mismatched=false (e.g. if a future caller sets unlink_mismatched=true on a vehicle with NO mismatched tunes, the param is accepted silently — fine but worth documenting).",
+    "server.py analyze_datalog: AI call uses asyncio.wait_for(timeout=45) — good. But the cached ai_analysis field on the datalog record will silently overwrite on re-analyze without versioning. Consider an analysis history array if users want to compare runs.",
+    "datalog_parser.py: delimiter detection only inspects the first cleaned line; if FORScan files have leading metadata rows that include commas, the sniff could be wrong. Fine for now since FORScan/SCT/Torque all comma-separated.",
+    "dtc_codes.py: P0299 is defined twice in the DTC_CODES dict (lines 29 and 64). The second definition (Ford-specific note) silently wins — fine but worth a single canonical entry.",
+    "Dash.jsx: ConnectScreen 'CONNECT (BLUETOOTH)' button is not disabled when navigator.bluetooth is unavailable — it relies on a toast at click time. Consider also disabling+tooltipping the button when !('bluetooth' in navigator) so the UX hints earlier.",
+    "Gauge.jsx accepts a 'testid' prop but Dash.jsx never passes it. Per-gauge testid would aid automated tests and is a 30-second fix in Dash.jsx."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py (rewritten for iteration 3 — 19 tests covering engine-impact, datalogs, stock-files, DTC, cascade delete)"
+  ],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "100% on tested flows (garage list, vehicle-detail config + datalog upload + Torque Pro auto-detect + flagged events + summary stats, ADD RECORD modal opens, dash ConnectScreen + DEMO mode + 8 gauges live + DTC SCAN P0299/P0171 + CLEAR)"},
+  "test_credentials": "N/A (single-user, no auth)",
+  "seed_data_creation": "TEST_* vehicles + tunes + datalogs + stock_files prefixed and cleaned via API DELETE after run.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest covers all 19 iteration-3 endpoints incl. real Claude Sonnet 4.5 (analyze_datalog ~10-15s, clamping validated). Frontend correct testids in VehicleDetail: 'change-engine-btn', 'upload-datalog-btn', 'datalog-input', 'analyze-{id}', 'delete-datalog-{id}', 'add-stock-btn', 'stock-filename'/'stock-tool'/'stock-kind'/'stock-location'/'stock-size'/'stock-notes', 'stock-{id}', 'delete-stock-{id}'. Dash testids: 'dash-page', 'connect-screen', 'dash-connect-bt', 'dash-demo', 'dash-disconnect', 'dash-gauges' (container), 'dtc-section', 'dtc-scan-btn', 'dtc-clear-btn', 'dtc-list', 'dtc-{CODE}'. Individual gauges have NO testids — assert via dash-gauges container innerText or by visible value. Sample Torque Pro CSV header: 'GPS Time,RPM(RPM),Boost(psi),KR,IAT,AFR,TPS(%),MAF(g/s)'. Demo dash gauges update every ~350ms; wait 2s after clicking DEMO before screenshotting.",
+  "rca of the issue": "No bugs found. Minor observations: per-gauge testids missing in Dash.jsx (easy add), P0299 listed twice in dtc_codes.py (Ford-specific note overrides generic), CONNECT button could be disabled when navigator.bluetooth missing. None of these block functionality."
+}

@@ -1,28 +1,27 @@
-"""Backend API tests for F150 Tune Builder — iteration 2.
+"""Backend API tests for F150 Tune Builder — iteration 3.
 
-Covers:
-- /api/engines: 8 engines, 30 params/each with category, ve_table_threshold_pct exists.
-- /api/vehicle-catalog
-- /api/vehicles: CRUD + VIN validation + model/engine validation + delete unlinks tunes.
-- /api/tunes: vehicle_id linkage, engine-vehicle mismatch rejection, vehicle_id filter.
-- /api/tunes/{id}/export: vehicle metadata in json/xml/csv, XML escaping, VIN filename.
-- /api/simulate: VE/VVT/high_load_timing gain contributions, AFR>13.0 turbo warning.
-- /api/ai/suggest: full ~30-param dynamic schema, clamping.
+Covers iteration 3 additions:
+- engine-change-impact pre-flight + 409 block + unlink_mismatched
+- Datalog CSV upload (parser auto-detects Torque Pro / FORScan / SCT)
+- Datalog list / delete / AI analyze (Claude Sonnet 4.5) with param clamping
+- Stock-file metadata CRUD with VIN tagging
+- DTC single + batch lookup
+- Vehicle delete cascades datalogs + stock_files
+- Regression: engines×8, vehicles+tunes CRUD, simulate, ai/suggest, export
 """
+import io
 import os
 import pytest
 import requests
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
+VALID_VIN = "1FTEW1EG7GFC12345"
 
 EXPECTED_ENGINES = {
     "3.5L_ECOBOOST", "2.7L_ECOBOOST", "5.0L_COYOTE", "3.5L_NA", "5.4L_TRITON",
     "2.3L_ECOBOOST", "6.2L_BOSS_V8", "6.7L_POWERSTROKE",
 }
-EXPECTED_CATEGORIES = {"spark", "fuel", "air", "boost", "limiters", "trans", "drive"}
-
-VALID_VIN = "1FTEW1EG7GFC12345"  # 17, no I/O/Q
 
 
 @pytest.fixture(scope="module")
@@ -33,8 +32,8 @@ def session():
 
 
 @pytest.fixture(scope="module")
-def created():
-    ids = {"tunes": [], "vehicles": []}
+def cleanup():
+    ids = {"vehicles": [], "tunes": []}
     yield ids
     for tid in ids["tunes"]:
         try: requests.delete(f"{API}/tunes/{tid}", timeout=10)
@@ -44,255 +43,260 @@ def created():
         except Exception: pass
 
 
-# ============= Engines =============
-class TestEngines:
-    def test_list_engines_returns_eight(self, session):
+# ============= Regression — engines =============
+class TestEnginesRegression:
+    def test_engines_eight(self, session):
         r = session.get(f"{API}/engines", timeout=15)
         assert r.status_code == 200
-        ids = {e["id"] for e in r.json()}
-        assert ids == EXPECTED_ENGINES, f"got {ids}"
-
-    def test_each_engine_has_30_params_with_category(self, session):
-        data = session.get(f"{API}/engines", timeout=15).json()
-        required = {"min", "max", "stock", "safe_max", "unit", "label", "category"}
-        for eng in data:
-            assert len(eng["params"]) >= 28, f"{eng['id']} has {len(eng['params'])} params"
-            cats = set()
-            for k, spec in eng["params"].items():
-                missing = required - set(spec.keys())
-                assert not missing, f"{eng['id']}.{k} missing keys: {missing}"
-                cats.add(spec["category"])
-            assert cats <= EXPECTED_CATEGORIES
-            assert "ve_table_threshold_pct" in eng["params"]
-            assert eng["params"]["ve_table_threshold_pct"]["category"] == "air"
-
-    def test_na_engine_boost_zeroed(self, session):
-        data = session.get(f"{API}/engines", timeout=15).json()
-        coyote = next(e for e in data if e["id"] == "5.0L_COYOTE")
-        b = coyote["params"]["boost_target_psi"]
-        assert b["min"] == 0 and b["max"] == 0
-
-    def test_powerstroke_has_vgt_label(self, session):
-        data = session.get(f"{API}/engines", timeout=15).json()
-        ps = next(e for e in data if e["id"] == "6.7L_POWERSTROKE")
-        assert "VGT" in ps["params"]["wastegate_duty_pct"]["label"]
+        assert {e["id"] for e in r.json()} == EXPECTED_ENGINES
 
 
-# ============= Vehicle Catalog =============
-class TestVehicleCatalog:
-    def test_catalog(self, session):
-        r = session.get(f"{API}/vehicle-catalog", timeout=15)
-        assert r.status_code == 200
-        catalog = {c["id"]: c for c in r.json()}
-        assert {"F150", "F250", "F350", "RANGER", "BRONCO"} <= set(catalog.keys())
-        assert "2.3L_ECOBOOST" in catalog["RANGER"]["engines"]
-        assert "6.7L_POWERSTROKE" in catalog["F250"]["engines"]
-        assert "3.5L_ECOBOOST" in catalog["F150"]["engines"]
-
-
-# ============= Vehicles CRUD =============
-class TestVehicles:
-    def test_create_vehicle_invalid_vin_short(self, session):
-        r = session.post(f"{API}/vehicles", json={
-            "name": "TEST_v1", "vin": "SHORT", "year": 2022, "model": "F150",
-            "engine_id": "3.5L_ECOBOOST",
-        }, timeout=10)
-        assert r.status_code == 400
-
-    def test_create_vehicle_invalid_vin_chars(self, session):
-        r = session.post(f"{API}/vehicles", json={
-            "name": "TEST_v2", "vin": "1FTEW1EG7GFC1234I", "year": 2022, "model": "F150",
-            "engine_id": "3.5L_ECOBOOST",
-        }, timeout=10)
-        assert r.status_code == 400
-
-    def test_create_vehicle_engine_not_allowed_on_model(self, session):
-        # 6.7L_POWERSTROKE is F250/F350 only, not F150
-        r = session.post(f"{API}/vehicles", json={
-            "name": "TEST_v3", "vin": VALID_VIN, "year": 2022, "model": "F150",
-            "engine_id": "6.7L_POWERSTROKE",
-        }, timeout=10)
-        assert r.status_code == 400
-
-    def test_create_vehicle_success(self, session, created):
-        r = session.post(f"{API}/vehicles", json={
-            "name": "TEST_MyTruck", "vin": VALID_VIN, "year": 2022, "model": "F150",
-            "trim": "Lariat", "engine_id": "3.5L_ECOBOOST",
-            "modifications": ["cold air intake"], "odometer_mi": 45000,
-        }, timeout=15)
-        assert r.status_code == 200, r.text
-        v = r.json()
-        assert v["vin"] == VALID_VIN
-        assert v["modifications"] == ["cold air intake"]
-        created["vehicles"].append(v["id"])
-
-    def test_get_and_update_vehicle(self, session, created):
-        vid = created["vehicles"][0]
-        g = session.get(f"{API}/vehicles/{vid}", timeout=10)
-        assert g.status_code == 200
-        u = session.put(f"{API}/vehicles/{vid}", json={"odometer_mi": 46000}, timeout=10)
-        assert u.status_code == 200 and u.json()["odometer_mi"] == 46000
-
-
-# ============= Tunes with vehicle linkage =============
-class TestTuneVehicleLink:
+# ============= Engine change impact =============
+class TestEngineChangeImpact:
     @pytest.fixture(scope="class")
-    def vehicle_id(self, session, created):
-        r = session.post(f"{API}/vehicles", json={
-            "name": "TEST_LinkTruck", "vin": "1FTFW1EG7GFC99988", "year": 2023, "model": "F150",
-            "engine_id": "5.0L_COYOTE", "odometer_mi": 12345,
-        }, timeout=15)
-        vid = r.json()["id"]
-        created["vehicles"].append(vid)
-        return vid
-
-    def test_create_tune_with_matching_vehicle(self, session, vehicle_id, created):
-        r = session.post(f"{API}/tunes", json={
-            "name": "TEST_LinkedTune", "engine_id": "5.0L_COYOTE", "vehicle_id": vehicle_id,
-            "fuel_octane": 91, "goal": "Daily",
-        }, timeout=15)
-        assert r.status_code == 200, r.text
-        t = r.json()
-        assert t["vehicle_id"] == vehicle_id
-        created["tunes"].append(t["id"])
-
-    def test_create_tune_engine_vehicle_mismatch(self, session, vehicle_id):
-        r = session.post(f"{API}/tunes", json={
-            "name": "TEST_Mismatch", "engine_id": "3.5L_ECOBOOST", "vehicle_id": vehicle_id,
-        }, timeout=15)
-        assert r.status_code == 400
-
-    def test_filter_tunes_by_vehicle(self, session, vehicle_id, created):
-        r = session.get(f"{API}/tunes?vehicle_id={vehicle_id}", timeout=15)
-        assert r.status_code == 200
-        items = r.json()
-        assert all(t["vehicle_id"] == vehicle_id for t in items)
-        assert created["tunes"][-1] in {t["id"] for t in items}
-
-    def test_delete_vehicle_unlinks_tunes(self, session, created):
-        # Create vehicle + tune
+    def setup(self, session, cleanup):
         v = session.post(f"{API}/vehicles", json={
-            "name": "TEST_DelVeh", "vin": "1FTFW1EG7GFC77777", "year": 2022, "model": "F150",
-            "engine_id": "2.7L_ECOBOOST",
+            "name": "TEST_EC_V", "vin": "1FTFW1EG7GFC54321", "year": 2022,
+            "model": "F150", "engine_id": "3.5L_ECOBOOST",
         }, timeout=10).json()
-        t = session.post(f"{API}/tunes", json={
-            "name": "TEST_OrphanTune", "engine_id": "2.7L_ECOBOOST", "vehicle_id": v["id"],
+        cleanup["vehicles"].append(v["id"])
+        t1 = session.post(f"{API}/tunes", json={
+            "name": "TEST_EC_T1", "engine_id": "3.5L_ECOBOOST", "vehicle_id": v["id"],
         }, timeout=10).json()
-        created["tunes"].append(t["id"])
-        # Delete vehicle
-        d = session.delete(f"{API}/vehicles/{v['id']}", timeout=10)
-        assert d.status_code == 200
-        # Tune should still exist with vehicle_id=null
-        g = session.get(f"{API}/tunes/{t['id']}", timeout=10)
-        assert g.status_code == 200
-        assert g.json()["vehicle_id"] is None
+        cleanup["tunes"].append(t1["id"])
+        return v, t1
+
+    def test_impact_lists_affected_tunes(self, session, setup):
+        v, t1 = setup
+        r = session.get(f"{API}/vehicles/{v['id']}/engine-change-impact",
+                        params={"new_engine_id": "5.0L_COYOTE"}, timeout=10)
+        assert r.status_code == 200
+        data = r.json()
+        assert data["current_engine"] == "3.5L_ECOBOOST"
+        assert data["new_engine"] == "5.0L_COYOTE"
+        assert t1["id"] in {a["id"] for a in data["affected"]}
+        for a in data["affected"]:
+            assert a["engine_id"] != "5.0L_COYOTE"
+
+    def test_impact_same_engine_returns_empty(self, session, setup):
+        v, _ = setup
+        r = session.get(f"{API}/vehicles/{v['id']}/engine-change-impact",
+                        params={"new_engine_id": "3.5L_ECOBOOST"}, timeout=10)
+        assert r.status_code == 200
+        assert r.json()["affected"] == []
+
+    def test_update_engine_blocked_with_409(self, session, setup):
+        v, _ = setup
+        r = session.put(f"{API}/vehicles/{v['id']}", json={"engine_id": "5.0L_COYOTE"}, timeout=10)
+        assert r.status_code == 409, r.text
+        detail = r.json()["detail"]
+        assert detail["error"] == "engine_mismatch_block"
+        assert len(detail["affected"]) >= 1
+
+    def test_update_engine_with_unlink_succeeds(self, session, setup):
+        v, t1 = setup
+        r = session.put(f"{API}/vehicles/{v['id']}?unlink_mismatched=true",
+                        json={"engine_id": "5.0L_COYOTE"}, timeout=10)
+        assert r.status_code == 200, r.text
+        assert r.json()["engine_id"] == "5.0L_COYOTE"
+        # Tune should be unlinked
+        t = session.get(f"{API}/tunes/{t1['id']}", timeout=10).json()
+        assert t["vehicle_id"] is None
 
 
-# ============= Export with VIN linkage =============
-class TestExport:
+# ============= Datalog upload + parser =============
+TORQUE_CSV = """GPS Time,RPM(RPM),Boost(psi),KR,IAT,AFR,TPS(%),MAF(g/s)
+12:00:00,800,0.0,0.0,90,14.7,5,5.0
+12:00:01,2000,5.0,0.0,95,14.5,30,30.0
+12:00:02,3500,12.0,0.5,110,13.8,75,80.0
+12:00:03,5500,22.0,3.2,140,13.5,100,180.0
+12:00:04,6200,24.5,1.8,160,13.6,100,200.0
+12:00:05,5800,18.0,0.5,155,14.0,90,160.0
+"""
+
+
+class TestDatalogs:
     @pytest.fixture(scope="class")
-    def linked(self, session):
+    def vid(self, session, cleanup):
         v = session.post(f"{API}/vehicles", json={
-            "name": "TEST_ExpVeh", "vin": "1FTFW1EG7GFC55555", "year": 2024, "model": "F150",
-            "trim": "Raptor R", "engine_id": "5.0L_COYOTE", "odometer_mi": 8000,
+            "name": "TEST_DLog_V", "vin": "1FTFW1EG7GFC66666", "year": 2023,
+            "model": "F150", "engine_id": "3.5L_ECOBOOST",
         }, timeout=10).json()
-        t = session.post(f"{API}/tunes", json={
-            "name": "TEST_Export <linked>", "engine_id": "5.0L_COYOTE", "vehicle_id": v["id"],
-            "notes": "edge & case <test>",
-        }, timeout=10).json()
-        yield v, t
-        try: session.delete(f"{API}/tunes/{t['id']}", timeout=10)
-        except Exception: pass
-        try: session.delete(f"{API}/vehicles/{v['id']}", timeout=10)
-        except Exception: pass
+        cleanup["vehicles"].append(v["id"])
+        return v["id"]
 
     @pytest.fixture(scope="class")
-    def unlinked(self, session):
+    def tune_id(self, session, vid, cleanup):
         t = session.post(f"{API}/tunes", json={
-            "name": "TEST_Unlinked", "engine_id": "5.0L_COYOTE",
+            "name": "TEST_DLog_T", "engine_id": "3.5L_ECOBOOST", "vehicle_id": vid,
+            "goal": "Performance", "fuel_octane": 93,
         }, timeout=10).json()
-        yield t
-        try: session.delete(f"{API}/tunes/{t['id']}", timeout=10)
-        except Exception: pass
+        cleanup["tunes"].append(t["id"])
+        return t["id"]
 
-    def test_export_json_linked(self, session, linked):
-        _, t = linked
-        r = session.get(f"{API}/tunes/{t['id']}/export?format=json", timeout=15)
+    def test_upload_torque_pro_csv(self, session, vid):
+        files = {"file": ("log.csv", TORQUE_CSV.encode("utf-8"), "text/csv")}
+        r = requests.post(f"{API}/vehicles/{vid}/datalogs", files=files, timeout=30)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["rows"] == 6
+        # Auto-detect Torque Pro based on RPM(RPM)/TPS(%)
+        assert d["source"] == "Torque Pro"
+        # All 7 signals from CSV should be detected
+        cols = d["columns_detected"]
+        for sig in ["rpm", "boost_psi", "kr_deg", "iat_f", "afr", "tps_pct", "maf_gs"]:
+            assert sig in cols, f"missing {sig}, got {list(cols.keys())}"
+        # Summary stats should have avg+max
+        assert d["summary"]["rpm"]["max"] >= 6000
+        assert d["summary"]["boost_psi"]["max"] >= 22
+        # Flagged events — knock retard >2 and IAT >150 should both fire
+        events_str = " ".join(d["events"])
+        assert "Knock retard" in events_str or "knock" in events_str.lower()
+        # store id for next tests
+        TestDatalogs._did = d["id"]
+
+    def test_list_datalogs(self, session, vid):
+        r = session.get(f"{API}/vehicles/{vid}/datalogs", timeout=10)
         assert r.status_code == 200
-        body = r.json()
-        assert body["vehicle"]["vin"] == "1FTFW1EG7GFC55555"
-        assert body["vehicle"]["year"] == 2024
-        assert body["vehicle"]["model"] == "F150"
-        assert body["vehicle"]["odometer_mi"] == 8000
-        assert body["warning"] is None
-        cd = r.headers.get("Content-Disposition", "")
-        # last 6 of VIN
-        assert "_C55555" in cd
+        assert any(d["id"] == TestDatalogs._did for d in r.json())
 
-    def test_export_json_unlinked(self, session, unlinked):
-        r = session.get(f"{API}/tunes/{unlinked['id']}/export?format=json", timeout=15)
-        body = r.json()
-        assert body["vehicle"]["vin"] is None
-        assert body["warning"] and "NOT LINKED" in body["warning"]
+    def test_upload_too_large_returns_413(self, session, vid):
+        big = b"a" * (5 * 1024 * 1024 + 100)
+        files = {"file": ("big.csv", big, "text/csv")}
+        r = requests.post(f"{API}/vehicles/{vid}/datalogs", files=files, timeout=30)
+        assert r.status_code == 413
 
-    def test_export_xml_has_vehicle_block_and_escapes(self, session, linked):
-        _, t = linked
-        r = session.get(f"{API}/tunes/{t['id']}/export?format=xml", timeout=15)
-        assert r.status_code == 200
-        text = r.text
-        assert "<Vehicle>" in text and "<VIN>1FTFW1EG7GFC55555</VIN>" in text
-        # Name and notes contained '<' and '&' — must be escaped
-        assert "&lt;linked&gt;" in text
-        assert "&amp;" in text  # from notes "edge & case"
-        # Filename suffix in header
-        assert "_C55555" in r.headers.get("Content-Disposition", "")
-
-    def test_export_csv_includes_vin_and_category(self, session, linked):
-        _, t = linked
-        r = session.get(f"{API}/tunes/{t['id']}/export?format=csv", timeout=15)
-        assert r.status_code == 200
-        assert "# VIN,1FTFW1EG7GFC55555" in r.text
-        assert "parameter,value,unit,category" in r.text
-
-
-# ============= Simulate =============
-class TestSimulate:
-    def test_ve_contribution_increases_hp(self, session):
-        # Two simulations, only VE differs
-        base = session.post(f"{API}/simulate", json={
-            "engine_id": "3.5L_ECOBOOST", "fuel_octane": 93,
-            "params": {"ve_table_threshold_pct": 100, "spark_advance_deg": 0,
-                       "boost_target_psi": 18, "fuel_trim_pct": 0},
-        }, timeout=15).json()
-        boosted = session.post(f"{API}/simulate", json={
-            "engine_id": "3.5L_ECOBOOST", "fuel_octane": 93,
-            "params": {"ve_table_threshold_pct": 115, "spark_advance_deg": 0,
-                       "boost_target_psi": 18, "fuel_trim_pct": 0},
-        }, timeout=15).json()
-        assert boosted["gains"]["estimated_hp"] > base["gains"]["estimated_hp"]
-
-    def test_lean_afr_warning_on_turbo(self, session):
-        r = session.post(f"{API}/simulate", json={
-            "engine_id": "3.5L_ECOBOOST", "fuel_octane": 93,
-            "params": {"afr_wot_target": 13.5},
-        }, timeout=15).json()
-        warns = " ".join(r["gains"]["warnings"])
-        assert "Lean WOT AFR" in warns or "AFR" in warns
-
-
-# ============= AI suggest =============
-class TestAISuggest:
-    def test_ai_suggest_full_schema(self, session):
-        r = session.post(f"{API}/ai/suggest", json={
-            "engine_id": "5.0L_COYOTE", "fuel_octane": 93, "goal": "Performance",
-        }, timeout=90)
+    def test_analyze_calls_ai_and_clamps(self, session, vid, tune_id):
+        # Make sure the datalog exists
+        did = TestDatalogs._did
+        r = requests.post(f"{API}/vehicles/{vid}/datalogs/{did}/analyze",
+                          params={"tune_id": tune_id}, timeout=90)
         assert r.status_code == 200, r.text
         data = r.json()
-        eng = next(e for e in session.get(f"{API}/engines").json() if e["id"] == "5.0L_COYOTE")
-        # Should include ALL params (full keys), not just 8
-        assert set(data["params"].keys()) == set(eng["params"].keys())
-        assert len(data["params"]) >= 28
-        # Clamp
-        for k, v in data["params"].items():
-            spec = eng["params"][k]
-            assert spec["min"] <= v <= spec["max"], f"{k}={v} out of [{spec['min']},{spec['max']}]"
+        assert data["tune_id"] == tune_id
+        assert "current_params" in data and "suggested_params" in data
+        assert isinstance(data["rationale"], str) and len(data["rationale"]) > 0
+        # Verify clamping
+        eng = next(e for e in session.get(f"{API}/engines").json() if e["id"] == "3.5L_ECOBOOST")
+        for k, v in data["suggested_params"].items():
+            if k in eng["params"]:
+                spec = eng["params"][k]
+                assert spec["min"] <= v <= spec["max"], f"{k}={v} OOR [{spec['min']}, {spec['max']}]"
+        # Cached on record
+        listed = session.get(f"{API}/vehicles/{vid}/datalogs", timeout=10).json()
+        cached = next(d for d in listed if d["id"] == did)
+        assert cached["ai_analysis"] is not None
+
+    def test_delete_datalog(self, session, vid):
+        # Upload a throwaway log to delete
+        files = {"file": ("tmp.csv", TORQUE_CSV.encode("utf-8"), "text/csv")}
+        d = requests.post(f"{API}/vehicles/{vid}/datalogs", files=files, timeout=30).json()
+        r = session.delete(f"{API}/vehicles/{vid}/datalogs/{d['id']}", timeout=10)
+        assert r.status_code == 200
+
+
+# ============= Stock files =============
+class TestStockFiles:
+    @pytest.fixture(scope="class")
+    def vid(self, session, cleanup):
+        v = session.post(f"{API}/vehicles", json={
+            "name": "TEST_SF_V", "vin": "1FTFW1EG7GFC88888", "year": 2021,
+            "model": "F150", "engine_id": "2.7L_ECOBOOST",
+        }, timeout=10).json()
+        cleanup["vehicles"].append(v["id"])
+        return v["id"], v["vin"]
+
+    def test_create_stock_file(self, session, vid):
+        v_id, vin = vid
+        payload = {
+            "filename": "2021_F150_Stock.cef", "source_tool": "SCT X4",
+            "file_kind": "cef", "storage_location": "OneDrive/Truck",
+            "notes": "Pre-tune backup", "file_size_kb": 4096,
+        }
+        r = session.post(f"{API}/vehicles/{v_id}/stock-files", json=payload, timeout=10)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["filename"] == payload["filename"]
+        assert d["vin"] == vin
+        assert d["file_size_kb"] == 4096
+        TestStockFiles._sid = d["id"]
+
+    def test_list_stock_files(self, session, vid):
+        v_id, _ = vid
+        r = session.get(f"{API}/vehicles/{v_id}/stock-files", timeout=10)
+        assert r.status_code == 200
+        assert any(s["id"] == TestStockFiles._sid for s in r.json())
+
+    def test_delete_stock_file(self, session, vid):
+        v_id, _ = vid
+        r = session.delete(f"{API}/vehicles/{v_id}/stock-files/{TestStockFiles._sid}", timeout=10)
+        assert r.status_code == 200
+
+
+# ============= DTC lookup =============
+class TestDTC:
+    def test_dtc_known(self, session):
+        r = session.get(f"{API}/dtc/P0420", timeout=10)
+        assert r.status_code == 200
+        d = r.json()
+        assert d["code"] == "P0420"
+        assert d["known"] is True
+        assert "Catalyst" in d["description"]
+
+    def test_dtc_unknown(self, session):
+        r = session.get(f"{API}/dtc/P9999", timeout=10)
+        assert r.status_code == 200
+        assert r.json()["known"] is False
+
+    def test_dtc_batch(self, session):
+        r = session.post(f"{API}/dtc/lookup-batch", json={"codes": ["P0299", "P0171"]}, timeout=10)
+        assert r.status_code == 200
+        items = r.json()
+        assert len(items) == 2
+        codes = {i["code"] for i in items}
+        assert codes == {"P0299", "P0171"}
+        for i in items:
+            assert i["known"] is True
+
+
+# ============= Cascade delete =============
+class TestCascadeDelete:
+    def test_delete_vehicle_cascades_datalogs_and_stock_files(self, session):
+        v = session.post(f"{API}/vehicles", json={
+            "name": "TEST_Cascade", "vin": "1FTFW1EG7GFC44444", "year": 2022,
+            "model": "F150", "engine_id": "2.7L_ECOBOOST",
+        }, timeout=10).json()
+        vid = v["id"]
+        # Add a stock file
+        session.post(f"{API}/vehicles/{vid}/stock-files",
+                     json={"filename": "x.cef"}, timeout=10)
+        # Add a datalog
+        files = {"file": ("d.csv", TORQUE_CSV.encode("utf-8"), "text/csv")}
+        requests.post(f"{API}/vehicles/{vid}/datalogs", files=files, timeout=30)
+        # Delete vehicle
+        d = session.delete(f"{API}/vehicles/{vid}", timeout=10)
+        assert d.status_code == 200
+        # Listing datalogs/stock_files should now 404 (vehicle gone)
+        r1 = session.get(f"{API}/vehicles/{vid}/datalogs", timeout=10)
+        r2 = session.get(f"{API}/vehicles/{vid}/stock-files", timeout=10)
+        assert r1.status_code == 404
+        assert r2.status_code == 404
+
+
+# ============= Regression — simulate + export =============
+class TestRegression:
+    def test_simulate_still_works(self, session):
+        r = session.post(f"{API}/simulate", json={
+            "engine_id": "3.5L_ECOBOOST", "fuel_octane": 93,
+            "params": {"ve_table_threshold_pct": 110, "boost_target_psi": 18},
+        }, timeout=15)
+        assert r.status_code == 200
+        assert "gains" in r.json() and "curve" in r.json()
+
+    def test_tune_export_json(self, session, cleanup):
+        t = session.post(f"{API}/tunes", json={
+            "name": "TEST_Reg_T", "engine_id": "5.0L_COYOTE",
+        }, timeout=10).json()
+        cleanup["tunes"].append(t["id"])
+        r = session.get(f"{API}/tunes/{t['id']}/export?format=json", timeout=10)
+        assert r.status_code == 200

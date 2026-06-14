@@ -12,8 +12,27 @@ export const api = {
   listVehicles: () => http.get("/vehicles").then((r) => r.data),
   getVehicle: (id) => http.get(`/vehicles/${id}`).then((r) => r.data),
   createVehicle: (body) => http.post("/vehicles", body).then((r) => r.data),
-  updateVehicle: (id, body) => http.put(`/vehicles/${id}`, body).then((r) => r.data),
+  updateVehicle: (id, body, unlinkMismatched = false) =>
+    http.put(`/vehicles/${id}`, body, { params: unlinkMismatched ? { unlink_mismatched: true } : {} }).then((r) => r.data),
   deleteVehicle: (id) => http.delete(`/vehicles/${id}`).then((r) => r.data),
+  engineChangeImpact: (id, newEngine) =>
+    http.get(`/vehicles/${id}/engine-change-impact`, { params: { new_engine_id: newEngine } }).then((r) => r.data),
+  // Datalogs
+  listDatalogs: (vid) => http.get(`/vehicles/${vid}/datalogs`).then((r) => r.data),
+  uploadDatalog: (vid, file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return http.post(`/vehicles/${vid}/datalogs`, fd, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
+  },
+  deleteDatalog: (vid, did) => http.delete(`/vehicles/${vid}/datalogs/${did}`).then((r) => r.data),
+  analyzeDatalog: (vid, did, tuneId) =>
+    http.post(`/vehicles/${vid}/datalogs/${did}/analyze`, null, { params: tuneId ? { tune_id: tuneId } : {} }).then((r) => r.data),
+  // Stock files
+  listStockFiles: (vid) => http.get(`/vehicles/${vid}/stock-files`).then((r) => r.data),
+  createStockFile: (vid, body) => http.post(`/vehicles/${vid}/stock-files`, body).then((r) => r.data),
+  deleteStockFile: (vid, sid) => http.delete(`/vehicles/${vid}/stock-files/${sid}`).then((r) => r.data),
+  // DTC
+  lookupDTC: (code) => http.get(`/dtc/${code}`).then((r) => r.data),
   // Tunes
   listTunes: (vehicleId) =>
     http.get("/tunes", { params: vehicleId ? { vehicle_id: vehicleId } : {} }).then((r) => r.data),

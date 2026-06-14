@@ -7,6 +7,8 @@ import Simulator from "@/pages/Simulator";
 import AIBuilder from "@/pages/AIBuilder";
 import Compare from "@/pages/Compare";
 import Garage from "@/pages/Garage";
+import VehicleDetail from "@/pages/VehicleDetail";
+import Dash from "@/pages/Dash";
 
 function App() {
   return (
@@ -15,6 +17,8 @@ function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/garage" element={<Garage />} />
+          <Route path="/garage/:id" element={<VehicleDetail />} />
+          <Route path="/dash/:id" element={<Dash />} />
           <Route path="/editor" element={<Navigate to="/" replace />} />
           <Route path="/editor/:id" element={<Editor />} />
           <Route path="/simulator" element={<Simulator />} />

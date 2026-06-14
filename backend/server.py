@@ -11,7 +11,7 @@ Endpoints:
 - POST /api/ai/suggest           AI-generated tune params (Claude Sonnet 4.5)
 - GET  /api/tunes/{id}/export    Export as json|csv|xml (SCT-compatible)
 """
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query, UploadFile, File, Form
 from fastapi.responses import PlainTextResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -26,6 +26,8 @@ from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field, ConfigDict
 
 from engines import ENGINES, VEHICLE_CATALOG, stock_params, estimate_gains, dyno_curve
+from dtc_codes import lookup as dtc_lookup, DTC_CODES
+from datalog_parser import parse_csv as parse_datalog_csv
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -210,12 +212,57 @@ async def get_vehicle(vid: str):
     return await _get_vehicle(vid)
 
 
+@api_router.get("/vehicles/{vid}/engine-change-impact")
+async def engine_change_impact(vid: str, new_engine_id: str = Query(...)):
+    """Pre-flight check: what tunes will break if we change this vehicle's engine?"""
+    v = await _get_vehicle(vid)
+    if new_engine_id not in ENGINES:
+        raise HTTPException(status_code=400, detail="Unknown engine")
+    if v["engine_id"] == new_engine_id:
+        return {"affected": [], "current_engine": v["engine_id"], "new_engine": new_engine_id}
+    if v["model"] in VEHICLE_CATALOG and new_engine_id not in VEHICLE_CATALOG[v["model"]]["engines"]:
+        raise HTTPException(status_code=400, detail=f"{new_engine_id} not available on {v['model']}")
+    tunes = await db.tunes.find({"vehicle_id": vid}, {"_id": 0, "id": 1, "name": 1, "engine_id": 1}).to_list(500)
+    return {
+        "current_engine": v["engine_id"],
+        "new_engine": new_engine_id,
+        "affected": [{"id": t["id"], "name": t["name"], "engine_id": t["engine_id"]} for t in tunes],
+    }
+
+
 @api_router.put("/vehicles/{vid}", response_model=Vehicle)
-async def update_vehicle(vid: str, payload: VehicleUpdate):
-    await _get_vehicle(vid)
+async def update_vehicle(vid: str, payload: VehicleUpdate, unlink_mismatched: bool = Query(False)):
+    existing = await _get_vehicle(vid)
     updates = {k: v for k, v in payload.model_dump(exclude_none=True).items()}
     if "vin" in updates:
         updates["vin"] = _validate_vin(updates["vin"])
+    if "model" in updates and updates["model"] not in VEHICLE_CATALOG:
+        raise HTTPException(status_code=400, detail=f"Unknown model: {updates['model']}")
+    if "engine_id" in updates:
+        if updates["engine_id"] not in ENGINES:
+            raise HTTPException(status_code=400, detail=f"Unknown engine: {updates['engine_id']}")
+        model = updates.get("model", existing["model"])
+        if model in VEHICLE_CATALOG and updates["engine_id"] not in VEHICLE_CATALOG[model]["engines"]:
+            raise HTTPException(status_code=400, detail=f"{updates['engine_id']} not available on {model}")
+        # Block engine change when linked tunes exist unless caller explicitly opts in
+        if updates["engine_id"] != existing["engine_id"]:
+            mismatched = await db.tunes.find(
+                {"vehicle_id": vid, "engine_id": {"$ne": updates["engine_id"]}}, {"_id": 0, "id": 1, "name": 1}
+            ).to_list(500)
+            if mismatched and not unlink_mismatched:
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "error": "engine_mismatch_block",
+                        "message": f"{len(mismatched)} tune(s) linked to this vehicle use the old engine. Resend with ?unlink_mismatched=true to unlink them.",
+                        "affected": mismatched,
+                    },
+                )
+            if mismatched and unlink_mismatched:
+                await db.tunes.update_many(
+                    {"vehicle_id": vid, "engine_id": {"$ne": updates["engine_id"]}},
+                    {"$set": {"vehicle_id": None}},
+                )
     updates["updated_at"] = _now()
     await db.vehicles.update_one({"id": vid}, {"$set": updates})
     return await _get_vehicle(vid)
@@ -228,7 +275,215 @@ async def delete_vehicle(vid: str):
         raise HTTPException(status_code=404, detail="Vehicle not found")
     # Unlink tunes (don't delete — keep as standalone templates)
     await db.tunes.update_many({"vehicle_id": vid}, {"$set": {"vehicle_id": None}})
+    # Cascade — remove vehicle's datalogs & stock-file records
+    await db.datalogs.delete_many({"vehicle_id": vid})
+    await db.stock_files.delete_many({"vehicle_id": vid})
     return {"ok": True}
+
+
+# ============= Stock-File Backup Records =============
+class StockFileCreate(BaseModel):
+    filename: str
+    source_tool: str = "SCT X4"  # SCT X4 / HP Tuners / FORScan / other
+    file_kind: str = "bin"  # bin | cef | strategy | other
+    saved_at: str = ""  # ISO date; defaults to now
+    storage_location: str = ""  # e.g. "OneDrive / Truck Folder / 2016_Stock.cef"
+    notes: str = ""
+    file_size_kb: int = 0
+
+
+@api_router.get("/vehicles/{vid}/stock-files")
+async def list_stock_files(vid: str):
+    await _get_vehicle(vid)
+    docs = await db.stock_files.find({"vehicle_id": vid}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    return docs
+
+
+@api_router.post("/vehicles/{vid}/stock-files")
+async def create_stock_file(vid: str, payload: StockFileCreate):
+    v = await _get_vehicle(vid)
+    now = _now()
+    doc = {
+        "id": str(uuid.uuid4()),
+        "vehicle_id": vid,
+        "vin": v["vin"],
+        "filename": payload.filename,
+        "source_tool": payload.source_tool,
+        "file_kind": payload.file_kind,
+        "saved_at": payload.saved_at or now,
+        "storage_location": payload.storage_location,
+        "notes": payload.notes,
+        "file_size_kb": payload.file_size_kb,
+        "created_at": now,
+    }
+    await db.stock_files.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api_router.delete("/vehicles/{vid}/stock-files/{sid}")
+async def delete_stock_file(vid: str, sid: str):
+    res = await db.stock_files.delete_one({"id": sid, "vehicle_id": vid})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"ok": True}
+
+
+# ============= Datalog Import + AI Refinement =============
+@api_router.post("/vehicles/{vid}/datalogs")
+async def upload_datalog(vid: str, file: UploadFile = File(...), source_hint: str = Form("")):
+    v = await _get_vehicle(vid)
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Datalog too large (>5MB). Trim it before uploading.")
+    try:
+        parsed = parse_datalog_csv(content, source_hint=source_hint)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Datalog parse failed: {e}")
+
+    doc = {
+        "id": str(uuid.uuid4()),
+        "vehicle_id": vid,
+        "vin": v["vin"],
+        "filename": file.filename,
+        "source": parsed["source_hint"],
+        "rows": parsed["rows"],
+        "columns_detected": parsed["columns_detected"],
+        "summary": parsed["summary"],
+        "events": parsed["events"],
+        "ai_analysis": None,
+        "created_at": _now(),
+    }
+    await db.datalogs.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api_router.get("/vehicles/{vid}/datalogs")
+async def list_datalogs(vid: str):
+    await _get_vehicle(vid)
+    docs = await db.datalogs.find({"vehicle_id": vid}, {"_id": 0}).sort("created_at", -1).to_list(50)
+    return docs
+
+
+@api_router.delete("/vehicles/{vid}/datalogs/{did}")
+async def delete_datalog(vid: str, did: str):
+    res = await db.datalogs.delete_one({"id": did, "vehicle_id": vid})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Datalog not found")
+    return {"ok": True}
+
+
+@api_router.post("/vehicles/{vid}/datalogs/{did}/analyze")
+async def analyze_datalog(vid: str, did: str, tune_id: Optional[str] = Query(None)):
+    """AI refines the linked tune (or the vehicle's most recent tune) based on this datalog."""
+    v = await _get_vehicle(vid)
+    log = await db.datalogs.find_one({"id": did, "vehicle_id": vid}, {"_id": 0})
+    if not log:
+        raise HTTPException(status_code=404, detail="Datalog not found")
+
+    # Pick the tune to refine
+    if tune_id:
+        target = await db.tunes.find_one({"id": tune_id, "vehicle_id": vid}, {"_id": 0})
+    else:
+        target = await db.tunes.find_one({"vehicle_id": vid}, {"_id": 0}, sort=[("updated_at", -1)])
+    if not target:
+        raise HTTPException(status_code=400, detail="No tune found for this vehicle to refine")
+
+    eng = ENGINES[target["engine_id"]]
+    from emergentintegrations.llm.chat import LlmChat, UserMessage
+
+    param_keys = [k for k, s in eng["params"].items() if s["max"] != s["min"]]
+    param_specs_text = "\n".join(
+        f"- {k}: range [{s['min']}, {s['max']}], current={target['params'].get(k, s['stock'])}, safe_max={s['safe_max']}, unit={s['unit']}"
+        for k, s in eng["params"].items() if s["max"] != s["min"]
+    )
+
+    system_msg = (
+        "You are a Ford EcoBoost / Coyote / Powerstroke ECU calibrator analysing a real datalog. "
+        "Adjust the current tune to address observed issues (knock retard, lean AFR, heat soak, etc.). "
+        "Output ONLY this JSON (no markdown):\n"
+        "{\n"
+        '  "params": { ' + ", ".join(f'"{k}": number' for k in param_keys) + " },\n"
+        '  "rationale": "what you changed and why, referencing observed datalog numbers",\n'
+        '  "events_addressed": ["short bullets of issues you fixed"]\n'
+        "}\n"
+    )
+
+    user_prompt = (
+        f"Vehicle: {v['year']} {v['model']} · {eng['label']} · VIN ...{v['vin'][-6:]}\n"
+        f"Current tune: {target['name']} (goal={target['goal']}, octane={target['fuel_octane']})\n\n"
+        f"DATALOG SUMMARY ({log['rows']} rows from {log['source']}):\n"
+        f"{json.dumps(log['summary'], indent=2)}\n\n"
+        f"FLAGGED EVENTS:\n" + ("\n".join(f"  • {e}" for e in log["events"]) or "  (none)") + "\n\n"
+        f"PARAMETER CONSTRAINTS:\n{param_specs_text}\n\n"
+        "Respond with ONLY the JSON object. Include ALL listed parameters."
+    )
+
+    api_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="EMERGENT_LLM_KEY not configured")
+
+    chat = LlmChat(
+        api_key=api_key,
+        session_id=f"refine-{did}",
+        system_message=system_msg,
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+
+    try:
+        import asyncio
+        response = await asyncio.wait_for(chat.send_message(UserMessage(text=user_prompt)), timeout=45)
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="AI service timed out")
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"AI service error: {e}")
+
+    text = str(response).strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        if text.startswith("json"):
+            text = text[4:].strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        s, e = text.find("{"), text.rfind("}")
+        if s < 0 or e <= s:
+            raise HTTPException(status_code=502, detail="AI returned invalid JSON")
+        data = json.loads(text[s : e + 1])
+
+    # Clamp params
+    params_out = dict(target["params"])
+    for k, spec in eng["params"].items():
+        if k in data.get("params", {}):
+            try:
+                val = float(data["params"][k])
+                val = max(spec["min"], min(spec["max"], val))
+                params_out[k] = round(val, 2) if isinstance(spec["stock"], float) else int(val)
+            except (TypeError, ValueError):
+                pass
+
+    result = {
+        "tune_id": target["id"],
+        "current_params": target["params"],
+        "suggested_params": params_out,
+        "rationale": data.get("rationale", ""),
+        "events_addressed": data.get("events_addressed", []),
+    }
+    # Cache analysis on the datalog record
+    await db.datalogs.update_one({"id": did}, {"$set": {"ai_analysis": result, "ai_analysed_at": _now()}})
+    return result
+
+
+# ============= DTC Lookup =============
+@api_router.get("/dtc/{code}")
+async def dtc_get(code: str):
+    return dtc_lookup(code)
+
+
+@api_router.post("/dtc/lookup-batch")
+async def dtc_batch(payload: Dict[str, List[str]]):
+    codes = payload.get("codes", [])
+    return [dtc_lookup(c) for c in codes]
 
 
 # ============= Tunes CRUD =============

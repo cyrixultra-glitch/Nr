@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse } from "lucide-react";
+import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse, Smartphone } from "lucide-react";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, testid: "nav-dashboard" },
