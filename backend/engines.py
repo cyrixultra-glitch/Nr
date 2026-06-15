@@ -19,7 +19,7 @@ from typing import Dict
 def _base_params(aspiration: str, redline: int, top_speed: int) -> Dict[str, dict]:
     """Generate the full parameter dict for an engine.
 
-    The same 20-ish ECU adjustables, with safe ranges keyed off engine attributes.
+    The same 30-ish ECU adjustables, with safe ranges keyed off engine attributes.
     Turbo-only params (boost_target_psi, wastegate_duty_pct, boost_ramp_rate_psi_s,
     overboost_protection_psi, anti_lag_enable) are zeroed for NA engines.
     """
@@ -35,6 +35,12 @@ def _base_params(aspiration: str, redline: int, top_speed: int) -> Dict[str, dic
                                      "unit": "°", "label": "Part-Throttle Timing", "category": "spark"},
         "knock_sensitivity_pct": {"min": 50, "max": 150, "stock": 100, "safe_max": 130,
                                   "unit": "%", "label": "Knock Sensor Sensitivity", "category": "spark"},
+        # NEW: idle / low-rpm timing
+        "idle_timing_deg": {"min": -5, "max": 15, "stock": 8, "safe_max": 14,
+                            "unit": "°", "label": "Idle Spark Timing", "category": "spark"},
+        # NEW: knock retard threshold (degrees of pull allowed before fuel enrichment kicks in)
+        "knock_retard_threshold_deg": {"min": 1, "max": 8, "stock": 3, "safe_max": 5,
+                                       "unit": "°", "label": "Knock Retard Threshold", "category": "spark"},
 
         # ── FUEL & AFR ───────────────────────────────────────────
         "fuel_trim_pct": {"min": -10, "max": 15, "stock": 0, "safe_max": 10,
@@ -47,6 +53,15 @@ def _base_params(aspiration: str, redline: int, top_speed: int) -> Dict[str, dic
                                  "unit": "%", "label": "Injector Scaling", "category": "fuel"},
         "e85_blend_pct": {"min": 0, "max": 85, "stock": 0, "safe_max": 50,
                           "unit": "%", "label": "E85 Blend %", "category": "fuel"},
+        # NEW: cruise (low-load) AFR target — separate from WOT
+        "afr_cruise_target": {"min": 13.5, "max": 16.5, "stock": 14.7, "safe_max": 15.5,
+                              "unit": "AFR", "label": "Cruise AFR Target (stoich/lean)", "category": "fuel"},
+        # NEW: per-zone AFR enrichment (gives finer fuel control on boosted engines)
+        "afr_high_boost_enrich_pct": {"min": 0, "max": 25, "stock": 8, "safe_max": 18,
+                                      "unit": "%", "label": "High-Boost AFR Enrichment", "category": "fuel"},
+        # NEW: deceleration fuel cutoff (DFCO) RPM — fuel saving on coast
+        "dfco_rpm": {"min": 1000, "max": 2500, "stock": 1500, "safe_max": 2200,
+                     "unit": "RPM", "label": "DFCO Activation RPM", "category": "fuel"},
 
         # ── AIR & EXHAUST FLOW ───────────────────────────────────
         "ve_table_threshold_pct": {"min": 80, "max": 130, "stock": 100, "safe_max": 120,
@@ -60,6 +75,15 @@ def _base_params(aspiration: str, redline: int, top_speed: int) -> Dict[str, dic
                             "unit": "%", "label": "MAF Sensor Scaling", "category": "air"},
         "throttle_response_pct": {"min": 70, "max": 150, "stock": 100, "safe_max": 140,
                                   "unit": "%", "label": "Throttle Response Curve", "category": "air"},
+        # NEW: low-rpm VE (off-idle) — separate zone
+        "ve_low_rpm_pct": {"min": 80, "max": 125, "stock": 100, "safe_max": 118,
+                           "unit": "%", "label": "Low-RPM VE (off-idle pull)", "category": "air"},
+        # NEW: high-rpm VE (top-end breathing)
+        "ve_high_rpm_pct": {"min": 80, "max": 130, "stock": 100, "safe_max": 122,
+                            "unit": "%", "label": "High-RPM VE (top-end breathing)", "category": "air"},
+        # NEW: VVT aggression curve — how quickly cams move under load
+        "vvt_aggression_pct": {"min": 50, "max": 150, "stock": 100, "safe_max": 135,
+                               "unit": "%", "label": "VVT Aggression / Cam Slew Rate", "category": "air"},
 
         # ── BOOST CONTROL (turbo) ────────────────────────────────
         "boost_target_psi": {"min": 14, "max": 28, "stock": 18, "safe_max": 24,
@@ -156,6 +180,21 @@ ENGINES = {
         385, 387, 6500, 155,
         overrides={"spark_advance_deg": {"max": 8, "safe_max": 6}},
     ),
+    "5.0L_COYOTE_GEN3": _engine(
+        # Gen 3 (2018-2023) — Port + Direct Injection, higher CR (12:1), revised intake
+        "5.0L_COYOTE_GEN3", "5.0L Coyote Gen-3 V8 (Port+DI, NA)", 5.0, "naturally-aspirated",
+        460, 420, 7500, 160,
+        overrides={
+            "spark_advance_deg": {"max": 8, "safe_max": 6},
+            "vvt_intake_deg": {"min": -10, "max": 30, "stock": 0, "safe_max": 22},
+            "vvt_exhaust_deg": {"min": -10, "max": 30, "stock": 0, "safe_max": 22},
+            "ve_high_rpm_pct": {"max": 135, "safe_max": 128},
+            "rev_limiter_rpm": {"safe_max": 7700},
+            # Port+DI fuel strategy
+            "injector_scaling_pct": {"min": 85, "max": 135, "stock": 100, "safe_max": 125,
+                                     "label": "Injector Scaling (DI+Port blend)"},
+        },
+    ),
     "3.5L_NA": _engine(
         "3.5L_NA", "3.5L Ti-VCT V6 (NA)", 3.5, "naturally-aspirated",
         282, 253, 6500, 145,
@@ -174,6 +213,26 @@ ENGINES = {
         "6.2L_BOSS_V8", "6.2L Boss V8 (F250/F350 gas)", 6.2, "naturally-aspirated",
         385, 430, 5800, 125,
     ),
+    "7.3L_GODZILLA": _engine(
+        # 7.3L Godzilla V8 gas (2020+ Super Duty / F-250/F-350/F-450) — 16 lbs of cast iron
+        "7.3L_GODZILLA", "7.3L Godzilla V8 (Super Duty Gas)", 7.3, "naturally-aspirated",
+        430, 475, 5500, 110,
+        overrides={
+            "spark_advance_deg": {"max": 6, "safe_max": 4},
+            # Big push-rod motor — high VE response
+            "ve_high_rpm_pct": {"max": 135, "safe_max": 128},
+            "ve_low_rpm_pct": {"max": 130, "safe_max": 122},
+            "line_pressure_pct": {"max": 150, "safe_max": 135,
+                                  "label": "Line Pressure (10R140 trans)"},
+            # No VVT on this engine
+            "vvt_intake_deg": {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                               "label": "VVT Intake (N/A — pushrod)"},
+            "vvt_exhaust_deg": {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                                "label": "VVT Exhaust (N/A — pushrod)"},
+            "vvt_aggression_pct": {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                                   "label": "VVT Aggression (N/A — pushrod)"},
+        },
+    ),
     "6.7L_POWERSTROKE": _engine(
         "6.7L_POWERSTROKE", "6.7L Powerstroke Diesel (F250/F350)", 6.7, "turbo-diesel",
         440, 925, 4000, 120,
@@ -188,22 +247,71 @@ ENGINES = {
                               "label": "Fuel Quantity"},
             "afr_wot_target": {"min": 17.0, "max": 24.0, "stock": 19.5, "safe_max": 22.0,
                                "label": "AFR Target (lambda)"},
+            "afr_cruise_target": {"min": 22.0, "max": 35.0, "stock": 27.0, "safe_max": 32.0,
+                                  "label": "Cruise Lambda (lean)"},
+        },
+    ),
+    "3.0L_POWERSTROKE": _engine(
+        # 3.0L Lion Powerstroke V6 turbo-diesel (2018-2021 F-150 / Expedition)
+        "3.0L_POWERSTROKE", "3.0L Powerstroke V6 Diesel (F-150)", 3.0, "turbo-diesel",
+        250, 440, 4750, 115,
+        overrides={
+            "spark_advance_deg": {"min": -5, "max": 8, "stock": 0, "safe_max": 5,
+                                  "label": "Injection Timing"},
+            "boost_target_psi": {"min": 16, "max": 36, "stock": 24, "safe_max": 32},
+            "wastegate_duty_pct": {"min": 50, "max": 100, "stock": 80, "safe_max": 92,
+                                   "label": "VGT Vane Duty"},
+            "overboost_protection_psi": {"min": 28, "max": 42, "stock": 36, "safe_max": 40},
+            "fuel_trim_pct": {"min": -10, "max": 22, "stock": 0, "safe_max": 15,
+                              "label": "Fuel Quantity"},
+            "afr_wot_target": {"min": 17.0, "max": 24.0, "stock": 19.0, "safe_max": 22.0,
+                               "label": "AFR Target (lambda)"},
+            "afr_cruise_target": {"min": 22.0, "max": 35.0, "stock": 27.0, "safe_max": 32.0,
+                                  "label": "Cruise Lambda (lean)"},
+            "vvt_intake_deg": {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                               "label": "VVT Intake (N/A — diesel)"},
+            "vvt_exhaust_deg": {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                                "label": "VVT Exhaust (N/A — diesel)"},
+            "e85_blend_pct": {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                              "label": "E85 (N/A — diesel)"},
+        },
+    ),
+    "5.2L_PREDATOR": _engine(
+        # 5.2L Predator V8 (Mustang Shelby GT500) — supercharged
+        "5.2L_PREDATOR", "5.2L Predator V8 (Supercharged, GT500)", 5.2, "supercharged",
+        760, 625, 7500, 180,
+        overrides={
+            "spark_advance_deg": {"max": 6, "safe_max": 4},
+            # Treat supercharger boost like turbo for the params
+            "boost_target_psi": {"min": 8, "max": 18, "stock": 12, "safe_max": 15,
+                                 "label": "Supercharger Boost Target"},
+            "wastegate_duty_pct": {"min": 0, "max": 100, "stock": 0, "safe_max": 0,
+                                   "label": "Wastegate (N/A — SC bypass)"},
+            "boost_ramp_rate_psi_s": {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                                      "label": "Boost Ramp (N/A — instant SC)"},
+            "overboost_protection_psi": {"min": 14, "max": 22, "stock": 17, "safe_max": 20},
+            "rev_limiter_rpm": {"safe_max": 7700},
+            "anti_lag_enable": {"min": 0, "max": 0, "stock": 0, "safe_max": 0,
+                                "label": "Anti-Lag (N/A — SC)"},
         },
     ),
 }
 
 
 VEHICLE_CATALOG = {
-    "F150":   {"label": "Ford F-150",             "years": list(range(2011, 2027)),
-               "engines": ["3.5L_ECOBOOST", "2.7L_ECOBOOST", "5.0L_COYOTE", "3.5L_NA", "5.4L_TRITON"]},
-    "F250":   {"label": "Ford F-250 Super Duty",  "years": list(range(2011, 2027)),
-               "engines": ["6.2L_BOSS_V8", "6.7L_POWERSTROKE", "5.4L_TRITON"]},
-    "F350":   {"label": "Ford F-350 Super Duty",  "years": list(range(2011, 2027)),
-               "engines": ["6.2L_BOSS_V8", "6.7L_POWERSTROKE"]},
-    "RANGER": {"label": "Ford Ranger",            "years": list(range(2019, 2027)),
-               "engines": ["2.3L_ECOBOOST"]},
-    "BRONCO": {"label": "Ford Bronco",            "years": list(range(2021, 2027)),
-               "engines": ["2.3L_ECOBOOST", "2.7L_ECOBOOST"]},
+    "F150":    {"label": "Ford F-150",             "years": list(range(2011, 2027)),
+                "engines": ["3.5L_ECOBOOST", "2.7L_ECOBOOST", "5.0L_COYOTE", "5.0L_COYOTE_GEN3",
+                            "3.5L_NA", "5.4L_TRITON", "3.0L_POWERSTROKE"]},
+    "F250":    {"label": "Ford F-250 Super Duty",  "years": list(range(2011, 2027)),
+                "engines": ["6.2L_BOSS_V8", "6.7L_POWERSTROKE", "7.3L_GODZILLA", "5.4L_TRITON"]},
+    "F350":    {"label": "Ford F-350 Super Duty",  "years": list(range(2011, 2027)),
+                "engines": ["6.2L_BOSS_V8", "6.7L_POWERSTROKE", "7.3L_GODZILLA"]},
+    "RANGER":  {"label": "Ford Ranger",            "years": list(range(2019, 2027)),
+                "engines": ["2.3L_ECOBOOST"]},
+    "BRONCO":  {"label": "Ford Bronco",            "years": list(range(2021, 2027)),
+                "engines": ["2.3L_ECOBOOST", "2.7L_ECOBOOST"]},
+    "MUSTANG": {"label": "Ford Mustang",           "years": list(range(2015, 2027)),
+                "engines": ["5.0L_COYOTE", "5.0L_COYOTE_GEN3", "5.2L_PREDATOR", "2.3L_ECOBOOST"]},
 }
 
 
@@ -236,10 +344,18 @@ def estimate_gains(engine_id: str, params: dict, octane: int) -> dict:
     ve = params.get("ve_table_threshold_pct", 100)
     ve_gain = max(0, (ve - 100)) * 0.008  # +1% VE ~= +0.8% HP
 
+    # New: low/high RPM VE zones
+    ve_low = params.get("ve_low_rpm_pct", 100)
+    ve_high = params.get("ve_high_rpm_pct", 100)
+    ve_zone_gain = (max(0, (ve_low - 100)) * 0.003 + max(0, (ve_high - 100)) * 0.006)
+
     # VVT contribution (small)
     vvt_i = params.get("vvt_intake_deg", 0)
     vvt_e = params.get("vvt_exhaust_deg", 0)
     vvt_gain = (max(0, vvt_i) + max(0, vvt_e)) * 0.002
+    # VVT aggression curve — sharper response → small TQ-area gain
+    vvt_agg = params.get("vvt_aggression_pct", 100)
+    vvt_agg_gain = max(0, (vvt_agg - 100)) * 0.001
 
     # High-load timing multiplier
     hltm = params.get("high_load_timing_pct", 100)
@@ -254,7 +370,8 @@ def estimate_gains(engine_id: str, params: dict, octane: int) -> dict:
         if spec.get("safe_max") and v > spec["safe_max"]:
             penalty += 0.015  # 1.5% reliability cost per exceeded limit
 
-    total_factor = (1 + spark_gain + boost_gain + fuel_gain + ve_gain + vvt_gain + hltm_gain) * octane_factor
+    total_factor = (1 + spark_gain + boost_gain + fuel_gain + ve_gain + ve_zone_gain
+                    + vvt_gain + vvt_agg_gain + hltm_gain) * octane_factor
 
     new_hp = round(base_hp * total_factor, 1)
     new_tq = round(base_tq * total_factor, 1)

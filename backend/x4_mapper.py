@@ -74,6 +74,18 @@ X4_PARAM_MAP: Dict[str, Dict[str, Any]] = {
         "supported": False,
         "fallback_hint": "E85 blend support requires a flex-fuel custom tune from a dealer.",
     },
+    "afr_cruise_target": {
+        "supported": False,
+        "fallback_hint": "Cruise AFR is closed-loop on stock ECUs — X4 doesn't expose it.",
+    },
+    "afr_high_boost_enrich_pct": {
+        "supported": False,
+        "fallback_hint": "High-boost AFR enrichment is preset-driven (87/91/93 tunes already enrich differently).",
+    },
+    "dfco_rpm": {
+        "supported": False,
+        "fallback_hint": "DFCO threshold isn't exposed via X4 menu.",
+    },
 
     # ── AIR ──────────────────────────────────────────────────
     "ve_table_threshold_pct": {
@@ -85,6 +97,18 @@ X4_PARAM_MAP: Dict[str, Dict[str, Any]] = {
         "fallback_hint": "Cam timing is locked to the preset.",
     },
     "vvt_exhaust_deg": {"supported": False, "fallback_hint": "Cam timing is locked to the preset."},
+    "ve_low_rpm_pct": {
+        "supported": False,
+        "fallback_hint": "Low-RPM VE table can't be tweaked on X4 — preset only.",
+    },
+    "ve_high_rpm_pct": {
+        "supported": False,
+        "fallback_hint": "High-RPM VE table can't be tweaked on X4 — load 93 Performance for the most aggressive top-end.",
+    },
+    "vvt_aggression_pct": {
+        "supported": False,
+        "fallback_hint": "VVT slew rate isn't exposed by X4.",
+    },
     "maf_scaling_pct": {
         "supported": False,
         "fallback_hint": "MAF scaling is for CAI/upgraded MAF housings — needs custom tune.",

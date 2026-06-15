@@ -21,3 +21,13 @@ root.render(
     </QueryClientProvider>
   </React.StrictMode>,
 );
+
+// Register service worker for PWA install + offline shell.
+// Only enabled in production builds OR when explicitly set (avoids CRA dev caching pain).
+if ("serviceWorker" in navigator && (process.env.NODE_ENV === "production" || process.env.REACT_APP_ENABLE_SW === "true")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/service-worker.js")
+      .catch((err) => console.warn("SW registration failed:", err));
+  });
+}

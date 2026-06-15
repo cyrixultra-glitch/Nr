@@ -6,6 +6,7 @@ import Gauge from "../components/Gauge";
 import { Button } from "../components/ui/button";
 import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import PWAInstallButton from "../components/PWAInstallButton";
 
 const REC_CSV_HEADER = "Time,RPM(RPM),Vehicle Speed (MPH),ECT,IAT,Boost(psi),TPS(%),MAF";
 
@@ -228,6 +229,7 @@ export default function Dash() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
+          <PWAInstallButton className="hidden sm:flex" />
           <ConnectionBadge mode={mode} adapter={adapterName} />
           {mode === "idle" || mode === "connecting" ? (
             <>

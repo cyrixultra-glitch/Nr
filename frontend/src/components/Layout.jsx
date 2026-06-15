@@ -1,6 +1,7 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse, Smartphone } from "lucide-react";
+import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse } from "lucide-react";
+import PWAInstallButton from "./PWAInstallButton";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, testid: "nav-dashboard" },
@@ -49,7 +50,8 @@ export default function Layout({ children }) {
             );
           })}
         </nav>
-        <div className="p-6 border-t border-zinc-800">
+        <div className="p-6 border-t border-zinc-800 space-y-3">
+          <PWAInstallButton className="w-full justify-center" />
           <div className="font-mono-data text-[10px] uppercase text-zinc-600 leading-5">
             <div>STATUS</div>
             <div className="text-emerald-400 mt-1">● TELEMETRY ONLINE</div>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="88" fill="#0A0A0B"/>
+  <rect x="22" y="22" width="468" height="468" rx="70" fill="none" stroke="#06B6D4" stroke-width="6"/>
+  <g font-family="JetBrains Mono, monospace" font-weight="700" fill="#06B6D4" text-anchor="middle">
+    <text x="256" y="228" font-size="104" letter-spacing="6">F150</text>
+    <text x="256" y="320" font-size="58" letter-spacing="14">TUNE</text>
+  </g>
+  <g stroke="#06B6D4" stroke-width="5" fill="none">
+    <line x1="80" y1="380" x2="432" y2="380"/>
+    <circle cx="100" cy="380" r="8" fill="#06B6D4"/>
+    <circle cx="412" cy="380" r="8" fill="#06B6D4"/>
+  </g>
+  <text x="256" y="438" font-family="JetBrains Mono, monospace" font-size="22" fill="#71717A" text-anchor="middle" letter-spacing="6">CUSTOM TUNE BUILDER</text>
+</svg>
