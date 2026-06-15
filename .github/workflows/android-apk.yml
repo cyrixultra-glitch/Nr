@@ -63,6 +63,8 @@ jobs:
           # Belt-and-suspenders: install Capacitor stack even if it didn't make it into package.json
           yarn add @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/app@^6 @capacitor/preferences@^6 || true
           yarn add @capacitor-community/bluetooth-le@^3.1.4 @e-is/capacitor-bluetooth-serial@^6.0.3 || true
+          # TypeScript only needed if someone uses capacitor.config.ts — harmless to install regardless
+          yarn add --dev typescript@^5 || true
 
       - name: Build React production bundle
         working-directory: ${{ steps.detect.outputs.dir }}

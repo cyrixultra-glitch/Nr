@@ -1,0 +1,21 @@
+{
+  "appId": "com.f150tune.app",
+  "appName": "F150//TUNE",
+  "webDir": "build",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Scanning for OBD-II adapters…",
+        "cancel": "Cancel",
+        "availableDevices": "Compatible adapters",
+        "noDeviceFound": "No OBD-II adapter found"
+      }
+    }
+  },
+  "android": {
+    "backgroundColor": "#0A0A0B"
+  }
+}
