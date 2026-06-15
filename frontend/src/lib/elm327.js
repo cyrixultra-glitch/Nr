@@ -23,11 +23,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function isWebBluetoothSupported() {
   if (typeof navigator === "undefined") return false;
-  // Apple disables Web Bluetooth on every browser on iOS (even Chrome / Edge wrap WebKit)
   const ua = navigator.userAgent || "";
   const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
   if (isIos) return false;
   return !!navigator.bluetooth;
+}
+
+/** Detect whether we're rendered inside an iframe. Web Bluetooth + Permissions Policy
+ *  blocks the API in iframes unless the parent explicitly allows it via
+ *  `allow="bluetooth"` on the <iframe> tag. The Emergent preview iframe does not. */
+export function isInIframe() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    // Cross-origin frame access throws — that itself means we're framed.
+    return true;
+  }
 }
 
 export function bluetoothUnsupportedReason() {
@@ -81,6 +93,18 @@ export class ELM327 {
         optionalServices: KNOWN_SERVICES,
       });
     } catch (err) {
+      // The platform preview iframe blocks Web Bluetooth via Permissions Policy.
+      // Detect this and route the user to open in a new tab.
+      const msg = String(err?.message || "").toLowerCase();
+      if (
+        err.name === "SecurityError" ||
+        msg.includes("disallowed by permissions policy") ||
+        msg.includes("permissions policy") ||
+        msg.includes("bluetooth feature is disallowed") ||
+        msg.includes("not allowed")
+      ) {
+        throw new Error("IFRAME_BLOCKED: Web Bluetooth is disallowed inside an embedded iframe (Chromium security policy). Open this app in its own browser tab using the OPEN IN NEW TAB button — Bluetooth will work there.");
+      }
       if (err.name === "NotFoundError") {
         throw new Error("No device picked. Tip: cheap Amazon ELM327 dongles are Bluetooth CLASSIC, not BLE — they will NOT appear in this list. iCar Pro BLE 4.0 / OBDLink LX / BlueDriver / Veepeak BLE+ are the compatible ones.");
       }

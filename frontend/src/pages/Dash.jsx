@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
-import { ELM327, DemoFeed, isWebBluetoothSupported, bluetoothUnsupportedReason, kphToMph, cToF, kpaToPsi } from "../lib/elm327";
+import { ELM327, DemoFeed, isWebBluetoothSupported, bluetoothUnsupportedReason, isInIframe, kphToMph, cToF, kpaToPsi } from "../lib/elm327";
 import Gauge from "../components/Gauge";
 import { Button } from "../components/ui/button";
-import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles } from "lucide-react";
+import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import PWAInstallButton from "../components/PWAInstallButton";
 
@@ -414,8 +414,10 @@ function ConnectionBadge({ mode, adapter }) {
 }
 
 function ConnectScreen({ vehicle, showBtHelp, btLog }) {
+  const framed = isInIframe();
   return (
     <div className="max-w-2xl mx-auto py-8" data-testid="connect-screen">
+      {framed && <IframeBlockerBanner />}
       <div className="border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
         <Smartphone className="w-10 h-10 text-cyan-400 mx-auto" />
         <h2 className="font-display text-2xl sm:text-3xl text-center mt-4">Connect to OBD-II</h2>
@@ -426,6 +428,7 @@ function ConnectScreen({ vehicle, showBtHelp, btLog }) {
         <ul className="text-xs text-zinc-500 font-mono-data mt-5 space-y-1.5 max-w-md mx-auto">
           <li>• Works only in <strong className="text-white">Chrome on Android / desktop</strong> (iOS Safari is blocked by Apple)</li>
           <li>• Adapter <strong className="text-white">must be Bluetooth LE (BLE 4.0+)</strong> — Bluetooth Classic adapters can&apos;t work in any browser</li>
+          <li>• Page must be a <strong className="text-white">top-level tab, not an iframe</strong> (Chromium security policy)</li>
           <li>• No adapter? Use <strong className="text-white">DEMO</strong> to preview the dashboard layout</li>
           <li>• Vehicle: {vehicle?.year} {vehicle?.model} · VIN ...{vehicle?.vin?.slice(-6) || "—"}</li>
         </ul>
@@ -436,6 +439,45 @@ function ConnectScreen({ vehicle, showBtHelp, btLog }) {
         <div className="mt-6 border-t border-zinc-900 pt-4 text-[11px] text-zinc-600 font-mono-data text-center">
           NOTE — only generic OBD-II Mode 01 PIDs are universally readable. Ford-specific (knock retard, AFR, trans temp) require
           Mode 22 PIDs that vary by year and may need FORScan.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IframeBlockerBanner() {
+  const openInNewTab = () => {
+    try {
+      window.open(window.location.href, "_blank", "noopener,noreferrer");
+    } catch {
+      window.location.href = window.location.href;
+    }
+  };
+  return (
+    <div
+      data-testid="iframe-blocker-banner"
+      className="border border-amber-500 bg-amber-950/40 p-5 mb-5"
+    >
+      <div className="flex items-start gap-3">
+        <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+        <div className="flex-1">
+          <div className="font-mono-data text-[10px] uppercase tracking-widest text-amber-400">
+            BLUETOOTH_BLOCKED_BY_IFRAME
+          </div>
+          <h3 className="font-display text-lg font-bold tracking-tight text-white mt-1">
+            Open the app in its own tab to use Bluetooth
+          </h3>
+          <p className="text-xs text-zinc-300 mt-2 leading-relaxed">
+            Chromium blocks Web Bluetooth inside embedded iframes (like this preview window).
+            Open F150//TUNE in a real browser tab and Bluetooth will work — same URL, same data.
+          </p>
+          <button
+            data-testid="open-new-tab-btn"
+            onClick={openInNewTab}
+            className="mt-3 inline-flex items-center gap-2 border border-amber-400 bg-amber-500 hover:bg-amber-400 text-black px-4 py-2 text-xs font-mono-data uppercase tracking-widest font-bold"
+          >
+            <ExternalLink className="w-4 h-4" /> OPEN IN NEW TAB
+          </button>
         </div>
       </div>
     </div>
