@@ -51,6 +51,14 @@ let webpackConfig = {
         ],
       };
 
+      // Silence harmless source-map warnings from third-party packages whose
+      // published bundles reference TypeScript sources that aren't shipped.
+      webpackConfig.ignoreWarnings = [
+        ...(webpackConfig.ignoreWarnings || []),
+        /Failed to parse source map.*@e-is\/capacitor-bluetooth-serial/,
+        /Failed to parse source map.*@capacitor-community\/bluetooth-le/,
+      ];
+
       // Add health check plugin to webpack if enabled
       if (config.enableHealthCheck && healthPluginInstance) {
         webpackConfig.plugins.push(healthPluginInstance);

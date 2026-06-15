@@ -478,6 +478,11 @@ function IframeBlockerBanner() {
           >
             <ExternalLink className="w-4 h-4" /> OPEN IN NEW TAB
           </button>
+          <div className="mt-3 text-[11px] text-zinc-400 font-mono-data leading-relaxed border-t border-amber-900 pt-3">
+            <span className="text-cyan-400 uppercase tracking-widest text-[10px]">CHEAP CLASSIC BT ADAPTER?</span>{" "}
+            Install the F150//TUNE <span className="text-white">Android app</span> instead — it has
+            native Bluetooth Classic support that works with any iCar Pro / cheap ELM327 dongle. See README&#x2192;APK_INSTALL.md.
+          </div>
         </div>
       </div>
     </div>

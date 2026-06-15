@@ -86,10 +86,30 @@
   - SW gated behind NODE_ENV=production or REACT_APP_ENABLE_SW=true
 - Tests: **62/62 pytest** (30 existing + 32 new in test_iteration5.py). UI verified: MUSTANG → Predator selectable in Garage; Editor renders all new params.
 
+### Iteration 7 (Native Android Pivot — Capacitor) — Feb 15, 2026
+- **Major architectural pivot**: F150//TUNE now ships as both a web app AND a native Android app via Capacitor 6, in response to user feedback that browser Web Bluetooth couldn't talk to their cheap Bluetooth Classic iCar Pro adapter.
+- **OBD2 transport abstraction** (`/app/frontend/src/lib/obd/`):
+  - `transport.js` — factory that picks the right transport for the current runtime
+  - `web-ble-transport.js` — Web Bluetooth (BLE-only, in-browser)
+  - `native-classic-transport.js` — **Bluetooth Classic SPP via `@e-is/capacitor-bluetooth-serial`** — this is the magic that lets cheap dongles work
+  - `native-ble-transport.js` — Native BLE via `@capacitor-community/bluetooth-le`
+  - `elm327-client.js` — protocol-only ELM327 client (init, PID reads, DTC scan/clear) consumes any transport
+  - `capacitor-env.js` — detects native vs web runtime
+- **Legacy `elm327.js` becomes a thin shim** that proxies to the new abstraction, so the existing `Dash.jsx` and other callers work unchanged
+- **`capacitor.config.ts`** at `/app/frontend/capacitor.config.ts` — appId `com.f150tune.app`, name "F150//TUNE", android theme color #0A0A0B
+- **GitHub Actions APK build pipeline** (`.github/workflows/android-apk.yml`):
+  - Runs on every push to main + every tag push
+  - Patches AndroidManifest with BLUETOOTH + BLUETOOTH_CONNECT + BLUETOOTH_SCAN + ACCESS_FINE_LOCATION permissions
+  - Outputs `app-debug.apk` as a workflow artifact; tags create GitHub Releases automatically
+- **`/app/APK_INSTALL.md`** — end-user installation guide (Releases / local Gradle build / CI workflow_dispatch / iOS limitations)
+- Iframe banner on web Live Dash now points users to the Android app as an alternative path
+- `npx cap add android` is run inside the CI workflow (keeps `android/` out of the repo for cleanliness; can be committed later for custom native code)
+
 ## P1 Backlog (after first review)
-- Dyno graph compare overlays (visually compare two tune simulations on same chart)
-- Marketplace: share tune profiles with other users
-- XML-escape user input in export
-- Per-revision notes diff
-- ForScan integration: generate ForScan "As Built" parameter sheets directly
+- Tag v0.1.0 + verify GitHub Actions produces a working APK end-to-end
+- ECU write capability via UDS Mode 2E / ForScan-style As-Built configuration changes
+- Dyno graph compare overlays
+- Saved-adapter quick-reconnect (Capacitor Preferences API)
+- Marketplace: share tune profiles + X4 guides
+- iOS native shell (Capacitor iOS) — limited Bluetooth but tune builder works
 
