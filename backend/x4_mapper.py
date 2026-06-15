@@ -96,6 +96,7 @@ X4_PARAM_MAP: Dict[str, Dict[str, Any]] = {
         "x4_max": 5,
         # 100% = level 3, scale linearly
         "to_x4": lambda v, _stock: f"Level {max(1, min(5, round(((v - 70) / 80) * 4 + 1)))}",
+        "to_x4_numeric": lambda v, _stock: max(1, min(5, round(((v - 70) / 80) * 4 + 1))),
         "supported": True,
         "notes": "Only available on X4 firmware ≥ 4.4. Older units skip this — pedal commander does it externally.",
     },
@@ -205,6 +206,7 @@ X4_PARAM_MAP: Dict[str, Dict[str, Any]] = {
         "x4_min": 1,
         "x4_max": 5,
         "to_x4": lambda v, _stock: f"Level {max(1, min(5, round(((v - 50) / 100) * 4 + 1)))}",
+        "to_x4_numeric": lambda v, _stock: max(1, min(5, round(((v - 50) / 100) * 4 + 1))),
         "supported": True,
         "notes": "Aliased with Throttle Response on some firmwares — set whichever your X4 shows.",
     },
@@ -308,8 +310,16 @@ def build_guide(tune: dict, engine_spec: dict) -> dict:
                 x4_input = mapping["to_x4"](val, stock)
             except Exception:
                 x4_input = str(val)
+            # When the X4 input is a remapped scale (e.g. level 1-5), compare the
+            # converted value against x4_min/x4_max — not the raw param value.
+            range_check_val: Any = val
+            if "to_x4_numeric" in mapping:
+                try:
+                    range_check_val = mapping["to_x4_numeric"](val, stock)
+                except Exception:
+                    range_check_val = val
             try:
-                in_range = mapping["x4_min"] <= float(val) <= mapping["x4_max"]
+                in_range = mapping["x4_min"] <= float(range_check_val) <= mapping["x4_max"]
             except (TypeError, ValueError):
                 in_range = True
             steps.append({

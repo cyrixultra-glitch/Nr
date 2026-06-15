@@ -63,10 +63,24 @@
 - F150 owner / weekend tuner who wants to draft parameters before paying a calibrator
 - Enthusiast who flashes via SCT X4 / HP Tuners MPVI and needs a profile manager
 
+### Iteration 5 (X4 On-Device Adjustment Guide — FREE tune path) — Feb 15, 2026
+- New endpoint `GET /api/tunes/{id}/x4-guide` translates a tune blueprint into the SCT X4's `Custom Options` menu inputs — no custom tuner / no .cef compilation fees required
+- Recommends the right canned SCT preset (87/91/93 Performance or Tow) to load on the X4 BEFORE applying adjustments
+- Per-param mapping in `/app/backend/x4_mapper.py` for ~12 X4-supported params (Timing Adjust, Rev/Speed Limiter, Fan ON/OFF temps, Shift Firmness, WOT Shift Point, TC Lockup, Torque Mgmt, Pedal Map, Cold Idle, Throttle Booster)
+- Params NOT exposed by the X4 (boost target, AFR, VE, VVT, MAF, cam timing, etc.) are clearly flagged in an `unsupported[]` array with reasons — so user knows exactly what they're giving up by not using a paid Advantage III dealer
+- Glovebox-ready printable TXT download via `GET /api/tunes/{id}/x4-guide/download` with STEP 0 / DIAL-IN STEPS / CAN'T-BE-SET / FINAL STEP sections
+- Frontend: new `X4GuideModal.jsx` (preset card, summary strip, category-grouped step cards, unsupported list, download CTA) opened from the ExportModal via the highlighted "X4 ON-DEVICE GUIDE · FREE" button
+- 11/11 pytest backend tests pass (`/app/backend/tests/test_x4_guide.py`)
+- Bug fix: `in_range` check now uses converted X4 value for remapped scales (e.g. throttle response 100% → Level 3) instead of comparing the raw % against the X4's level 1-5 range
+
 ## P1 Backlog (after first review)
+- Dyno graph compare overlays — visually compare two tune simulations on the same chart
+- PWA manifest / install logic for Live Dash
+- Expand deep parameter maps (VE/exhaust flow, VVT, AFR) for more engines
 - XML-escape user input in export
-- Add `asyncio.wait_for(30s)` around AI call
 - Notes snapshot inside each revision (full diff)
-- Datalog import (CSV from SCT Livelink) → tune suggestions
-- Multi-vehicle profiles (other Ford trucks)
 - Marketplace: share tune profiles with other users
+
+## P2 Refactor
+- `server.py` is ~945 lines — split into routers (tunes, vehicles, datalogs, exports, x4) when convenient
+
