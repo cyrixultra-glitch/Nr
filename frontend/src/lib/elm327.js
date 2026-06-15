@@ -9,15 +9,40 @@
  */
 
 const KNOWN_SERVICES = [
+  // Primary services used by Vgate iCar Pro BLE, OBDLink LX/CX, vLinker MC+/MS+, BlueDriver
   "0000fff0-0000-1000-8000-00805f9b34fb",
   "0000ffe0-0000-1000-8000-00805f9b34fb",
-  "0000fff1-0000-1000-8000-00805f9b34fb",
+  // Nordic UART service — some newer Veepeak / OBDCheck BLE+ adapters expose this
+  "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
 ];
 
-const READ_TIMEOUT_MS = 1500;
+const READ_TIMEOUT_MS = 2500; // some clones are slow to respond after ATZ
+const POST_RESET_DELAY_MS = 700; // ELM327 ATZ reset needs ~500-1000ms before further cmds work
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function isWebBluetoothSupported() {
-  return typeof navigator !== "undefined" && !!navigator.bluetooth;
+  if (typeof navigator === "undefined") return false;
+  // Apple disables Web Bluetooth on every browser on iOS (even Chrome / Edge wrap WebKit)
+  const ua = navigator.userAgent || "";
+  const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  if (isIos) return false;
+  return !!navigator.bluetooth;
+}
+
+export function bluetoothUnsupportedReason() {
+  if (typeof navigator === "undefined") return "Server-side";
+  const ua = navigator.userAgent || "";
+  if (/iPad|iPhone|iPod/.test(ua) && !window.MSStream) {
+    return "iOS does not support Web Bluetooth — Apple blocks the API in every iOS browser. Use Chrome on Android, or Chrome / Edge on desktop. (You can still install F150//TUNE as a PWA and use Demo Mode + Datalog upload.)";
+  }
+  if (/Firefox|FxiOS/.test(ua)) {
+    return "Firefox doesn't support Web Bluetooth. Switch to Chrome, Edge or Opera.";
+  }
+  if (!navigator.bluetooth) {
+    return "Your browser doesn't expose navigator.bluetooth. Try the latest Chrome on Android or desktop.";
+  }
+  return "Unsupported";
 }
 
 export class ELM327 {
@@ -29,66 +54,71 @@ export class ELM327 {
     this.connected = false;
     this.protocol = "auto";
     this.adapter = null;
+    this.log = []; // diagnostic trail — UI can render this
+    this._onLog = null;
+  }
+
+  setLogger(fn) { this._onLog = fn; }
+
+  _trace(level, msg) {
+    const entry = { t: new Date().toLocaleTimeString(), level, msg };
+    this.log.push(entry);
+    if (this.log.length > 100) this.log.shift();
+    this._onLog?.(entry);
+    if (level === "error") console.error("[ELM327]", msg);
+    else console.debug("[ELM327]", msg);
   }
 
   async connect() {
     if (!isWebBluetoothSupported()) {
-      throw new Error("Web Bluetooth not supported. Use Chrome on Android, macOS, Windows or Linux.");
+      throw new Error(bluetoothUnsupportedReason());
     }
 
-    this.device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: KNOWN_SERVICES,
-    });
+    this._trace("info", "Opening Bluetooth picker — select your adapter (e.g. 'OBDII', 'iCar Pro', 'vLinker MC+')...");
+    try {
+      this.device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: KNOWN_SERVICES,
+      });
+    } catch (err) {
+      if (err.name === "NotFoundError") {
+        throw new Error("No device picked. Tip: cheap Amazon ELM327 dongles are Bluetooth CLASSIC, not BLE — they will NOT appear in this list. iCar Pro BLE 4.0 / OBDLink LX / BlueDriver / Veepeak BLE+ are the compatible ones.");
+      }
+      throw err;
+    }
 
+    this._trace("info", `Picked: ${this.device.name || "(unnamed device)"} — connecting to GATT server...`);
     const server = await this.device.gatt.connect();
+    this._trace("info", "GATT connected. Probing services...");
 
-    // Try each known service until we find writable+notify characteristics
-    let found = null;
+    // Probe each known service UUID
     for (const svcUuid of KNOWN_SERVICES) {
       try {
         const svc = await server.getPrimaryService(svcUuid);
+        this._trace("info", `Found service: ${svcUuid.slice(4, 8).toUpperCase()}`);
         const chars = await svc.getCharacteristics();
-        for (const c of chars) {
-          if (c.properties.write || c.properties.writeWithoutResponse) {
-            if (c.properties.notify) {
-              found = c;
-              break;
-            }
-          }
-        }
-        if (found) break;
-        // Fallback: first writable + a notify partner
         const writable = chars.find((c) => c.properties.write || c.properties.writeWithoutResponse);
         const notify = chars.find((c) => c.properties.notify);
-        if (writable && notify) {
-          this.characteristic = writable;
-          this.notifyChar = notify;
-          await notify.startNotifications();
-          notify.addEventListener("characteristicvaluechanged", (e) => this._onValue(e));
-          this.connected = true;
-          this.adapter = this.device.name || "ELM327";
-          await this._init();
-          return { name: this.adapter };
+        if (!writable || !notify) {
+          this._trace("warn", `Service ${svcUuid.slice(4, 8)} has no writable+notify pair, trying next...`);
+          continue;
         }
+        this.characteristic = writable;
+        this.notifyChar = notify;
+        await notify.startNotifications();
+        notify.addEventListener("characteristicvaluechanged", (e) => this._onValue(e));
+        this.connected = true;
+        this.adapter = this.device.name || "ELM327";
+        this._trace("info", `Notify started on ${notify.uuid.slice(4, 8)}. Initialising ELM327...`);
+        await this._init();
+        this._trace("info", "ELM327 ready — reading PIDs.");
+        return { name: this.adapter };
       } catch (err) {
-        // Service not present on this adapter — try the next UUID
-        console.debug(`ELM327: service ${svcUuid} not found:`, err.message);
+        this._trace("warn", `Service ${svcUuid.slice(4, 8)} not present: ${err.message}`);
       }
     }
 
-    if (found) {
-      this.characteristic = found;
-      this.notifyChar = found;
-      await found.startNotifications();
-      found.addEventListener("characteristicvaluechanged", (e) => this._onValue(e));
-      this.connected = true;
-      this.adapter = this.device.name || "ELM327";
-      await this._init();
-      return { name: this.adapter };
-    }
-
-    throw new Error("No ELM327-compatible BLE service found on this device.");
+    throw new Error("Connected but no ELM327 service found. This usually means the adapter is Bluetooth Classic (SPP), not BLE — those can't be used in a browser. Compatible: iCar Pro BLE 4.0, OBDLink LX/CX, BlueDriver, Veepeak BLE+, vLinker MC+.");
   }
 
   async disconnect() {
@@ -136,13 +166,27 @@ export class ELM327 {
   }
 
   async _init() {
-    const cmds = ["ATZ", "ATE0", "ATL0", "ATSP0", "ATH0"];
-    for (const cmd of cmds) {
+    // iCar Pro / generic ELM327 init sequence with proper timing.
+    // ATZ resets the chip — needs ~500-1000ms before next command actually lands.
+    // ATE0 (echo off), ATL0 (linefeeds off), ATSP0 (auto-detect protocol), ATH0 (no headers)
+    const cmds = [
+      { cmd: "ATZ",  delayAfter: POST_RESET_DELAY_MS, label: "reset" },
+      { cmd: "ATE0", delayAfter: 50,  label: "echo off" },
+      { cmd: "ATL0", delayAfter: 50,  label: "linefeeds off" },
+      { cmd: "ATS0", delayAfter: 50,  label: "spaces off" },
+      { cmd: "ATH0", delayAfter: 50,  label: "headers off" },
+      { cmd: "ATSP0", delayAfter: 100, label: "auto protocol" },
+    ];
+    for (const { cmd, delayAfter, label } of cmds) {
       try {
-        await this._send(cmd);
+        const resp = await this._send(cmd);
+        this._trace("info", `${cmd} (${label}) → ${resp.slice(0, 32)}`);
       } catch (err) {
-        console.debug(`ELM327 init '${cmd}' failed (often safe to ignore):`, err.message);
+        // ATZ often "fails" with timeout because the response includes the chip ID
+        // before the > prompt — that's OK as long as later commands work.
+        this._trace("warn", `${cmd} (${label}) — ${err.message}; continuing`);
       }
+      await sleep(delayAfter);
     }
   }
 

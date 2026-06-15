@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
-import { ELM327, DemoFeed, isWebBluetoothSupported, kphToMph, cToF, kpaToPsi } from "../lib/elm327";
+import { ELM327, DemoFeed, isWebBluetoothSupported, bluetoothUnsupportedReason, kphToMph, cToF, kpaToPsi } from "../lib/elm327";
 import Gauge from "../components/Gauge";
 import { Button } from "../components/ui/button";
 import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles } from "lucide-react";
@@ -38,6 +38,10 @@ export default function Dash() {
   const recBufferRef = useRef([]);
   const recStartRef = useRef(0);
 
+  // Bluetooth connection log (visible while connecting / on error)
+  const [btLog, setBtLog] = useState([]);
+  const [showBtHelp, setShowBtHelp] = useState(false);
+
   useEffect(() => {
     if (vehicleId) api.getVehicle(vehicleId).then(setVehicle).catch(() => toast.error("Vehicle not found"));
     return () => {
@@ -53,13 +57,16 @@ export default function Dash() {
   const start = async (kind) => {
     setMode("connecting");
     stopRef.current = false;
+    setBtLog([]);
     try {
       if (kind === "bluetooth") {
         if (!isWebBluetoothSupported()) {
-          toast.error("Web Bluetooth not supported in this browser. Use Chrome on Android.");
+          toast.error(bluetoothUnsupportedReason());
+          setShowBtHelp(true);
           setMode("idle"); return;
         }
         const elm = new ELM327();
+        elm.setLogger((entry) => setBtLog((prev) => [...prev.slice(-29), entry]));
         const info = await elm.connect();
         feedRef.current = elm;
         setAdapterName(info?.name || "ELM327");
@@ -71,7 +78,9 @@ export default function Dash() {
       setMode(kind);
       pollLoop();
     } catch (e) {
+      console.error("Bluetooth connect failed:", e);
       toast.error(e.message || "Connection failed");
+      setShowBtHelp(true);
       setMode("idle");
     }
   };
@@ -256,7 +265,7 @@ export default function Dash() {
       {/* Body */}
       <div className="p-4 sm:p-6">
         {mode === "idle" ? (
-          <ConnectScreen vehicle={vehicle} />
+          <ConnectScreen vehicle={vehicle} showBtHelp={showBtHelp} btLog={btLog} />
         ) : (
           <>
             {/* Gauges — wrap into mobile 2-col / tablet 3-col / desktop 4-col */}
@@ -281,7 +290,7 @@ export default function Dash() {
                   <h3 className="font-display text-xl mt-1">Drive → Log → AI Refine</h3>
                   <p className="text-xs text-zinc-500 mt-1 max-w-md">
                     Press REC, drive normally for a couple of minutes, press STOP — the dash auto-uploads the log and
-                    the AI refines this vehicle's most recent tune.
+                    the AI refines this vehicle&apos;s most recent tune.
                   </p>
                 </div>
                 <div className="flex flex-col sm:items-end gap-2">
@@ -404,26 +413,103 @@ function ConnectionBadge({ mode, adapter }) {
   );
 }
 
-function ConnectScreen({ vehicle }) {
+function ConnectScreen({ vehicle, showBtHelp, btLog }) {
   return (
     <div className="max-w-2xl mx-auto py-8" data-testid="connect-screen">
       <div className="border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
         <Smartphone className="w-10 h-10 text-cyan-400 mx-auto" />
         <h2 className="font-display text-2xl sm:text-3xl text-center mt-4">Connect to OBD-II</h2>
         <p className="text-zinc-400 text-center text-sm mt-2">
-          Plug an <strong className="text-white">ELM327 / OBDLink Bluetooth adapter</strong> into the OBD-II port under the steering column,
+          Plug a <strong className="text-white">BLE OBD-II adapter</strong> into the port under the steering column,
           turn the key to ON (engine running for full data), then tap <strong className="text-white">CONNECT</strong>.
         </p>
         <ul className="text-xs text-zinc-500 font-mono-data mt-5 space-y-1.5 max-w-md mx-auto">
-          <li>• Works in <strong className="text-white">Chrome on Android</strong> via Web Bluetooth</li>
-          <li>• Pair adapter once in Bluetooth settings — Chrome will prompt to "connect"</li>
+          <li>• Works only in <strong className="text-white">Chrome on Android / desktop</strong> (iOS Safari is blocked by Apple)</li>
+          <li>• Adapter <strong className="text-white">must be Bluetooth LE (BLE 4.0+)</strong> — Bluetooth Classic adapters can&apos;t work in any browser</li>
           <li>• No adapter? Use <strong className="text-white">DEMO</strong> to preview the dashboard layout</li>
           <li>• Vehicle: {vehicle?.year} {vehicle?.model} · VIN ...{vehicle?.vin?.slice(-6) || "—"}</li>
         </ul>
+
+        {showBtHelp && <BluetoothHelpPanel />}
+        {btLog?.length > 0 && <BluetoothLog log={btLog} />}
+
         <div className="mt-6 border-t border-zinc-900 pt-4 text-[11px] text-zinc-600 font-mono-data text-center">
           NOTE — only generic OBD-II Mode 01 PIDs are universally readable. Ford-specific (knock retard, AFR, trans temp) require
           Mode 22 PIDs that vary by year and may need FORScan.
         </div>
+      </div>
+    </div>
+  );
+}
+
+function BluetoothHelpPanel() {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const isIos = /iPad|iPhone|iPod/.test(ua) && typeof window !== "undefined" && !window.MSStream;
+
+  return (
+    <div className="mt-5 border border-amber-900 bg-amber-950/30 p-4" data-testid="bt-help-panel">
+      <div className="font-mono-data text-[10px] uppercase tracking-widest text-amber-400 mb-2 flex items-center gap-2">
+        <AlertTriangle className="w-3 h-3" /> BLUETOOTH_TROUBLESHOOTING
+      </div>
+      {isIos ? (
+        <div className="text-xs text-zinc-300 leading-relaxed">
+          <strong className="text-amber-400">iOS detected.</strong> Apple blocks Web Bluetooth in <em>every</em> iOS browser — including Chrome (which is forced to use Safari&apos;s engine on iOS). Your options:
+          <ul className="list-disc list-inside mt-2 space-y-1 text-zinc-400">
+            <li>Use an Android phone or a desktop / laptop with Chrome / Edge</li>
+            <li>Or use the Demo Mode + manual datalog CSV upload workflow on iOS</li>
+          </ul>
+        </div>
+      ) : (
+        <div className="text-xs text-zinc-300 leading-relaxed space-y-3">
+          <div>
+            <strong className="text-amber-400">Most common cause:</strong> the adapter is <em>Bluetooth Classic (SPP)</em>, not BLE. Web Bluetooth ONLY supports BLE. Cheap eBay / Amazon ELM327 dongles (~$10) are almost always Classic.
+          </div>
+          <div>
+            <div className="text-emerald-400 uppercase tracking-widest text-[10px] mb-1">COMPATIBLE BLE ADAPTERS</div>
+            <ul className="list-disc list-inside text-zinc-400 space-y-0.5 text-[11px]">
+              <li>Vgate iCar Pro <strong className="text-white">BLE 4.0</strong> (NOT the BT 3.0 variant)</li>
+              <li>OBDLink LX / CX / EX / MX+ (BlueDriver chipset)</li>
+              <li>BlueDriver</li>
+              <li>Veepeak OBDCheck BLE+</li>
+              <li>vLinker MC+ / MS+</li>
+            </ul>
+          </div>
+          <div className="border-t border-zinc-900 pt-2">
+            <div className="text-cyan-400 uppercase tracking-widest text-[10px] mb-1">CHECKLIST</div>
+            <ol className="list-decimal list-inside text-zinc-400 space-y-0.5 text-[11px]">
+              <li>Vehicle&apos;s key is in <strong className="text-white">ON</strong> position (radio works)</li>
+              <li>Adapter LED is lit — solid or slow blink</li>
+              <li>You&apos;re on <strong className="text-white">Chrome on Android</strong> (or Chrome/Edge on desktop)</li>
+              <li>Page is loaded over <strong className="text-white">HTTPS</strong> (Web Bluetooth requires it)</li>
+              <li>You did NOT pair the adapter in Android Bluetooth settings — Chrome handles pairing itself</li>
+              <li>Pick the device named like <code className="text-cyan-300">OBDII</code>, <code className="text-cyan-300">iCar Pro</code>, <code className="text-cyan-300">vLinker</code></li>
+            </ol>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BluetoothLog({ log }) {
+  return (
+    <div className="mt-5 border border-zinc-800 bg-[#050505] p-3" data-testid="bt-log">
+      <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500 mb-2">
+        // CONNECTION_LOG ({log.length})
+      </div>
+      <div className="font-mono-data text-[10px] leading-snug max-h-48 overflow-y-auto">
+        {log.map((e, i) => (
+          <div
+            key={i}
+            className={
+              e.level === "error" ? "text-red-400" :
+              e.level === "warn"  ? "text-amber-400" :
+                                    "text-zinc-400"
+            }
+          >
+            <span className="text-zinc-600">{e.t}</span> {e.msg}
+          </div>
+        ))}
       </div>
     </div>
   );
