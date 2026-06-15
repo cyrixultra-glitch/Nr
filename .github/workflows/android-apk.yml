@@ -71,7 +71,19 @@ jobs:
         env:
           REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder.preview.emergentagent.com' }}
           CI: "false"   # treat eslint warnings as warnings, not errors
-        run: yarn build
+        run: |
+          echo "Building with REACT_APP_BACKEND_URL=$REACT_APP_BACKEND_URL"
+          if [ -z "$REACT_APP_BACKEND_URL" ]; then
+            echo "::error::REACT_APP_BACKEND_URL is empty — app would have no backend to talk to"
+            exit 1
+          fi
+          yarn build
+          if [ ! -f build/index.html ]; then
+            echo "::error::yarn build did not produce build/index.html"
+            ls -la
+            exit 1
+          fi
+          echo "Build OK — $(du -sh build/ | cut -f1)"
 
       - name: Ensure capacitor.config exists
         working-directory: ${{ steps.detect.outputs.dir }}
