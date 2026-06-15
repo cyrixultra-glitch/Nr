@@ -30,7 +30,17 @@ export const api = {
   // Stock files
   listStockFiles: (vid) => http.get(`/vehicles/${vid}/stock-files`).then((r) => r.data),
   createStockFile: (vid, body) => http.post(`/vehicles/${vid}/stock-files`, body).then((r) => r.data),
+  uploadStockFile: (vid, file, sourceTool = "SCT X4", notes = "") => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("source_tool", sourceTool);
+    fd.append("notes", notes);
+    return http.post(`/vehicles/${vid}/stock-files/upload`, fd,
+      { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
+  },
   deleteStockFile: (vid, sid) => http.delete(`/vehicles/${vid}/stock-files/${sid}`).then((r) => r.data),
+  stockFileDownloadUrl: (vid, sid) => `${API}/vehicles/${vid}/stock-files/${sid}/download`,
+  stockPullStatus: (vid) => http.get(`/vehicles/${vid}/stock-pull-status`).then((r) => r.data),
   // DTC
   lookupDTC: (code) => http.get(`/dtc/${code}`).then((r) => r.data),
   // Tunes
@@ -43,4 +53,6 @@ export const api = {
   simulate: (body) => http.post("/simulate", body).then((r) => r.data),
   aiSuggest: (body) => http.post("/ai/suggest", body).then((r) => r.data),
   exportUrl: (id, format) => `${API}/tunes/${id}/export?format=${format}`,
+  x4Guide: (id) => http.get(`/tunes/${id}/x4-guide`).then((r) => r.data),
+  x4GuideDownloadUrl: (id) => `${API}/tunes/${id}/x4-guide/download`,
 };

@@ -210,7 +210,7 @@ function TuneCard({ tune: t, vehicle: v, engineLabel, onDelete, onExport }) {
           onClick={() => onExport(t)}
           className="flex-1 flex items-center justify-center gap-1.5 border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider"
         >
-          <Download className="w-3 h-3" /> FLASH
+          <Download className="w-3 h-3" /> EXPORT
         </button>
         <button
           data-testid={`delete-${t.id}`}

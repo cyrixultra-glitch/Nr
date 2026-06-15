@@ -13,6 +13,7 @@ export default function Garage() {
   const [vehicles, setVehicles] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [tunes, setTunes] = useState([]);
+  const [stockStatus, setStockStatus] = useState({}); // vehicleId -> {has_pull, saved_at}
   const [creating, setCreating] = useState(false);
   const nav = useNavigate();
 
@@ -21,6 +22,11 @@ export default function Garage() {
     setVehicles(v);
     setCatalog(c);
     setTunes(t);
+    // Fetch stock-pull status per vehicle (small parallel calls)
+    const statuses = await Promise.all(v.map((veh) => api.stockPullStatus(veh.id).catch(() => ({ has_pull: false }))));
+    const map = {};
+    v.forEach((veh, i) => { map[veh.id] = statuses[i]; });
+    setStockStatus(map);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -87,20 +93,23 @@ export default function Garage() {
                 className="border border-zinc-800 bg-zinc-950 p-5 hover:border-cyan-400/60 transition-colors reveal"
               >
                 <div className="flex justify-between items-start">
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">
                       {v.year} · {v.model} · {v.trim || "—"}
                     </div>
                     <h3 className="font-display text-xl font-bold tracking-tight mt-1">{v.name}</h3>
                   </div>
-                  <button
-                    data-testid={`vehicle-delete-${v.id}`}
-                    onClick={() => del(v.id)}
-                    className="text-zinc-600 hover:text-red-400"
-                    aria-label="Remove vehicle"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <StockPullBadge status={stockStatus[v.id]} vehicleId={v.id} />
+                    <button
+                      data-testid={`vehicle-delete-${v.id}`}
+                      onClick={() => del(v.id)}
+                      className="text-zinc-600 hover:text-red-400"
+                      aria-label="Remove vehicle"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="border-t border-zinc-900 mt-4 pt-4 grid grid-cols-2 gap-4 font-mono-data text-xs">
@@ -301,6 +310,23 @@ function Field({ label, children }) {
     <div>
       <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5">{label}</div>
       {children}
+    </div>
+  );
+}
+
+function StockPullBadge({ status, vehicleId }) {
+  const hasPull = status?.has_pull;
+  const tone = hasPull
+    ? { ring: "border-emerald-700", text: "text-emerald-400", label: "STOCK PULLED", sub: status.saved_at?.slice(0, 10) }
+    : { ring: "border-amber-700", text: "text-amber-400", label: "NO STOCK PULL", sub: "needed for tune" };
+  return (
+    <div
+      data-testid={`stock-badge-${vehicleId}`}
+      className={`border ${tone.ring} px-2 py-1 leading-tight font-mono-data text-[9px] uppercase tracking-widest ${tone.text} text-right`}
+      title={hasPull ? `Stock pull saved ${status.saved_at?.slice(0, 10)} (${status.filename})` : "Upload your stock .cef in the vehicle details — your tuner needs it to build a flashable file"}
+    >
+      <div>{tone.label}</div>
+      <div className="text-zinc-500 text-[8px] mt-0.5">{tone.sub}</div>
     </div>
   );
 }

@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from engines import ENGINES, VEHICLE_CATALOG, stock_params, estimate_gains, dyno_curve
 from dtc_codes import lookup as dtc_lookup, DTC_CODES
 from datalog_parser import parse_csv as parse_datalog_csv
+from x4_mapper import build_guide as build_x4_guide, guide_to_text as x4_guide_to_text
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -275,9 +276,12 @@ async def delete_vehicle(vid: str):
         raise HTTPException(status_code=404, detail="Vehicle not found")
     # Unlink tunes (don't delete — keep as standalone templates)
     await db.tunes.update_many({"vehicle_id": vid}, {"$set": {"vehicle_id": None}})
-    # Cascade — remove vehicle's datalogs & stock-file records
+    # Cascade — remove vehicle's datalogs, stock-file records, and stock binary blobs
+    sf_ids = [s["id"] async for s in db.stock_files.find({"vehicle_id": vid}, {"id": 1})]
     await db.datalogs.delete_many({"vehicle_id": vid})
     await db.stock_files.delete_many({"vehicle_id": vid})
+    if sf_ids:
+        await db.stock_file_blobs.delete_many({"stock_file_id": {"$in": sf_ids}})
     return {"ok": True}
 
 
@@ -326,7 +330,93 @@ async def delete_stock_file(vid: str, sid: str):
     res = await db.stock_files.delete_one({"id": sid, "vehicle_id": vid})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Record not found")
+    await db.stock_file_blobs.delete_many({"stock_file_id": sid})
     return {"ok": True}
+
+
+@api_router.post("/vehicles/{vid}/stock-files/upload")
+async def upload_stock_file(
+    vid: str,
+    file: UploadFile = File(...),
+    source_tool: str = Form("SCT X4"),
+    notes: str = Form(""),
+):
+    """Upload the actual stock pull binary (.cef / .bin / .strategy / .hpt).
+
+    File content is stored separately from the metadata record so listing endpoints
+    stay fast. Max 20MB.
+    """
+    import base64
+
+    v = await _get_vehicle(vid)
+    content = await file.read()
+    if len(content) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Stock file too large (>20MB)")
+    if len(content) == 0:
+        raise HTTPException(status_code=400, detail="Empty file")
+
+    # Detect file kind by extension
+    ext = (file.filename or "").lower().rsplit(".", 1)[-1] if "." in (file.filename or "") else "bin"
+    file_kind = ext if ext in {"cef", "bin", "strategy", "hpt"} else "other"
+
+    sid = str(uuid.uuid4())
+    now = _now()
+    meta = {
+        "id": sid,
+        "vehicle_id": vid,
+        "vin": v["vin"],
+        "filename": file.filename or f"stock.{file_kind}",
+        "source_tool": source_tool,
+        "file_kind": file_kind,
+        "saved_at": now,
+        "storage_location": "Encrypted in F150//TUNE cloud",
+        "notes": notes,
+        "file_size_kb": round(len(content) / 1024, 1),
+        "created_at": now,
+        "has_binary": True,
+        "sha256_prefix": __import__("hashlib").sha256(content).hexdigest()[:16],
+    }
+    await db.stock_files.insert_one(meta)
+    await db.stock_file_blobs.insert_one({
+        "stock_file_id": sid,
+        "content_b64": base64.b64encode(content).decode("ascii"),
+        "uploaded_at": now,
+    })
+    meta.pop("_id", None)
+    return meta
+
+
+@api_router.get("/vehicles/{vid}/stock-files/{sid}/download")
+async def download_stock_file(vid: str, sid: str):
+    import base64
+    meta = await db.stock_files.find_one({"id": sid, "vehicle_id": vid}, {"_id": 0})
+    if not meta:
+        raise HTTPException(status_code=404, detail="Stock file not found")
+    if not meta.get("has_binary"):
+        raise HTTPException(status_code=404, detail="No binary stored — metadata only")
+    blob = await db.stock_file_blobs.find_one({"stock_file_id": sid}, {"_id": 0})
+    if not blob:
+        raise HTTPException(status_code=410, detail="Binary missing — re-upload required")
+    return Response(
+        content=base64.b64decode(blob["content_b64"]),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{meta["filename"]}"'},
+    )
+
+
+@api_router.get("/vehicles/{vid}/stock-pull-status")
+async def stock_pull_status(vid: str):
+    """Lightweight check for the Garage card badge."""
+    await _get_vehicle(vid)
+    latest = await db.stock_files.find_one(
+        {"vehicle_id": vid, "has_binary": True},
+        {"_id": 0, "saved_at": 1, "filename": 1, "file_kind": 1},
+        sort=[("created_at", -1)],
+    )
+    if latest:
+        return {"has_pull": True, "saved_at": latest["saved_at"],
+                "filename": latest["filename"], "file_kind": latest["file_kind"]}
+    return {"has_pull": False}
 
 
 # ============= Datalog Import + AI Refinement =============
@@ -782,6 +872,54 @@ async def export_tune(tune_id: str, format: str = Query("json", pattern="^(json|
         content=json.dumps(payload, indent=2),
         media_type="application/json",
         headers={"Content-Disposition": f'attachment; filename="{filename}.json"'},
+    )
+
+
+@api_router.get("/tunes/{tune_id}/x4-guide")
+async def x4_guide(tune_id: str):
+    """Convert a tune into a step-by-step SCT X4 on-device dial-in guide.
+
+    No middleman tuner required — the owner just punches these values into the
+    X4's `Custom Options` menu after loading the recommended SCT preset.
+    """
+    tune = await _get_tune(tune_id)
+    if tune["engine_id"] not in ENGINES:
+        raise HTTPException(status_code=400, detail="Unknown engine on tune")
+    eng = ENGINES[tune["engine_id"]]
+    vehicle = await _vehicle_for_tune(tune)
+    guide = build_x4_guide(tune, eng)
+    return {
+        "tune_id": tune_id,
+        "tune_name": tune["name"],
+        "engine_id": tune["engine_id"],
+        "engine_label": eng["label"],
+        "fuel_octane": tune["fuel_octane"],
+        "goal": tune["goal"],
+        "vehicle": {
+            "vin": vehicle["vin"],
+            "year": vehicle["year"],
+            "model": vehicle["model"],
+            "name": vehicle.get("name", ""),
+        } if vehicle else None,
+        **guide,
+    }
+
+
+@api_router.get("/tunes/{tune_id}/x4-guide/download")
+async def x4_guide_download(tune_id: str):
+    """Printable text version of the X4 dial-in guide (glovebox-ready)."""
+    tune = await _get_tune(tune_id)
+    if tune["engine_id"] not in ENGINES:
+        raise HTTPException(status_code=400, detail="Unknown engine on tune")
+    eng = ENGINES[tune["engine_id"]]
+    vehicle = await _vehicle_for_tune(tune)
+    guide = build_x4_guide(tune, eng)
+    text = x4_guide_to_text(tune, eng, vehicle, guide)
+    safe_name = tune["name"].replace(" ", "_")
+    return PlainTextResponse(
+        text,
+        media_type="text/plain",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}_X4_Guide.txt"'},
     )
 
 

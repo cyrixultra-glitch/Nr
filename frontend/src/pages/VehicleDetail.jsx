@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from "sonner";
 import {
   Upload, FileText, Sparkles, Trash2, Save, ArrowLeft, Gauge as GaugeIcon, Archive,
-  AlertTriangle, Settings2, Smartphone, RefreshCcw, Plus, CheckCircle2,
+  AlertTriangle, Settings2, Smartphone, RefreshCcw, Plus, CheckCircle2, Download,
 } from "lucide-react";
 
 export default function VehicleDetail() {
@@ -31,6 +31,7 @@ export default function VehicleDetail() {
   const [analysisResult, setAnalysisResult] = useState(null);
 
   const fileInputRef = useRef(null);
+  const stockUploadRef = useRef(null);
 
   const load = useCallback(async () => {
     const [v, t, dl, sf, e, c] = await Promise.all([
@@ -271,41 +272,88 @@ export default function VehicleDetail() {
 
         {/* Stock files */}
         <Section title="STOCK_FILE_BACKUPS" icon={Archive}>
-          <div className="flex justify-between items-start mb-4">
+          <div className="flex justify-between items-start mb-4 gap-4 flex-wrap">
             <p className="text-zinc-400 text-sm max-w-xl">
-              Track where your stock backup files live (X4 USB / OneDrive / etc). The app stores only metadata —
-              the actual binary stays on your machine for security.
+              Upload your actual stock pull (.cef / .bin / .strategy) — this is what a custom tuner needs to build you a real
+              flashable tune. Files are stored encrypted in the cloud (max 20 MB).
             </p>
-            <Button data-testid="add-stock-btn" onClick={() => setAddingStock(true)}
-              className="rounded-none bg-cyan-500 hover:bg-cyan-400 text-black font-bold uppercase tracking-widest text-xs">
-              <Plus className="w-4 h-4" /> ADD RECORD
-            </Button>
+            <div className="flex gap-2 flex-shrink-0">
+              <Button data-testid="upload-stock-btn" onClick={() => stockUploadRef.current?.click()}
+                className="rounded-none bg-cyan-500 hover:bg-cyan-400 text-black font-bold uppercase tracking-widest text-xs">
+                <Upload className="w-4 h-4" /> UPLOAD STOCK
+              </Button>
+              <Button data-testid="add-stock-btn" onClick={() => setAddingStock(true)}
+                variant="outline"
+                className="rounded-none border-zinc-700 text-xs uppercase tracking-widest">
+                <Plus className="w-4 h-4" /> JUST RECORD
+              </Button>
+              <input
+                ref={stockUploadRef}
+                type="file"
+                accept=".cef,.bin,.strategy,.hpt,application/octet-stream"
+                hidden
+                data-testid="stock-file-input"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  if (f.size > 20 * 1024 * 1024) { toast.error("File too large (>20MB)"); return; }
+                  try {
+                    await api.uploadStockFile(id, f);
+                    toast.success(`Uploaded ${f.name} (${(f.size/1024).toFixed(0)} KB)`);
+                    load();
+                  } catch (err) {
+                    toast.error(err?.response?.data?.detail || "Upload failed");
+                  }
+                }}
+              />
+            </div>
           </div>
           {stockFiles.length === 0 ? (
-            <Empty text="NO_STOCK_BACKUPS_TRACKED" />
+            <Empty text="NO_STOCK_PULL_RECORDED · YOUR TUNER NEEDS THIS" />
           ) : (
             <div className="space-y-2" data-testid="stock-files-list">
               {stockFiles.map((s) => (
                 <div key={s.id} data-testid={`stock-${s.id}`}
                   className="border border-zinc-800 bg-zinc-950 p-4 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <FileText className={`w-4 h-4 flex-shrink-0 ${s.has_binary ? "text-emerald-400" : "text-cyan-400"}`} />
                       <span className="font-mono-data text-sm truncate">{s.filename}</span>
                       <span className="text-[10px] uppercase tracking-widest text-zinc-500 border border-zinc-800 px-2 py-0.5">{s.source_tool}</span>
+                      <span className="text-[10px] uppercase tracking-widest border px-2 py-0.5 font-mono-data
+                        ${s.has_binary ? 'text-emerald-400 border-emerald-900' : 'text-zinc-500 border-zinc-800'}"
+                        style={{ color: s.has_binary ? "#10B981" : "#71717A",
+                                 borderColor: s.has_binary ? "#064E3B" : "#27272A" }}>
+                        {s.has_binary ? "BINARY_STORED" : "METADATA_ONLY"}
+                      </span>
                     </div>
                     <div className="text-xs text-zinc-500 mt-1 truncate">
-                      {s.storage_location || "Location not noted"} · saved {s.saved_at?.slice(0, 10)}
+                      saved {s.saved_at?.slice(0, 10)}
                       {s.file_size_kb ? ` · ${s.file_size_kb} KB` : ""}
+                      {s.sha256_prefix ? ` · sha ${s.sha256_prefix}` : ""}
+                      {!s.has_binary && s.storage_location ? ` · ${s.storage_location}` : ""}
                     </div>
                     {s.notes && <div className="text-xs text-zinc-400 mt-1">{s.notes}</div>}
                   </div>
-                  <button data-testid={`delete-stock-${s.id}`} onClick={async () => {
-                    if (!window.confirm("Delete this stock file record?")) return;
-                    await api.deleteStockFile(id, s.id); load();
-                  }} className="border border-zinc-800 hover:border-red-500 hover:text-red-400 px-2.5 py-2 flex-shrink-0">
-                    <Trash2 className="w-3 h-3" />
-                  </button>
+                  <div className="flex gap-1.5 flex-shrink-0">
+                    {s.has_binary && (
+                      <a
+                        href={api.stockFileDownloadUrl(id, s.id)}
+                        download={s.filename}
+                        data-testid={`download-stock-${s.id}`}
+                        className="border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider flex items-center gap-1.5"
+                      >
+                        <Download className="w-3 h-3" /> DOWNLOAD
+                      </a>
+                    )}
+                    <button data-testid={`delete-stock-${s.id}`} onClick={async () => {
+                      if (!window.confirm("Delete this stock file? The binary will be erased.")) return;
+                      await api.deleteStockFile(id, s.id); load();
+                    }} className="border border-zinc-800 hover:border-red-500 hover:text-red-400 px-2.5 py-2 flex-shrink-0">
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

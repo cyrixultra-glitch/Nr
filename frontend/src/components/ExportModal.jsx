@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { Button } from "../components/ui/button";
-import { Download, FileJson, FileSpreadsheet, FileCode, ShieldCheck, ShieldAlert, Truck } from "lucide-react";
+import { Download, FileJson, FileSpreadsheet, FileCode, ShieldCheck, ShieldAlert, Truck, AlertTriangle, Smartphone, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import X4GuideModal from "./X4GuideModal";
 
 export default function ExportModal({ open, onOpenChange, tune }) {
   const [vehicle, setVehicle] = useState(null);
+  const [x4Open, setX4Open] = useState(false);
 
   useEffect(() => {
     if (open && tune?.vehicle_id) {
@@ -27,11 +29,21 @@ export default function ExportModal({ open, onOpenChange, tune }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-[#0F0F10] border border-zinc-800 rounded-none max-w-md" data-testid="export-modal">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl tracking-tight">EXPORT_TUNE</DialogTitle>
+          <DialogTitle className="font-display text-2xl tracking-tight">EXPORT FOR TUNER</DialogTitle>
           <DialogDescription className="text-zinc-500 font-mono-data text-xs uppercase tracking-widest">
             {tune.name} · {tune.engine_id}
           </DialogDescription>
         </DialogHeader>
+
+        {/* What this file actually is — be explicit */}
+        <div className="border border-amber-900 bg-amber-950/30 p-3 flex items-start gap-3 text-xs" data-testid="export-disclaimer">
+          <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+          <div className="font-mono-data text-zinc-300 leading-relaxed">
+            <strong className="text-amber-400 uppercase tracking-widest text-[10px]">NOT_A_FLASHABLE_CEF</strong> —
+            this is a parameter blueprint. Send it to a custom tuner (5StarTuning, Livernois, MPT, Brenspeed) along
+            with your stock pull. They compile the actual `.cef` in SCT Advantage III and email it back.
+          </div>
+        </div>
 
         {/* VIN lock status */}
         {vehicle ? (
@@ -59,6 +71,28 @@ export default function ExportModal({ open, onOpenChange, tune }) {
         )}
 
         <div className="space-y-2 mt-2">
+          <button
+            data-testid="open-x4-guide"
+            onClick={() => setX4Open(true)}
+            className="w-full flex items-center justify-between gap-3 border border-cyan-400 bg-cyan-950/30 hover:bg-cyan-900/40 p-4 transition-colors group text-left"
+          >
+            <div className="flex items-center gap-3">
+              <Smartphone className="w-5 h-5 text-cyan-400" />
+              <div>
+                <div className="font-mono-data uppercase text-sm tracking-wider text-cyan-300 flex items-center gap-2">
+                  X4 ON-DEVICE GUIDE
+                  <span className="bg-cyan-400 text-black px-1.5 py-0.5 text-[9px] font-bold tracking-widest rounded-sm">FREE</span>
+                </div>
+                <div className="text-xs text-zinc-400">Dial in this tune on your X4 — no custom tuner needed</div>
+              </div>
+            </div>
+            <Sparkles className="w-4 h-4 text-cyan-400 group-hover:text-white" />
+          </button>
+
+          <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-600 pt-3 pb-1">
+            // OR EXPORT BLUEPRINT FOR A CUSTOM TUNER
+          </div>
+
           {formats.map((f) => {
             const Icon = f.icon;
             return (
@@ -86,6 +120,7 @@ export default function ExportModal({ open, onOpenChange, tune }) {
           This file is your tune blueprint to import into that tool.
         </p>
       </DialogContent>
+      <X4GuideModal open={x4Open} onOpenChange={setX4Open} tune={tune} />
     </Dialog>
   );
 }

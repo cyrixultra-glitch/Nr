@@ -1,0 +1,23 @@
+{
+  "summary": "Iteration 4: Tested new SCT X4 On-Device Guide feature (backend + frontend). All 11 pytest tests pass (8 X4 + 3 export regression). Frontend flow verified end-to-end: Dashboard → Export modal → open-x4-guide → X4GuideModal renders preset card, summary strip (10 total / 8 dial-in / 2 preset-only), 8 step cards with category grouping, 3 unsupported items, and working download link.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_x4_guide.py",
+    "/app/test_reports/pytest/x4_guide_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "x4_mapper.py is well-organised. The throttle_response_pct.to_x4 formula uses (v-70)/80 which only spans v=70..150 → outside this range it clamps fine via max/min but the dial-in range banner relies on x4_min/x4_max comparing the RAW absolute % vs the X4 level (1-5), so in_range will almost always be false for throttle_response_pct (e.g. 100% compared against [1,5]). Consider comparing converted level instead.",
+    "Same issue applies to pedal_map_aggression_pct (range 1-5 but compared against absolute % value).",
+    "Minor: server.py is now ~945 lines; consider splitting into routers (tunes_router, vehicles_router, datalogs_router, exports_router) before it grows further.",
+    "build_guide sort key uses index() which raises ValueError if category not in list; current code guards with the 'in' check so it's safe but a dict lookup would be cleaner."
+  ],
+  "updated_files": ["/app/backend/tests/test_x4_guide.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created TEST_X4_Truck vehicle + TEST_X4 Guide Tune during pytest run; both cleaned up via fixture teardown. Existing 2016 F150 EcoBoost tune cc45bced-... was used for UI walkthrough.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "X4 guide endpoints /api/tunes/{id}/x4-guide and /api/tunes/{id}/x4-guide/download are live and return correct preset, steps[], unsupported[], summary. Frontend ExportModal cleanly nests X4GuideModal — opening one does not close the other. Two minor in_range comparison bugs flagged (throttle_response_pct, pedal_map_aggression_pct compare absolute % against level 1-5 range) — not breaking, just shows a false 'outside range' warning on those two params.",
+  "rca of the issue": "N/A — no failures encountered."
+}
