@@ -49,6 +49,22 @@ function showFatalError(err) {
 window.addEventListener("error", (e) => showFatalError(e.error || e.message));
 window.addEventListener("unhandledrejection", (e) => showFatalError(e.reason));
 
+// Diagnostic boot indicator — visible in the top-left corner for 5s after
+// index.js runs. If you see "BOOT_OK", JS loaded. If you DON'T, the bundle
+// didn't execute and the issue is asset loading, not React.
+try {
+  const bootEl = document.createElement("div");
+  bootEl.id = "_f150_boot_indicator";
+  bootEl.style.cssText = "position:fixed;top:8px;left:8px;background:#06B6D4;color:#000;padding:4px 8px;font-family:monospace;font-size:10px;font-weight:bold;letter-spacing:1px;z-index:99999;";
+  const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
+  const backend = process.env.REACT_APP_BACKEND_URL || "(empty)";
+  bootEl.textContent = `BOOT_OK · ${platform} · ${backend.slice(0, 40)}`;
+  document.body.appendChild(bootEl);
+  setTimeout(() => { try { bootEl.remove(); } catch { /* nothing */ } }, 8000);
+} catch (err) {
+  console.warn("boot indicator failed:", err);
+}
+
 try {
   const root = ReactDOM.createRoot(document.getElementById("root"));
   root.render(
