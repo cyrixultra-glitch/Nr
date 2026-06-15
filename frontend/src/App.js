@@ -35,6 +35,7 @@ function App() {
           <Route path="/simulator" element={<Simulator />} />
           <Route path="/ai" element={<AIBuilder />} />
           <Route path="/compare" element={<Compare />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
       <Toaster position="bottom-right" theme="dark" toastOptions={TOAST_OPTIONS} />

@@ -3,7 +3,7 @@
   "short_name": "F150//TUNE",
   "description": "Build, simulate, and dial in custom Ford F-150 ECU tunes. Live OBD-II dashboard included.",
   "id": "/?source=pwa",
-  "start_url": "/dash?source=pwa",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

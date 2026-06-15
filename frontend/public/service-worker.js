@@ -4,8 +4,8 @@
    - API calls: network-first w/ offline JSON fallback for /api/engines + /api/vehicles
    - Icons / manifest: cache-first
 */
-const SHELL_CACHE = "f150-tune-shell-v3";
-const RUNTIME_CACHE = "f150-tune-runtime-v3";
+const SHELL_CACHE = "f150-tune-shell-v4";
+const RUNTIME_CACHE = "f150-tune-runtime-v4";
 
 const SHELL_ASSETS = [
   "/",
