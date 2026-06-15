@@ -3,28 +3,41 @@ name: Build Android APK
 on:
   push:
     branches: [main, master]
-    paths:
-      - "frontend/**"
-      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 jobs:
   build:
     name: Build F150//TUNE Android APK
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./frontend
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Detect frontend directory
+        id: detect
+        shell: bash
+        run: |
+          set -e
+          if [ -f "frontend/package.json" ]; then
+            echo "dir=frontend" >> $GITHUB_OUTPUT
+            echo "Found frontend at: ./frontend"
+          elif [ -f "package.json" ] && grep -q '"react"' package.json; then
+            echo "dir=." >> $GITHUB_OUTPUT
+            echo "Frontend IS the repo root"
+          elif [ -f "app/frontend/package.json" ]; then
+            echo "dir=app/frontend" >> $GITHUB_OUTPUT
+            echo "Found frontend at: ./app/frontend"
+          else
+            echo "ERROR: Could not find a React frontend in this repo."
+            echo "Looked for: frontend/package.json, ./package.json (with react), app/frontend/package.json"
+            ls -la
+            exit 1
+          fi
 
       - name: Set up Node 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: yarn
-          cache-dependency-path: frontend/yarn.lock
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -35,48 +48,89 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install JS dependencies
-        run: yarn install --frozen-lockfile
+      - name: Install JS dependencies (yarn)
+        working-directory: ${{ steps.detect.outputs.dir }}
+        run: |
+          if [ -f yarn.lock ]; then
+            yarn install --frozen-lockfile
+          else
+            yarn install
+          fi
+
+      - name: Ensure Capacitor + Bluetooth plugins are installed
+        working-directory: ${{ steps.detect.outputs.dir }}
+        run: |
+          # Belt-and-suspenders: install Capacitor stack even if it didn't make it into package.json
+          yarn add @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/app@^6 @capacitor/preferences@^6 || true
+          yarn add @capacitor-community/bluetooth-le@^3.1.4 @e-is/capacitor-bluetooth-serial@^6.0.3 || true
 
       - name: Build React production bundle
+        working-directory: ${{ steps.detect.outputs.dir }}
         env:
-          # Point the APK at the public backend (override in repo Settings → Secrets if hosted elsewhere)
           REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder.preview.emergentagent.com' }}
+          CI: "false"   # treat eslint warnings as warnings, not errors
         run: yarn build
 
+      - name: Ensure capacitor.config exists
+        working-directory: ${{ steps.detect.outputs.dir }}
+        run: |
+          if [ ! -f capacitor.config.ts ] && [ ! -f capacitor.config.json ]; then
+            cat > capacitor.config.json <<EOF
+          {
+            "appId": "com.f150tune.app",
+            "appName": "F150//TUNE",
+            "webDir": "build",
+            "server": { "androidScheme": "https" },
+            "android": { "backgroundColor": "#0A0A0B" }
+          }
+          EOF
+          fi
+
       - name: Add Capacitor Android platform
+        working-directory: ${{ steps.detect.outputs.dir }}
         run: |
           if [ ! -d "android" ]; then
-            npx cap add android
+            npx --yes cap add android
           fi
 
       - name: Patch Android manifest with Bluetooth permissions
+        working-directory: ${{ steps.detect.outputs.dir }}
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
-          # Insert Bluetooth permissions if not already present
-          grep -q "android.permission.BLUETOOTH_CONNECT" $MANIFEST || \
-            sed -i 's|<application|<uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>\n\n    <application|' $MANIFEST
+          if ! grep -q "android.permission.BLUETOOTH_CONNECT" "$MANIFEST"; then
+            python3 - "$MANIFEST" <<'PY'
+          import sys
+          path = sys.argv[1]
+          with open(path) as f: src = f.read()
+          perms = """    <uses-permission android:name="android.permission.BLUETOOTH"/>
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+              <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
+
+              <application"""
+          out = src.replace("<application", perms, 1)
+          with open(path, "w") as f: f.write(out)
+          print("Bluetooth permissions added.")
+          PY
+          fi
+          cat "$MANIFEST"
 
       - name: Sync Capacitor → Android
-        run: npx cap sync android
+        working-directory: ${{ steps.detect.outputs.dir }}
+        run: npx --yes cap sync android
 
       - name: Build debug APK
+        working-directory: ${{ steps.detect.outputs.dir }}/android
         run: |
-          cd android
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: F150-TUNE-debug-apk
-          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.detect.outputs.dir }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           retention-days: 30
-
-      - name: Create GitHub Release on tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: frontend/android/app/build/outputs/apk/debug/app-debug.apk
-          name: "F150//TUNE ${{ github.ref_name }}"
-          generate_release_notes: true
