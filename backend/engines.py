@@ -405,6 +405,8 @@ def _warnings(engine_id: str, params: dict, octane: int) -> list:
             )
     if octane < 91 and params.get("spark_advance_deg", 0) > 3:
         warns.append(f"Spark advance >3° on {octane} octane — detonation risk. Use 91+ octane.")
+    if octane < 91 and params.get("idle_timing_deg", 8) > 12:
+        warns.append(f"Idle timing >12° on {octane} octane — pinging at idle likely. Use 91+ octane.")
     if octane < 93 and params.get("boost_target_psi", 0) > eng["params"]["boost_target_psi"]["stock"] + 4:
         warns.append(f"Boost target high for {octane} octane — knock risk.")
     if params.get("afr_wot_target", 12.5) > 13.0 and "turbo" in eng["aspiration"]:

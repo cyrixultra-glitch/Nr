@@ -73,14 +73,23 @@
 - 11/11 pytest backend tests pass (`/app/backend/tests/test_x4_guide.py`)
 - Bug fix: `in_range` check now uses converted X4 value for remapped scales (e.g. throttle response 100% → Level 3) instead of comparing the raw % against the X4's level 1-5 range
 
-## P1 Backlog (after first review)
-- Dyno graph compare overlays — visually compare two tune simulations on the same chart
-- PWA manifest / install logic for Live Dash
-- Expand deep parameter maps (VE/exhaust flow, VVT, AFR) for more engines
-- XML-escape user input in export
-- Notes snapshot inside each revision (full diff)
-- Marketplace: share tune profiles with other users
+### Iteration 6 (Refactor + PWA + Expanded Engines) — Feb 15, 2026
+- **server.py refactor**: monolithic 945-line file → thin 41-line app factory + 10 router modules under `/app/backend/routes/` (catalog, vehicles, stock_files, datalogs, dtc, tunes, simulate, ai_suggest, exports, x4). Shared core/models extracted. All 30 existing tests + 32 new pass without behavior changes.
+- **4 new engines** (12 total): 5.0L Coyote Gen-3 (Port+DI 460hp), 7.3L Godzilla V8 gas (Super Duty 430hp pushrod), 3.0L Powerstroke V6 diesel (F-150), 5.2L Predator V8 supercharged (GT500 760hp). Added MUSTANG to vehicle catalog with [Coyote, Coyote Gen-3, Predator, 2.3L EB].
+- **8 new ECU params**: idle_timing_deg, knock_retard_threshold_deg (spark) · afr_cruise_target, afr_high_boost_enrich_pct, dfco_rpm (fuel) · ve_low_rpm_pct, ve_high_rpm_pct, vvt_aggression_pct (air). Editor renders them dynamically; estimate_gains() now factors VE zones + VVT aggression into HP curve; X4 mapper flags them as preset-only.
+- **PWA install** for Live Dash:
+  - `/manifest.json` (name, theme #06B6D4, standalone display, 3 SVG icons 192/512/maskable, app shortcuts)
+  - `/service-worker.js` with shell cache + API runtime cache (cache-first for shell, network-first w/ offline fallback for /api)
+  - `usePWAInstall.js` hook captures `beforeinstallprompt`
+  - `PWAInstallButton` component (native install path + iOS Safari "Add to Home Screen" instructions fallback)
+  - Button rendered in sidebar Layout + Live Dash header
+  - SW gated behind NODE_ENV=production or REACT_APP_ENABLE_SW=true
+- Tests: **62/62 pytest** (30 existing + 32 new in test_iteration5.py). UI verified: MUSTANG → Predator selectable in Garage; Editor renders all new params.
 
-## P2 Refactor
-- `server.py` is ~945 lines — split into routers (tunes, vehicles, datalogs, exports, x4) when convenient
+## P1 Backlog (after first review)
+- Dyno graph compare overlays (visually compare two tune simulations on same chart)
+- Marketplace: share tune profiles with other users
+- XML-escape user input in export
+- Per-revision notes diff
+- ForScan integration: generate ForScan "As Built" parameter sheets directly
 
