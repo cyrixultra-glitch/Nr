@@ -2,7 +2,7 @@
  * Web Bluetooth (BLE only) transport.
  * Used in browser context. The existing F150//TUNE Live Dash on Chrome Android / desktop.
  */
-import { BaseTransport } from "./transport";
+import { BaseTransport } from "./base-transport";
 
 const KNOWN_SERVICES = [
   "0000fff0-0000-1000-8000-00805f9b34fb",

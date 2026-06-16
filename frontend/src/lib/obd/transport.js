@@ -1,25 +1,20 @@
 /**
- * OBD-II transport abstraction.
+ * OBD-II transport factory.
  *
- * Implementations all expose:
- *   connect()        → opens the link (may show UI picker on web, OS picker on native)
- *   disconnect()
- *   write(bytes)     → send raw bytes to adapter
- *   onData(handler)  → register a listener for incoming bytes
- *   name             → human-readable adapter name once connected
+ * Imports are intentionally lazy so this module sits at the top of the
+ * dependency graph and pulls in concrete transports only when called.
+ * That kills the previous circular import:
+ *   transport.js  →  web-ble-transport.js  →  transport.js  (BaseTransport undefined at eval time)
  *
- * The ELM327 class consumes this interface — it doesn't care if the underlying
- * transport is Web Bluetooth (BLE only), Capacitor BluetoothLE, or Capacitor
- * Bluetooth Classic SPP.
+ * Now:
+ *   transport.js  (no transport imports at module scope)
+ *   base-transport.js  (leaf, no imports)
+ *   web-ble-transport.js → base-transport.js
+ *   native-*.js          → base-transport.js
  */
 import { isNativePlatform } from "./capacitor-env";
-import { WebBleTransport } from "./web-ble-transport";
 
-// Native transports are loaded lazily so the web bundle stays light and so
-// importing native APIs on a browser doesn't throw.
 async function loadNativeTransport(prefer = "auto") {
-  const Cap = (await import("@capacitor/core")).Capacitor;
-  // Try Classic SPP first (cheap dongles are 90% of the install base)
   if (prefer === "auto" || prefer === "classic") {
     try {
       const mod = await import("./native-classic-transport");
@@ -30,7 +25,6 @@ async function loadNativeTransport(prefer = "auto") {
       console.warn("Native Classic transport unavailable:", err.message);
     }
   }
-  // Fall back to native BLE (for BLE adapters like OBDLink LX on native)
   if (prefer === "auto" || prefer === "ble") {
     try {
       const mod = await import("./native-ble-transport");
@@ -41,8 +35,12 @@ async function loadNativeTransport(prefer = "auto") {
       console.warn("Native BLE transport unavailable:", err.message);
     }
   }
-  void Cap; // keep import referenced
   return null;
+}
+
+async function loadWebTransport() {
+  const mod = await import("./web-ble-transport");
+  return new mod.WebBleTransport();
 }
 
 /**
@@ -58,32 +56,14 @@ export async function pickTransport(opts = {}) {
       if (opts.onLog) native.setLogger(opts.onLog);
       return native;
     }
-    // If neither plugin is available on a native platform, fall through to web (shouldn't happen)
+    // Fall through to web transport if native plugins missing (shouldn't normally happen)
   }
-  const web = new WebBleTransport();
+  const web = await loadWebTransport();
   if (opts.onLog) web.setLogger(opts.onLog);
   return web;
 }
 
-/** Common base class — implementations just need to fill in connect/write/disconnect. */
-export class BaseTransport {
-  constructor() {
-    this.name = null;
-    this.connected = false;
-    this._dataHandlers = [];
-    this._log = null;
-  }
-  setLogger(fn) { this._log = fn; }
-  trace(level, msg) {
-    this._log?.({ t: new Date().toLocaleTimeString(), level, msg });
-    if (level === "error") console.error("[OBD]", msg);
-    else console.debug("[OBD]", msg);
-  }
-  onData(fn) { this._dataHandlers.push(fn); }
-  _emit(text) { for (const fn of this._dataHandlers) fn(text); }
-  // Override in subclasses
-  async isAvailable() { return true; }
-  async connect() { throw new Error("connect() not implemented"); }
-  async write(_text) { throw new Error("write() not implemented"); }
-  async disconnect() { this.connected = false; }
-}
+// Re-export BaseTransport for any callers that imported it from here previously.
+// (Source of truth is base-transport.js; this re-export is just for backwards
+// compatibility — internal modules should import directly from base-transport.)
+export { BaseTransport } from "./base-transport";

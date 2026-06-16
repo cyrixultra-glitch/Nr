@@ -6,7 +6,7 @@
  * proxies to Android's BluetoothSocket (Serial Port Profile, UUID
  * 00001101-0000-1000-8000-00805f9b34fb).
  */
-import { BaseTransport } from "./transport";
+import { BaseTransport } from "./base-transport";
 
 let BluetoothSerial = null;
 async function loadPlugin() {
