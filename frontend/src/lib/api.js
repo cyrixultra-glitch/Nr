@@ -1,6 +1,19 @@
 import axios from "axios";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+
+// Fail loudly if the build didn't embed a backend URL — otherwise axios
+// silently resolves to the page's own origin (e.g. https://localhost/ inside
+// a Capacitor native shell) and every API call 404s with no useful hint.
+if (!BACKEND_URL || BACKEND_URL === "undefined" || BACKEND_URL === "null") {
+  const msg = "REACT_APP_BACKEND_URL is missing from the build. " +
+    "Set it in your GitHub repo as a Variable (Settings → Secrets and variables → Actions → Variables) " +
+    "or in frontend/.env before building.";
+  console.error("[F150//TUNE]", msg);
+  // Surface to the on-screen error boundary instead of crashing in axios with a cryptic 404.
+  throw new Error(msg);
+}
+
 export const API = `${BACKEND_URL}/api`;
 
 const http = axios.create({ baseURL: API, headers: { "Content-Type": "application/json" } });

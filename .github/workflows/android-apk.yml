@@ -66,6 +66,21 @@ jobs:
           # TypeScript only needed if someone uses capacitor.config.ts — harmless to install regardless
           yarn add --dev typescript@^5 || true
 
+      - name: Write production .env (embeds backend URL into the APK)
+        working-directory: ${{ steps.detect.outputs.dir }}
+        env:
+          BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder.preview.emergentagent.com' }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "::error::BACKEND_URL is empty — refusing to build a broken APK"
+            exit 1
+          fi
+          echo "REACT_APP_BACKEND_URL=$BACKEND_URL" > .env.production.local
+          echo "REACT_APP_BACKEND_URL=$BACKEND_URL" > .env
+          echo "Wrote .env files with REACT_APP_BACKEND_URL=$BACKEND_URL"
+          ls -la .env*
+          cat .env
+
       - name: Build React production bundle
         working-directory: ${{ steps.detect.outputs.dir }}
         env:
@@ -78,6 +93,12 @@ jobs:
             exit 1
           fi
           yarn build
+          # Verify the URL actually made it into the bundle
+          if grep -q "$REACT_APP_BACKEND_URL" build/static/js/*.js; then
+            echo "✓ Backend URL found in built JS bundle"
+          else
+            echo "::warning::Backend URL not found in build/static/js/*.js — check CRA env handling"
+          fi
           if [ ! -f build/index.html ]; then
             echo "::error::yarn build did not produce build/index.html"
             ls -la
