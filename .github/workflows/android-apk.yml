@@ -46,7 +46,36 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        id: android_sdk
+        continue-on-error: true
+        uses: android-actions/setup-android@v3.2.2
+        with:
+          accept-android-sdk-licenses: true
+          packages: "platforms;android-34 build-tools;34.0.0 platform-tools"
+
+      - name: Fallback — install Android SDK manually if the action failed
+        if: steps.android_sdk.outcome == 'failure'
+        run: |
+          echo "Primary Android SDK action failed — installing manually via apt + sdkmanager."
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y wget unzip
+          export ANDROID_HOME=$HOME/Android/Sdk
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          cd "$ANDROID_HOME/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cli.zip
+          unzip -q cli.zip
+          mv cmdline-tools latest
+          rm cli.zip
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          # Persist for subsequent steps
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          echo "Manual SDK install OK"
 
       - name: Install JS dependencies (yarn)
         working-directory: ${{ steps.detect.outputs.dir }}
