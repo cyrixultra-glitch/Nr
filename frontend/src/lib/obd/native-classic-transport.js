@@ -8,12 +8,16 @@
  */
 import { BaseTransport } from "./base-transport";
 
-let BluetoothSerial = null;
+let _classicRef = null;
 async function loadPlugin() {
-  if (BluetoothSerial) return BluetoothSerial;
+  if (_classicRef) return _classicRef;
   const mod = await import("@e-is/capacitor-bluetooth-serial");
-  BluetoothSerial = mod.BluetoothSerial;
-  return BluetoothSerial;
+  // IMPORTANT: wrap the Capacitor proxy in a plain object. The proxy itself
+  // exposes a `.then` property because of Capacitor's catch-all interceptor,
+  // which makes `await pluginRef` mistake it for a thenable and re-await
+  // forever, surfacing as "BluetoothSerial.then() is not implemented".
+  _classicRef = { bt: mod.BluetoothSerial };
+  return _classicRef;
 }
 
 export class NativeClassicTransport extends BaseTransport {
@@ -26,7 +30,7 @@ export class NativeClassicTransport extends BaseTransport {
 
   async isAvailable() {
     try {
-      const bt = await loadPlugin();
+      const { bt } = await loadPlugin();
       const res = await bt.isEnabled();
       return !!res?.enabled;
     } catch (err) {
@@ -36,7 +40,7 @@ export class NativeClassicTransport extends BaseTransport {
   }
 
   async _ensureEnabled() {
-    const bt = await loadPlugin();
+    const { bt } = await loadPlugin();
     const en = await bt.isEnabled();
     if (!en?.enabled) {
       this.trace("info", "Bluetooth is off — requesting enable…");
@@ -45,7 +49,7 @@ export class NativeClassicTransport extends BaseTransport {
   }
 
   async listPairedDevices() {
-    const bt = await loadPlugin();
+    const { bt } = await loadPlugin();
     const res = await bt.list();
     return res?.devices || [];
   }
@@ -55,7 +59,7 @@ export class NativeClassicTransport extends BaseTransport {
    *   - address: explicit MAC to skip the chooser (used by quick-reconnect)
    */
   async connect(opts = {}) {
-    const bt = await loadPlugin();
+    const { bt } = await loadPlugin();
     await this._ensureEnabled();
 
     // List paired devices the user already trusts (Classic BT requires OS-level pairing first)
@@ -91,13 +95,13 @@ export class NativeClassicTransport extends BaseTransport {
   }
 
   async write(text) {
-    const bt = await loadPlugin();
+    const { bt } = await loadPlugin();
     await bt.write({ data: text });
   }
 
   async disconnect() {
     try {
-      const bt = await loadPlugin();
+      const { bt } = await loadPlugin();
       try { await this._listener?.remove?.(); } catch { /* listener already gone */ }
       this._listener = null;
       await bt.disconnect();

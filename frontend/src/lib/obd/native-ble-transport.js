@@ -13,12 +13,13 @@ const KNOWN_SERVICES = [
   "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
 ];
 
-let BleClient = null;
+let _bleRef = null;
 async function loadPlugin() {
-  if (BleClient) return BleClient;
+  if (_bleRef) return _bleRef;
   const mod = await import("@capacitor-community/bluetooth-le");
-  BleClient = mod.BleClient;
-  return BleClient;
+  // Wrap to avoid the Capacitor proxy being mistaken for a thenable on await.
+  _bleRef = { ble: mod.BleClient };
+  return _bleRef;
 }
 
 export class NativeBleTransport extends BaseTransport {
@@ -33,7 +34,7 @@ export class NativeBleTransport extends BaseTransport {
 
   async isAvailable() {
     try {
-      const ble = await loadPlugin();
+      const { ble } = await loadPlugin();
       await ble.initialize();
       return true;
     } catch (err) {
@@ -43,7 +44,7 @@ export class NativeBleTransport extends BaseTransport {
   }
 
   async connect() {
-    const ble = await loadPlugin();
+    const { ble } = await loadPlugin();
     await ble.initialize();
     this.trace("info", "Opening native BLE picker…");
     const device = await ble.requestDevice({
@@ -81,14 +82,14 @@ export class NativeBleTransport extends BaseTransport {
   }
 
   async write(text) {
-    const ble = await loadPlugin();
+    const { ble } = await loadPlugin();
     const payload = new TextEncoder().encode(text);
     await ble.writeWithoutResponse(this.deviceId, this.serviceUuid, this.writeUuid, new DataView(payload.buffer));
   }
 
   async disconnect() {
     try {
-      const ble = await loadPlugin();
+      const { ble } = await loadPlugin();
       await ble.disconnect(this.deviceId);
     } catch (err) {
       this.trace("warn", `BLE disconnect error: ${err.message}`);
