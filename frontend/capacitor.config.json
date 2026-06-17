@@ -6,6 +6,9 @@
     "androidScheme": "https"
   },
   "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
     "BluetoothLe": {
       "displayStrings": {
         "scanning": "Scanning for OBD-II adapters…",
