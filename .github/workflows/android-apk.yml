@@ -69,7 +69,7 @@ jobs:
       - name: Write production .env (embeds backend URL into the APK)
         working-directory: ${{ steps.detect.outputs.dir }}
         env:
-          BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder.preview.emergentagent.com' }}
+          BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder-1.preview.emergentagent.com' }}
         run: |
           if [ -z "$BACKEND_URL" ]; then
             echo "::error::BACKEND_URL is empty — refusing to build a broken APK"
@@ -84,7 +84,7 @@ jobs:
       - name: Build React production bundle
         working-directory: ${{ steps.detect.outputs.dir }}
         env:
-          REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder.preview.emergentagent.com' }}
+          REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder-1.preview.emergentagent.com' }}
           CI: "false"   # treat eslint warnings as warnings, not errors
         run: |
           echo "Building with REACT_APP_BACKEND_URL=$REACT_APP_BACKEND_URL"
