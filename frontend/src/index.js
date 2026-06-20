@@ -33,7 +33,7 @@ function showFatalError(err) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
     const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v9_CapacitorHttp_2026-02-15";  // bump this every code change so we KNOW the new APK is the one installed
+    const buildTag = "BUILD_v10_DiagURL_2026-02-15";  // bump this every code change so we KNOW the new APK is the one installed
     root.innerHTML = `
       <div style="background:#0A0A0B;color:#fff;min-height:100vh;padding:24px;font-family:monospace;font-size:13px;line-height:1.5;overflow:auto;word-break:break-word;">
         <div style="color:#f59e0b;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">F150//TUNE — startup error</div>
@@ -56,7 +56,7 @@ function showFatalError(err) {
 window.addEventListener("error", (e) => showFatalError(e.error || e.message));
 window.addEventListener("unhandledrejection", (e) => showFatalError(e.reason));
 
-// Diagnostic boot indicator — visible in the top-left corner for 5s after
+// Diagnostic boot indicator — visible in the top-left corner for 8s after
 // index.js runs. If you see "BOOT_OK", JS loaded. If you DON'T, the bundle
 // didn't execute and the issue is asset loading, not React.
 try {
@@ -70,6 +70,19 @@ try {
   setTimeout(() => { try { bootEl.remove(); } catch { /* nothing */ } }, 8000);
 } catch (err) {
   console.warn("boot indicator failed:", err);
+}
+
+// In native Capacitor, reset the route hash to "/" on every fresh launch.
+// HashRouter persists the last URL across app restarts — but after an APK
+// reinstall the cached hash often points to a deleted vehicle/tune ID,
+// which then 404s on initial data fetch and breaks the app.
+try {
+  if (isNativeCapacitor() && window.location.hash && window.location.hash !== "#/" && window.location.hash !== "#") {
+    console.info("Resetting stale native route hash:", window.location.hash);
+    window.history.replaceState(null, "", window.location.pathname + "#/");
+  }
+} catch (err) {
+  console.warn("hash reset failed:", err);
 }
 
 try {

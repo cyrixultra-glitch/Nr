@@ -10,13 +10,27 @@ if (!BACKEND_URL || BACKEND_URL === "undefined" || BACKEND_URL === "null") {
     "Set it in your GitHub repo as a Variable (Settings → Secrets and variables → Actions → Variables) " +
     "or in frontend/.env before building.";
   console.error("[F150//TUNE]", msg);
-  // Surface to the on-screen error boundary instead of crashing in axios with a cryptic 404.
   throw new Error(msg);
 }
 
 export const API = `${BACKEND_URL}/api`;
 
 const http = axios.create({ baseURL: API, headers: { "Content-Type": "application/json" } });
+
+// Attach the actual request URL + status to every axios error so the on-device
+// error screen tells us WHICH endpoint failed, not just "404".
+http.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const cfg = error?.config || {};
+    const status = error?.response?.status;
+    const url = (cfg.baseURL || "") + (cfg.url || "");
+    const params = cfg.params ? "?" + new URLSearchParams(cfg.params).toString() : "";
+    const detail = `[${cfg.method?.toUpperCase() || "GET"} ${status || "ERR"}] ${url}${params}`;
+    error.message = `${error.message} — ${detail}`;
+    return Promise.reject(error);
+  },
+);
 
 export const api = {
   listEngines: () => http.get("/engines").then((r) => r.data),
