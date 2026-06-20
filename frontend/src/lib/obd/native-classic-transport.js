@@ -37,11 +37,14 @@ export class NativeClassicTransport extends BaseTransport {
 
   async isAvailable() {
     try {
+      // Just confirm the plugin module is wired up. Don't probe isEnabled()
+      // here — if Bluetooth is OFF or BLUETOOTH_CONNECT permission isn't yet
+      // granted, isEnabled() throws and we'd silently fall back to BLE-only,
+      // which is exactly the bug that prevented Classic adapters from showing.
       const { bt } = await loadPlugin();
-      const res = await bt.isEnabled();
-      return !!res?.enabled;
+      return !!bt;
     } catch (err) {
-      this.trace("warn", `Classic plugin probe failed: ${err.message}`);
+      this.trace("warn", `Classic plugin not bundled: ${err.message}`);
       return false;
     }
   }

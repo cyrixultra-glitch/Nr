@@ -33,7 +33,7 @@ function showFatalError(err) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
     const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v10_DiagURL_2026-02-15";  // bump this every code change so we KNOW the new APK is the one installed
+    const buildTag = "BUILD_v11_ClassicFirst_2026-02-15";  // bump this every code change so we KNOW the new APK is the one installed
     root.innerHTML = `
       <div style="background:#0A0A0B;color:#fff;min-height:100vh;padding:24px;font-family:monospace;font-size:13px;line-height:1.5;overflow:auto;word-break:break-word;">
         <div style="color:#f59e0b;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">F150//TUNE — startup error</div>
