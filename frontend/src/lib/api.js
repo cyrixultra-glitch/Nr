@@ -1,85 +1,178 @@
+/**
+ * F150//TUNE API client.
+ *
+ * On the web we use axios. Inside a Capacitor native shell we route every
+ * request through `CapacitorHttp` directly — bypassing the WebView's
+ * XHR/fetch stack entirely. We do this explicitly (not via the
+ * `CapacitorHttp.enabled` config flag) because the implicit XHR patch has
+ * been observed to silently no-op on some Android WebView versions, which
+ * is what caused the persistent "Request failed with status code 404" we
+ * could not reproduce from a regular browser.
+ */
 import axios from "axios";
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
-// Fail loudly if the build didn't embed a backend URL — otherwise axios
-// silently resolves to the page's own origin (e.g. https://localhost/ inside
-// a Capacitor native shell) and every API call 404s with no useful hint.
 if (!BACKEND_URL || BACKEND_URL === "undefined" || BACKEND_URL === "null") {
   const msg = "REACT_APP_BACKEND_URL is missing from the build. " +
     "Set it in your GitHub repo as a Variable (Settings → Secrets and variables → Actions → Variables) " +
     "or in frontend/.env before building.";
+  // eslint-disable-next-line no-console
   console.error("[F150//TUNE]", msg);
   throw new Error(msg);
 }
 
 export const API = `${BACKEND_URL}/api`;
 
+const isNative = (() => {
+  try { return !!Capacitor?.isNativePlatform?.(); } catch { return false; }
+})();
+
+// ── Native HTTP (Capacitor) ────────────────────────────────────────────────
+// Mirrors the slice of the axios surface we actually use: `get`, `post`,
+// `put`, `delete`, with `{ params, headers }` config and a `.data`
+// response shape. Throws an Error whose `.message` contains the failing
+// method + status + URL, just like our axios interceptor does — so the
+// on-device error screen surfaces a useful breadcrumb.
+function buildUrl(path, params) {
+  let url = `${API}${path}`;
+  if (params && typeof params === "object") {
+    const qs = new URLSearchParams();
+    let any = false;
+    for (const [k, v] of Object.entries(params)) {
+      if (v === undefined || v === null) continue;
+      qs.append(k, String(v));
+      any = true;
+    }
+    if (any) url += `?${qs.toString()}`;
+  }
+  return url;
+}
+
+async function nativeRequest(method, path, { params, headers, data } = {}) {
+  const url = buildUrl(path, params);
+  const baseHeaders = { Accept: "application/json", ...(headers || {}) };
+  // For multipart/form-data we have to NOT set Content-Type so the boundary
+  // can be added by the native layer. CapacitorHttp does not natively
+  // support FormData uploads on Android — fall back to fetch for those.
+  if (data instanceof FormData) {
+    const resp = await fetch(url, { method, body: data });
+    const text = await resp.text();
+    let parsed;
+    try { parsed = text ? JSON.parse(text) : null; } catch { parsed = text; }
+    if (!resp.ok) {
+      const err = new Error(`Request failed with status code ${resp.status} — [${method} ${resp.status}] ${url}`);
+      err.response = { status: resp.status, data: parsed };
+      throw err;
+    }
+    return { data: parsed, status: resp.status };
+  }
+
+  if (!(headers && headers["Content-Type"])) {
+    baseHeaders["Content-Type"] = "application/json";
+  }
+
+  const opts = { url, method, headers: baseHeaders };
+  if (data !== undefined && data !== null) opts.data = data;
+
+  let resp;
+  try {
+    resp = await CapacitorHttp.request(opts);
+  } catch (e) {
+    // CapacitorHttp throws on network-level failure (DNS, TLS, no internet).
+    const err = new Error(`Network failure — [${method}] ${url} — ${e?.message || e}`);
+    err.cause = e;
+    throw err;
+  }
+
+  if (resp.status >= 200 && resp.status < 300) {
+    return { data: resp.data, status: resp.status };
+  }
+  const err = new Error(`Request failed with status code ${resp.status} — [${method} ${resp.status}] ${url}`);
+  err.response = { status: resp.status, data: resp.data };
+  throw err;
+}
+
+// ── Web HTTP (axios) ───────────────────────────────────────────────────────
 const http = axios.create({ baseURL: API, headers: { "Content-Type": "application/json" } });
 
-// Attach the actual request URL + status to every axios error so the on-device
-// error screen tells us WHICH endpoint failed, not just "404".
 http.interceptors.response.use(
   (response) => response,
   (error) => {
     const cfg = error?.config || {};
     const status = error?.response?.status;
     const url = (cfg.baseURL || "") + (cfg.url || "");
-    const params = cfg.params ? "?" + new URLSearchParams(cfg.params).toString() : "";
+    const hasParams = cfg.params && Object.keys(cfg.params).length > 0;
+    const params = hasParams ? "?" + new URLSearchParams(cfg.params).toString() : "";
     const detail = `[${cfg.method?.toUpperCase() || "GET"} ${status || "ERR"}] ${url}${params}`;
     error.message = `${error.message} — ${detail}`;
     return Promise.reject(error);
   },
 );
 
+// Unified low-level helper — chooses native vs web transport per call.
+async function req(method, path, { params, headers, data } = {}) {
+  if (isNative) {
+    return nativeRequest(method, path, { params, headers, data });
+  }
+  const resp = await http.request({ url: path, method, params, headers, data });
+  return { data: resp.data, status: resp.status };
+}
+
+const get  = (path, cfg) => req("GET", path, cfg).then((r) => r.data);
+const post = (path, data, cfg) => req("POST", path, { ...(cfg || {}), data }).then((r) => r.data);
+const put  = (path, data, cfg) => req("PUT", path, { ...(cfg || {}), data }).then((r) => r.data);
+const del  = (path, cfg) => req("DELETE", path, cfg).then((r) => r.data);
+
+export const apiTransport = isNative ? "capacitor-http" : "axios-xhr";
+
 export const api = {
-  listEngines: () => http.get("/engines").then((r) => r.data),
-  listVehicleCatalog: () => http.get("/vehicle-catalog").then((r) => r.data),
+  listEngines: () => get("/engines"),
+  listVehicleCatalog: () => get("/vehicle-catalog"),
   // Vehicles (Garage)
-  listVehicles: () => http.get("/vehicles").then((r) => r.data),
-  getVehicle: (id) => http.get(`/vehicles/${id}`).then((r) => r.data),
-  createVehicle: (body) => http.post("/vehicles", body).then((r) => r.data),
+  listVehicles: () => get("/vehicles"),
+  getVehicle: (id) => get(`/vehicles/${id}`),
+  createVehicle: (body) => post("/vehicles", body),
   updateVehicle: (id, body, unlinkMismatched = false) =>
-    http.put(`/vehicles/${id}`, body, { params: unlinkMismatched ? { unlink_mismatched: true } : {} }).then((r) => r.data),
-  deleteVehicle: (id) => http.delete(`/vehicles/${id}`).then((r) => r.data),
+    put(`/vehicles/${id}`, body, { params: unlinkMismatched ? { unlink_mismatched: true } : undefined }),
+  deleteVehicle: (id) => del(`/vehicles/${id}`),
   engineChangeImpact: (id, newEngine) =>
-    http.get(`/vehicles/${id}/engine-change-impact`, { params: { new_engine_id: newEngine } }).then((r) => r.data),
+    get(`/vehicles/${id}/engine-change-impact`, { params: { new_engine_id: newEngine } }),
   // Datalogs
-  listDatalogs: (vid) => http.get(`/vehicles/${vid}/datalogs`).then((r) => r.data),
+  listDatalogs: (vid) => get(`/vehicles/${vid}/datalogs`),
   uploadDatalog: (vid, file) => {
     const fd = new FormData();
     fd.append("file", file);
-    return http.post(`/vehicles/${vid}/datalogs`, fd, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
+    return post(`/vehicles/${vid}/datalogs`, fd);
   },
-  deleteDatalog: (vid, did) => http.delete(`/vehicles/${vid}/datalogs/${did}`).then((r) => r.data),
+  deleteDatalog: (vid, did) => del(`/vehicles/${vid}/datalogs/${did}`),
   analyzeDatalog: (vid, did, tuneId) =>
-    http.post(`/vehicles/${vid}/datalogs/${did}/analyze`, null, { params: tuneId ? { tune_id: tuneId } : {} }).then((r) => r.data),
+    post(`/vehicles/${vid}/datalogs/${did}/analyze`, null, { params: tuneId ? { tune_id: tuneId } : undefined }),
   // Stock files
-  listStockFiles: (vid) => http.get(`/vehicles/${vid}/stock-files`).then((r) => r.data),
-  createStockFile: (vid, body) => http.post(`/vehicles/${vid}/stock-files`, body).then((r) => r.data),
+  listStockFiles: (vid) => get(`/vehicles/${vid}/stock-files`),
+  createStockFile: (vid, body) => post(`/vehicles/${vid}/stock-files`, body),
   uploadStockFile: (vid, file, sourceTool = "SCT X4", notes = "") => {
     const fd = new FormData();
     fd.append("file", file);
     fd.append("source_tool", sourceTool);
     fd.append("notes", notes);
-    return http.post(`/vehicles/${vid}/stock-files/upload`, fd,
-      { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
+    return post(`/vehicles/${vid}/stock-files/upload`, fd);
   },
-  deleteStockFile: (vid, sid) => http.delete(`/vehicles/${vid}/stock-files/${sid}`).then((r) => r.data),
+  deleteStockFile: (vid, sid) => del(`/vehicles/${vid}/stock-files/${sid}`),
   stockFileDownloadUrl: (vid, sid) => `${API}/vehicles/${vid}/stock-files/${sid}/download`,
-  stockPullStatus: (vid) => http.get(`/vehicles/${vid}/stock-pull-status`).then((r) => r.data),
+  stockPullStatus: (vid) => get(`/vehicles/${vid}/stock-pull-status`),
   // DTC
-  lookupDTC: (code) => http.get(`/dtc/${code}`).then((r) => r.data),
+  lookupDTC: (code) => get(`/dtc/${code}`),
   // Tunes
-  listTunes: (vehicleId) =>
-    http.get("/tunes", { params: vehicleId ? { vehicle_id: vehicleId } : {} }).then((r) => r.data),
-  getTune: (id) => http.get(`/tunes/${id}`).then((r) => r.data),
-  createTune: (body) => http.post("/tunes", body).then((r) => r.data),
-  updateTune: (id, body) => http.put(`/tunes/${id}`, body).then((r) => r.data),
-  deleteTune: (id) => http.delete(`/tunes/${id}`).then((r) => r.data),
-  simulate: (body) => http.post("/simulate", body).then((r) => r.data),
-  aiSuggest: (body) => http.post("/ai/suggest", body).then((r) => r.data),
+  listTunes: (vehicleId) => get("/tunes", { params: vehicleId ? { vehicle_id: vehicleId } : undefined }),
+  getTune: (id) => get(`/tunes/${id}`),
+  createTune: (body) => post("/tunes", body),
+  updateTune: (id, body) => put(`/tunes/${id}`, body),
+  deleteTune: (id) => del(`/tunes/${id}`),
+  simulate: (body) => post("/simulate", body),
+  aiSuggest: (body) => post("/ai/suggest", body),
   exportUrl: (id, format) => `${API}/tunes/${id}/export?format=${format}`,
-  x4Guide: (id) => http.get(`/tunes/${id}/x4-guide`).then((r) => r.data),
+  x4Guide: (id) => get(`/tunes/${id}/x4-guide`),
   x4GuideDownloadUrl: (id) => `${API}/tunes/${id}/x4-guide/download`,
 };

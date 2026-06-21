@@ -9,6 +9,7 @@ import Compare from "@/pages/Compare";
 import Garage from "@/pages/Garage";
 import VehicleDetail from "@/pages/VehicleDetail";
 import Dash from "@/pages/Dash";
+import Diagnostics from "@/pages/Diagnostics";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 const TOAST_OPTIONS = {
@@ -45,6 +46,7 @@ function App() {
             <Route path="/simulator" element={<Simulator />} />
             <Route path="/ai" element={<AIBuilder />} />
             <Route path="/compare" element={<Compare />} />
+            <Route path="/diag" element={<Diagnostics />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Router>

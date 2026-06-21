@@ -105,6 +105,14 @@
 - Iframe banner on web Live Dash now points users to the Android app as an alternative path
 - `npx cap add android` is run inside the CI workflow (keeps `android/` out of the repo for cleanliness; can be committed later for custom native code)
 
+
+### Iteration 8 (Direct CapacitorHttp transport + on-device diagnostics) — Feb 22, 2026
+- **Root cause hypothesis for the persistent native 404**: the implicit `CapacitorHttp.enabled=true` XHR-patch isn't actually intercepting axios on the user's Android WebView (or a stale PWA service worker was sitting in the request path). Either way the request was reaching the network in a state Cloudflare didn't recognise → 404.
+- **Fix**: `/app/frontend/src/lib/api.js` now branches at module load — on native Capacitor it builds requests through `CapacitorHttp.request()` directly (no axios in the pipeline at all); on the web it keeps the existing axios path. Multipart uploads on native fall back to `fetch` since CapacitorHttp doesn't reliably serialize FormData on Android.
+- **Diagnostics page** at `/#/diag` (`/app/frontend/src/pages/Diagnostics.jsx`) — does NOT depend on the app's data layer; pings `/api/engines`, `/api/vehicles`, `/api/tunes` with BOTH CapacitorHttp AND fetch, shows status / timing / body preview / response headers. Reachable even when Dashboard crashes (link added to the startup error overlay).
+- **Belt-and-suspenders**: on native launch we now `getRegistrations().forEach(unregister)` any leftover PWA service worker.
+- Build tag bumped to `BUILD_v12_Diag_2026-02-22` so we can verify the right APK is installed.
+
 ## P1 Backlog (after first review)
 - Tag v0.1.0 + verify GitHub Actions produces a working APK end-to-end
 - ECU write capability via UDS Mode 2E / ForScan-style As-Built configuration changes

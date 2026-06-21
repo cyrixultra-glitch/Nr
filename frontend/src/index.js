@@ -33,7 +33,7 @@ function showFatalError(err) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
     const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v11_ClassicFirst_2026-02-15";  // bump this every code change so we KNOW the new APK is the one installed
+    const buildTag = "BUILD_v12_Diag_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
     root.innerHTML = `
       <div style="background:#0A0A0B;color:#fff;min-height:100vh;padding:24px;font-family:monospace;font-size:13px;line-height:1.5;overflow:auto;word-break:break-word;">
         <div style="color:#f59e0b;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">F150//TUNE — startup error</div>
@@ -44,7 +44,11 @@ function showFatalError(err) {
           <div><span style="color:#71717a;">backend_url:</span> ${backend}</div>
         </div>
         <pre style="background:#18181b;padding:12px;border:1px solid #27272a;white-space:pre-wrap;color:#fca5a5;">${safeStack}</pre>
-        <div style="margin-top:16px;color:#71717a;font-size:11px;">Tap to retry: <a href="javascript:location.reload()" style="color:#06b6d4;">RELOAD</a></div>
+        <div style="margin-top:16px;color:#71717a;font-size:11px;">
+          Tap to retry: <a href="javascript:location.reload()" style="color:#06b6d4;">RELOAD</a>
+          &nbsp;·&nbsp;
+          <a href="#/diag" style="color:#06b6d4;">OPEN DIAGNOSTICS →</a>
+        </div>
       </div>`;
   } catch {
     document.body.style.background = "#0A0A0B";
@@ -77,12 +81,26 @@ try {
 // reinstall the cached hash often points to a deleted vehicle/tune ID,
 // which then 404s on initial data fetch and breaks the app.
 try {
-  if (isNativeCapacitor() && window.location.hash && window.location.hash !== "#/" && window.location.hash !== "#") {
+  if (isNativeCapacitor() && window.location.hash && window.location.hash !== "#/" && window.location.hash !== "#" && window.location.hash !== "#/diag") {
     console.info("Resetting stale native route hash:", window.location.hash);
     window.history.replaceState(null, "", window.location.pathname + "#/");
   }
 } catch (err) {
   console.warn("hash reset failed:", err);
+}
+
+// Belt-and-suspenders: if a previous PWA install left a service worker
+// registered, kill it on every native launch. SW + Capacitor's HTTP bridge
+// can interact in surprising ways and we never want SW intercepting
+// requests inside the APK.
+try {
+  if (isNativeCapacitor() && "serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations?.()
+      .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
+      .catch(() => {});
+  }
+} catch (err) {
+  console.warn("SW unregister failed:", err);
 }
 
 try {
