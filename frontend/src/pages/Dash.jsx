@@ -415,23 +415,43 @@ function ConnectionBadge({ mode, adapter }) {
 
 function ConnectScreen({ vehicle, showBtHelp, btLog }) {
   const framed = isInIframe();
+  const isNative = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
   return (
     <div className="max-w-2xl mx-auto py-8" data-testid="connect-screen">
-      {framed && <IframeBlockerBanner />}
+      {framed && !isNative && <IframeBlockerBanner />}
       <div className="border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
         <Smartphone className="w-10 h-10 text-cyan-400 mx-auto" />
         <h2 className="font-display text-2xl sm:text-3xl text-center mt-4">Connect to OBD-II</h2>
-        <p className="text-zinc-400 text-center text-sm mt-2">
-          Plug a <strong className="text-white">BLE OBD-II adapter</strong> into the port under the steering column,
-          turn the key to ON (engine running for full data), then tap <strong className="text-white">CONNECT</strong>.
-        </p>
-        <ul className="text-xs text-zinc-500 font-mono-data mt-5 space-y-1.5 max-w-md mx-auto">
-          <li>• Works only in <strong className="text-white">Chrome on Android / desktop</strong> (iOS Safari is blocked by Apple)</li>
-          <li>• Adapter <strong className="text-white">must be Bluetooth LE (BLE 4.0+)</strong> — Bluetooth Classic adapters can&apos;t work in any browser</li>
-          <li>• Page must be a <strong className="text-white">top-level tab, not an iframe</strong> (Chromium security policy)</li>
-          <li>• No adapter? Use <strong className="text-white">DEMO</strong> to preview the dashboard layout</li>
-          <li>• Vehicle: {vehicle?.year} {vehicle?.model} · VIN ...{vehicle?.vin?.slice(-6) || "—"}</li>
-        </ul>
+        {isNative ? (
+          <>
+            <p className="text-zinc-400 text-center text-sm mt-2">
+              Plug your <strong className="text-white">OBD-II Bluetooth adapter</strong> into the port under
+              the steering column, turn the key to ON (engine running for full data), then tap
+              <strong className="text-white"> CONNECT</strong>.
+            </p>
+            <ul className="text-xs text-zinc-500 font-mono-data mt-5 space-y-1.5 max-w-md mx-auto">
+              <li>• Native Android — works with <strong className="text-white">both Bluetooth Classic AND BLE</strong> adapters</li>
+              <li>• <strong className="text-white">Pair your iCar Pro / ELM327 once</strong> in Android Settings → Bluetooth (PIN 1234 or 0000) before tapping CONNECT</li>
+              <li>• Grant Bluetooth + Location permissions if prompted (required by Android for any Bluetooth scan)</li>
+              <li>• No adapter? Use <strong className="text-white">DEMO</strong> to preview the dashboard layout</li>
+              <li>• Vehicle: {vehicle?.year} {vehicle?.model} · VIN ...{vehicle?.vin?.slice(-6) || "—"}</li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <p className="text-zinc-400 text-center text-sm mt-2">
+              Plug a <strong className="text-white">BLE OBD-II adapter</strong> into the port under the steering column,
+              turn the key to ON (engine running for full data), then tap <strong className="text-white">CONNECT</strong>.
+            </p>
+            <ul className="text-xs text-zinc-500 font-mono-data mt-5 space-y-1.5 max-w-md mx-auto">
+              <li>• Browser mode — works only in <strong className="text-white">Chrome on Android / desktop</strong> (iOS Safari is blocked by Apple)</li>
+              <li>• Adapter <strong className="text-white">must be Bluetooth LE (BLE 4.0+)</strong> — Bluetooth Classic adapters can&apos;t work in any browser. <span className="text-cyan-400">Install the F150//TUNE Android app</span> for Classic support.</li>
+              <li>• Page must be a <strong className="text-white">top-level tab, not an iframe</strong> (Chromium security policy)</li>
+              <li>• No adapter? Use <strong className="text-white">DEMO</strong> to preview the dashboard layout</li>
+              <li>• Vehicle: {vehicle?.year} {vehicle?.model} · VIN ...{vehicle?.vin?.slice(-6) || "—"}</li>
+            </ul>
+          </>
+        )}
 
         {showBtHelp && <BluetoothHelpPanel />}
         {btLog?.length > 0 && <BluetoothLog log={btLog} />}
