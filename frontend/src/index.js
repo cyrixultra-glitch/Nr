@@ -33,7 +33,9 @@ function showFatalError(err) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
     const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v15_NativeBT_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
+    const buildTag = "BUILD_v16_RetryColdStart_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
+    const errText = String(err?.message || err || "");
+    const isColdStartHint = /\b50[234]\b/.test(errText);
     root.innerHTML = `
       <div style="background:#0A0A0B;color:#fff;min-height:100vh;padding:20px;font-family:monospace;font-size:12px;line-height:1.5;overflow:auto;word-break:break-word;">
         <div style="color:#f59e0b;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">F150//TUNE — startup error</div>
@@ -45,6 +47,17 @@ function showFatalError(err) {
           <div><span style="color:#71717a;">ua:</span> ${(navigator.userAgent || "?").replace(/</g, "&lt;")}</div>
         </div>
         <pre style="background:#18181b;padding:10px;border:1px solid #27272a;white-space:pre-wrap;color:#fca5a5;font-size:11px;max-height:30vh;overflow:auto;">${safeStack}</pre>
+
+        ${isColdStartHint ? `
+        <div style="background:#0c1729;border:1px solid #1d4ed8;color:#bfdbfe;padding:10px;margin-top:12px;font-size:11px;">
+          <div style="font-weight:bold;letter-spacing:1px;margin-bottom:4px;">▶ LIKELY CAUSE: SERVER COLD-START</div>
+          The error mentions 502 / 503 / 504 — that's Cloudflare telling us the backend
+          didn't respond in time. The Emergent preview pod hibernates after inactivity
+          and takes a few seconds to wake up.
+          <br><br>
+          <b>Try this:</b> wait 10 seconds, then tap RELOAD APP below. If it still fails,
+          run diagnostics — if you see 502 again the origin needs more time / restart.
+        </div>` : ""}
 
         <div style="background:#0F0F10;border:1px solid #27272a;padding:10px;margin-top:14px;">
           <div style="color:#06b6d4;letter-spacing:2px;font-weight:bold;margin-bottom:8px;">► INLINE NETWORK DIAGNOSTICS</div>

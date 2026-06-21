@@ -76,14 +76,30 @@ async function nativeRequest(method, path, { params, headers, data } = {}) {
   const opts = { url, method, headers: baseHeaders };
   if (data !== undefined && data !== null) opts.data = data;
 
+  // Retry once on transient gateway errors (502/503/504) — Emergent preview
+  // pods hibernate after inactivity, so the first request after a cold
+  // start can hit a 30s Cloudflare origin-timeout while the pod boots.
+  // Re-issuing immediately is almost always successful.
   let resp;
-  try {
-    resp = await CapacitorHttp.request(opts);
-  } catch (e) {
-    // CapacitorHttp throws on network-level failure (DNS, TLS, no internet).
-    const err = new Error(`Network failure — [${method}] ${url} — ${e?.message || e}`);
-    err.cause = e;
-    throw err;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      resp = await CapacitorHttp.request(opts);
+    } catch (e) {
+      lastErr = e;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      const err = new Error(`Network failure — [${method}] ${url} — ${e?.message || e}`);
+      err.cause = e;
+      throw err;
+    }
+    if ([502, 503, 504].includes(resp.status) && attempt === 0) {
+      await new Promise((r) => setTimeout(r, 1500));
+      continue;
+    }
+    break;
   }
 
   if (resp.status >= 200 && resp.status < 300) {
@@ -91,6 +107,7 @@ async function nativeRequest(method, path, { params, headers, data } = {}) {
   }
   const err = new Error(`Request failed with status code ${resp.status} — [${method} ${resp.status}] ${url}`);
   err.response = { status: resp.status, data: resp.data };
+  if (lastErr) err.cause = lastErr;
   throw err;
 }
 
@@ -99,9 +116,16 @@ const http = axios.create({ baseURL: API, headers: { "Content-Type": "applicatio
 
 http.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const cfg = error?.config || {};
     const status = error?.response?.status;
+    // One automatic retry for transient gateway errors — Emergent preview
+    // pods can cold-start, briefly serving 502/503/504 from Cloudflare.
+    if ([502, 503, 504].includes(status) && !cfg.__retried) {
+      cfg.__retried = true;
+      await new Promise((r) => setTimeout(r, 1500));
+      return http.request(cfg);
+    }
     const url = (cfg.baseURL || "") + (cfg.url || "");
     const hasParams = cfg.params && Object.keys(cfg.params).length > 0;
     const params = hasParams ? "?" + new URLSearchParams(cfg.params).toString() : "";
