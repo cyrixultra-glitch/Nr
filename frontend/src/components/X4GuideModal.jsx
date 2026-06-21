@@ -74,7 +74,7 @@ export default function X4GuideModal({ open, onOpenChange, tune }) {
             <div className="border-t border-zinc-900 pt-4 flex gap-2">
               <button
                 type="button"
-                onClick={() => triggerDownload(api.x4GuideDownloadUrl(tune.id), `${(tune.name || "x4-guide").replace(/\s+/g, "_")}-x4-guide.json`)}
+                onClick={() => triggerDownload(api.x4GuideDownloadUrl(tune.id), `${(tune.name || "x4-guide").replace(/\s+/g, "_")}-x4-guide.txt`)}
                 data-testid="x4-guide-download"
                 className="flex-1 flex items-center justify-center gap-2 border border-cyan-400 bg-cyan-950/30 hover:bg-cyan-900/40 px-4 py-3 text-xs font-mono-data uppercase tracking-widest text-cyan-300"
               >

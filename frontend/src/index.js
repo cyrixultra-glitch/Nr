@@ -174,7 +174,7 @@ try {
   bootEl.style.cssText = "position:fixed;top:8px;left:8px;background:#06B6D4;color:#000;padding:4px 8px;font-family:monospace;font-size:10px;font-weight:bold;letter-spacing:1px;z-index:99999;";
   const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
   const backend = process.env.REACT_APP_BACKEND_URL || "(empty)";
-  bootEl.textContent = `BOOT_OK · ${platform} · ${backend.slice(0, 40)}`;
+  bootEl.textContent = `BOOT_OK · BUILD_v18_OfflineFirst · ${platform}`;
   document.body.appendChild(bootEl);
   setTimeout(() => { try { bootEl.remove(); } catch { /* nothing */ } }, 8000);
 } catch (err) {

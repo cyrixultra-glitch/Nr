@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import Layout, { PageHeader } from "../components/Layout";
 import { Plus, Trash2, Pencil, Download, Sparkles, Truck, X, ShieldAlert } from "lucide-react";
 import { Button } from "../components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { toast } from "sonner";
@@ -186,7 +186,7 @@ function TuneCard({ tune: t, vehicle: v, engineLabel, onDelete, onExport }) {
           <h3 className="font-display text-xl font-bold tracking-tight mt-1 truncate">{t.name}</h3>
           <div className="text-xs text-zinc-500 mt-1 truncate">{engineLabel(t.engine_id)}</div>
         </div>
-        <div className="font-mono-data text-cyan-400 text-xs">v{(t.revisions?.length || 0) + 1}</div>
+        <div className="font-mono-data text-cyan-400 text-xs">v{t.version || 1}</div>
       </div>
 
       <VinRow vehicle={v} tuneId={t.id} />
@@ -346,6 +346,9 @@ function CreateTuneModal({ open, onOpenChange, engines, vehicles, preselectedVeh
       <DialogContent className="bg-[#0F0F10] border border-zinc-800 rounded-none max-w-md" data-testid="create-tune-modal">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">NEW_TUNE</DialogTitle>
+          <DialogDescription className="font-mono-data text-xs text-zinc-500">
+            Name the tune, pick an engine, link it to a vehicle, and start dialing in parameters.
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 mt-2">
           <Field label="TUNE NAME">

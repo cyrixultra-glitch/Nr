@@ -112,6 +112,7 @@ export function buildX4Guide(tune) {
       const inRange = numeric >= x4.x4_min && numeric <= x4.x4_max;
       steps.push({
         step: stepNo++,
+        param_key: key,
         label: spec.label,
         menu_path: x4.menu_path,
         x4_input: x4Input,
@@ -124,6 +125,7 @@ export function buildX4Guide(tune) {
       });
     } else {
       unsupported.push({
+        param_key: key,
         label: spec.label,
         stock_value: stock,
         target_value: target,
