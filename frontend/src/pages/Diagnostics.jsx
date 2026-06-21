@@ -10,7 +10,7 @@ import { API, apiTransport } from "../lib/api";
  * and the first 200 bytes of the response — so we can finally diagnose
  * "why does this 404 on Android when it doesn't on the web".
  */
-const BUILD_TAG = "BUILD_v12_Diag_2026-02-22";
+const BUILD_TAG = "BUILD_v14_InlineDiag_2026-02-22";
 
 const ENDPOINTS = [
   { method: "GET", path: "/engines" },

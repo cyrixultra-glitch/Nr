@@ -33,28 +33,120 @@ function showFatalError(err) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
     const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v12_Diag_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
+    const buildTag = "BUILD_v14_InlineDiag_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
     root.innerHTML = `
-      <div style="background:#0A0A0B;color:#fff;min-height:100vh;padding:24px;font-family:monospace;font-size:13px;line-height:1.5;overflow:auto;word-break:break-word;">
-        <div style="color:#f59e0b;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">F150//TUNE — startup error</div>
-        <div style="color:#71717a;font-size:11px;margin-bottom:12px;">If you see this, the app crashed on startup. Send this to the dev.</div>
-        <div style="background:#052e16;border:1px solid #166534;color:#86efac;padding:10px;margin-bottom:12px;font-size:11px;">
+      <div style="background:#0A0A0B;color:#fff;min-height:100vh;padding:20px;font-family:monospace;font-size:12px;line-height:1.5;overflow:auto;word-break:break-word;">
+        <div style="color:#f59e0b;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">F150//TUNE — startup error</div>
+        <div style="color:#71717a;font-size:11px;margin-bottom:10px;">If you see this, the app crashed on startup. Send this whole screen (scroll all the way down) to the dev.</div>
+        <div style="background:#052e16;border:1px solid #166534;color:#86efac;padding:8px;margin-bottom:10px;font-size:11px;">
           <div><span style="color:#71717a;">build:</span> ${buildTag}</div>
           <div><span style="color:#71717a;">platform:</span> ${platform}</div>
           <div><span style="color:#71717a;">backend_url:</span> ${backend}</div>
+          <div><span style="color:#71717a;">ua:</span> ${(navigator.userAgent || "?").replace(/</g, "&lt;")}</div>
         </div>
-        <pre style="background:#18181b;padding:12px;border:1px solid #27272a;white-space:pre-wrap;color:#fca5a5;">${safeStack}</pre>
-        <div style="margin-top:16px;color:#71717a;font-size:11px;">
-          Tap to retry: <a href="javascript:location.reload()" style="color:#06b6d4;">RELOAD</a>
-          &nbsp;·&nbsp;
-          <a href="#/diag" style="color:#06b6d4;">OPEN DIAGNOSTICS →</a>
+        <pre style="background:#18181b;padding:10px;border:1px solid #27272a;white-space:pre-wrap;color:#fca5a5;font-size:11px;max-height:30vh;overflow:auto;">${safeStack}</pre>
+
+        <div style="background:#0F0F10;border:1px solid #27272a;padding:10px;margin-top:14px;">
+          <div style="color:#06b6d4;letter-spacing:2px;font-weight:bold;margin-bottom:8px;">► INLINE NETWORK DIAGNOSTICS</div>
+          <div style="color:#71717a;font-size:11px;margin-bottom:8px;">Tap the button. We'll hit each endpoint from your phone twice — once via Capacitor's native HTTP, once via the WebView's fetch — and show what comes back.</div>
+          <button id="_f150_diag_run" style="background:#06b6d4;color:#000;border:0;padding:8px 14px;font-family:monospace;letter-spacing:2px;font-weight:bold;cursor:pointer;">RUN DIAGNOSTICS</button>
+          <div id="_f150_diag_out" style="margin-top:10px;"></div>
+        </div>
+
+        <div style="margin-top:14px;color:#71717a;font-size:12px;">
+          <a id="_f150_reload" href="#/" style="color:#06b6d4;">RELOAD APP</a>
         </div>
       </div>`;
+
+    // Wire RELOAD (no javascript: URL — some WebViews block those).
+    document.getElementById("_f150_reload")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.location.reload();
+    });
+
+    // Wire the inline diagnostics button. We do the tests right here without
+    // needing React to mount, so it works even when the app crashes on boot.
+    document.getElementById("_f150_diag_run")?.addEventListener("click", () => {
+      runInlineDiagnostics().catch((e) => {
+        const out = document.getElementById("_f150_diag_out");
+        if (out) out.textContent = "Diagnostic runner crashed: " + (e?.message || e);
+      });
+    });
   } catch {
     document.body.style.background = "#0A0A0B";
     document.body.style.color = "#fff";
     document.body.innerText = "F150//TUNE startup error: " + (err?.message || err);
   }
+}
+
+async function runInlineDiagnostics() {
+  const out = document.getElementById("_f150_diag_out");
+  if (!out) return;
+  out.innerHTML = '<div style="color:#71717a;font-size:11px;">Running…</div>';
+
+  const backend = process.env.REACT_APP_BACKEND_URL;
+  const apiBase = `${backend}/api`;
+  const paths = ["/engines", "/vehicles", "/tunes"];
+
+  let CapHttp = null;
+  try { CapHttp = (await import("@capacitor/core")).CapacitorHttp; } catch (_e) { CapHttp = null; }
+
+  const rows = [];
+  const renderHTML = () => rows.join("");
+  const flush = () => { out.innerHTML = renderHTML(); };
+
+  for (const p of paths) {
+    const url = apiBase + p;
+    // CapacitorHttp
+    if (CapHttp?.request) {
+      const t0 = Date.now();
+      try {
+        const resp = await CapHttp.request({ url, method: "GET", headers: { Accept: "application/json" } });
+        rows.push(diagRow("CapacitorHttp", "GET", url, resp.status, Date.now() - t0, resp.data, resp.headers));
+      } catch (e) {
+        rows.push(diagRow("CapacitorHttp", "GET", url, "ERR", Date.now() - t0, String(e?.message || e), null));
+      }
+      flush();
+    } else {
+      rows.push(diagRow("CapacitorHttp", "GET", url, "n/a", 0, "(@capacitor/core not loaded)", null));
+      flush();
+    }
+    // fetch
+    {
+      const t0 = Date.now();
+      try {
+        const resp = await fetch(url, { method: "GET", headers: { Accept: "application/json" } });
+        const text = await resp.text().catch(() => "");
+        const headers = {};
+        try { resp.headers.forEach((v, k) => { headers[k] = v; }); } catch (_e) { /* nothing */ }
+        rows.push(diagRow("fetch", "GET", url, resp.status, Date.now() - t0, text, headers));
+      } catch (e) {
+        rows.push(diagRow("fetch", "GET", url, "ERR", Date.now() - t0, String(e?.message || e), null));
+      }
+      flush();
+    }
+  }
+}
+
+function diagRow(transport, method, url, status, ms, body, headers) {
+  const ok = typeof status === "number" && status >= 200 && status < 300;
+  const statusColor = ok ? "#86efac" : "#fca5a5";
+  const borderColor = ok ? "#166534" : "#991b1b";
+  const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const bodyPreview = typeof body === "string" ? body.slice(0, 400) : (() => {
+    try { return JSON.stringify(body).slice(0, 400); } catch { return "(unstringifiable)"; }
+  })();
+  const headersBlock = headers ? `<details style="margin-top:4px;"><summary style="color:#71717a;font-size:10px;cursor:pointer;">response headers</summary><pre style="background:#18181b;padding:6px;color:#a1a1aa;font-size:10px;white-space:pre-wrap;border:1px solid #27272a;margin-top:4px;">${esc(JSON.stringify(headers, null, 2))}</pre></details>` : "";
+  return `
+    <div style="border:1px solid ${borderColor};padding:8px;margin-top:6px;background:#000;font-size:11px;">
+      <div><span style="color:#06b6d4;font-weight:bold;">${esc(transport)}</span>
+           <span style="color:#a1a1aa;"> ${esc(method)}</span>
+           <span style="color:${statusColor};font-weight:bold;"> ${esc(String(status))}</span>
+           <span style="color:#71717a;"> ${ms}ms</span></div>
+      <div style="color:#71717a;font-size:10px;margin-top:2px;">${esc(url)}</div>
+      <pre style="background:#18181b;padding:6px;color:#e4e4e7;font-size:11px;white-space:pre-wrap;border:1px solid #27272a;margin-top:6px;">${esc(bodyPreview) || "(empty)"}</pre>
+      ${headersBlock}
+    </div>`;
 }
 
 window.addEventListener("error", (e) => showFatalError(e.error || e.message));
