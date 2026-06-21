@@ -39,11 +39,15 @@ export class ELM327 {
   }
   setLogger(fn) { this._logger = fn; }
 
-  async connect() {
-    const { client } = await connectOBD({ onLog: (e) => {
-      this.log.push(e);
-      this._logger?.(e);
-    }});
+  async connect(opts = {}) {
+    const { client } = await connectOBD({
+      onLog: (e) => {
+        this.log.push(e);
+        this._logger?.(e);
+      },
+      address: opts.address,
+      insecure: opts.insecure,
+    });
     this._client = client;
     this.connected = true;
     this.adapter = client.adapter;

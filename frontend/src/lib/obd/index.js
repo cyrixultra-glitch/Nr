@@ -49,10 +49,12 @@ export function supportsBluetoothInThisContext() {
            note: "Web Bluetooth available (BLE adapters only). Install the F150//TUNE Android app for Classic adapter support." };
 }
 
-export async function connectOBD({ onLog, prefer } = {}) {
+export async function connectOBD({ onLog, prefer, address, insecure } = {}) {
   const transport = await pickTransport({ onLog, prefer });
   const client = new ELM327Client(transport);
   if (onLog) client.setLogger(onLog);
-  await client.connect();
+  // Forward optional connection hints (manual MAC, insecure socket) to the
+  // transport. Transports that don't understand them simply ignore.
+  await client.connect({ address, insecure });
   return { client, transport };
 }

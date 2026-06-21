@@ -41,6 +41,9 @@ export default function Dash() {
   // Bluetooth connection log (visible while connecting / on error)
   const [btLog, setBtLog] = useState([]);
   const [showBtHelp, setShowBtHelp] = useState(false);
+  // Manual MAC entry (for adapters that don't appear in active discovery)
+  const [manualMac, setManualMac] = useState("");
+  const [manualInsecure, setManualInsecure] = useState(false);
 
   useEffect(() => {
     if (vehicleId) api.getVehicle(vehicleId).then(setVehicle).catch(() => toast.error("Vehicle not found"));
@@ -54,7 +57,7 @@ export default function Dash() {
     };
   }, [vehicleId]);
 
-  const start = async (kind) => {
+  const start = async (kind, btOpts = {}) => {
     setMode("connecting");
     stopRef.current = false;
     setBtLog([]);
@@ -67,7 +70,7 @@ export default function Dash() {
         }
         const elm = new ELM327();
         elm.setLogger((entry) => setBtLog((prev) => [...prev.slice(-29), entry]));
-        const info = await elm.connect();
+        const info = await elm.connect({ address: btOpts.address, insecure: btOpts.insecure });
         feedRef.current = elm;
         setAdapterName(info?.name || "ELM327");
         toast.success(`Connected: ${info?.name || "ELM327"}`);
@@ -265,7 +268,16 @@ export default function Dash() {
       {/* Body */}
       <div className="p-4 sm:p-6">
         {mode === "idle" ? (
-          <ConnectScreen vehicle={vehicle} showBtHelp={showBtHelp} btLog={btLog} />
+          <ConnectScreen
+            vehicle={vehicle}
+            showBtHelp={showBtHelp}
+            btLog={btLog}
+            manualMac={manualMac}
+            setManualMac={setManualMac}
+            manualInsecure={manualInsecure}
+            setManualInsecure={setManualInsecure}
+            onManualConnect={() => start("bluetooth", { address: manualMac.trim(), insecure: manualInsecure })}
+          />
         ) : (
           <>
             {/* Gauges — wrap into mobile 2-col / tablet 3-col / desktop 4-col */}
@@ -413,7 +425,7 @@ function ConnectionBadge({ mode, adapter }) {
   );
 }
 
-function ConnectScreen({ vehicle, showBtHelp, btLog }) {
+function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, manualInsecure, setManualInsecure, onManualConnect }) {
   const framed = isInIframe();
   const isNative = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
   return (
@@ -436,6 +448,13 @@ function ConnectScreen({ vehicle, showBtHelp, btLog }) {
               <li>• No adapter? Use <strong className="text-white">DEMO</strong> to preview the dashboard layout</li>
               <li>• Vehicle: {vehicle?.year} {vehicle?.model} · VIN ...{vehicle?.vin?.slice(-6) || "—"}</li>
             </ul>
+            <NativeManualConnectPanel
+              manualMac={manualMac}
+              setManualMac={setManualMac}
+              manualInsecure={manualInsecure}
+              setManualInsecure={setManualInsecure}
+              onManualConnect={onManualConnect}
+            />
           </>
         ) : (
           <>
@@ -453,12 +472,107 @@ function ConnectScreen({ vehicle, showBtHelp, btLog }) {
           </>
         )}
 
-        {showBtHelp && <BluetoothHelpPanel />}
+        {showBtHelp && (isNative ? <NativeBluetoothHelpPanel /> : <BluetoothHelpPanel />)}
         {btLog?.length > 0 && <BluetoothLog log={btLog} />}
 
         <div className="mt-6 border-t border-zinc-900 pt-4 text-[11px] text-zinc-600 font-mono-data text-center">
           NOTE — only generic OBD-II Mode 01 PIDs are universally readable. Ford-specific (knock retard, AFR, trans temp) require
           Mode 22 PIDs that vary by year and may need FORScan.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NativeManualConnectPanel({ manualMac, setManualMac, manualInsecure, setManualInsecure, onManualConnect }) {
+  const [open, setOpen] = useState(false);
+  const macOk = /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(manualMac.trim());
+  return (
+    <div className="mt-5 border border-zinc-800 bg-[#0F0F10]" data-testid="manual-connect-panel">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        data-testid="manual-connect-toggle"
+        className="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-zinc-900/40"
+      >
+        <div>
+          <div className="font-mono-data text-[10px] uppercase tracking-widest text-cyan-400">MANUAL_CONNECT</div>
+          <div className="text-xs text-zinc-400 mt-0.5">Adapter not appearing in scan? Paste its MAC address.</div>
+        </div>
+        <span className="text-zinc-500 text-xs">{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        <div className="px-4 pb-4 space-y-3 border-t border-zinc-900">
+          <div className="text-[11px] text-zinc-500 leading-relaxed mt-3">
+            Find the MAC in <span className="text-white">Android Settings → Bluetooth → (your paired adapter) → ⚙ (gear icon) → "Device address"</span>. Format: <code className="text-cyan-300">AA:BB:CC:DD:EE:FF</code>.
+          </div>
+          <input
+            data-testid="manual-mac-input"
+            type="text"
+            value={manualMac}
+            onChange={(e) => setManualMac(e.target.value.toUpperCase())}
+            placeholder="00:11:22:33:44:55"
+            spellCheck={false}
+            autoCapitalize="characters"
+            className="w-full bg-zinc-900 border border-zinc-800 px-3 py-2 text-sm font-mono-data text-white focus:outline-none focus:border-cyan-400"
+          />
+          <label className="flex items-center gap-2 text-[11px] text-zinc-400" data-testid="manual-insecure-toggle">
+            <input
+              type="checkbox"
+              checked={manualInsecure}
+              onChange={(e) => setManualInsecure(e.target.checked)}
+              className="accent-cyan-500"
+            />
+            Use <span className="text-amber-400">insecure</span> RFCOMM socket (try this if connect fails — common with cheap ELM327 clones)
+          </label>
+          <Button
+            data-testid="manual-connect-btn"
+            disabled={!macOk}
+            onClick={onManualConnect}
+            className="w-full rounded-none bg-cyan-500 hover:bg-cyan-400 text-black font-bold uppercase tracking-widest text-xs disabled:opacity-40"
+          >
+            <Bluetooth className="w-4 h-4" /> CONNECT TO {macOk ? manualMac.trim() : "MAC"}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NativeBluetoothHelpPanel() {
+  return (
+    <div className="mt-5 border border-amber-900 bg-amber-950/30 p-4" data-testid="bt-help-panel-native">
+      <div className="font-mono-data text-[10px] uppercase tracking-widest text-amber-400 mb-2 flex items-center gap-2">
+        <AlertTriangle className="w-3 h-3" /> BLUETOOTH_TROUBLESHOOTING (ANDROID)
+      </div>
+      <div className="text-xs text-zinc-300 leading-relaxed space-y-3">
+        <div className="border border-amber-900 bg-amber-950/40 p-3">
+          <div className="text-amber-400 uppercase tracking-widest text-[10px] mb-1">CHECKLIST</div>
+          <ol className="list-decimal list-inside text-zinc-300 space-y-0.5 text-[11px]">
+            <li><strong className="text-white">Ignition is ON</strong> (radio works) — adapter draws power from the OBD port</li>
+            <li>Adapter LED is lit — solid or slow blink</li>
+            <li>You've <strong className="text-white">paired it once in Android Settings → Bluetooth</strong> (PIN <code className="text-cyan-300">1234</code> or <code className="text-cyan-300">0000</code>)</li>
+            <li>You granted Bluetooth + Nearby devices permissions when prompted</li>
+          </ol>
+        </div>
+        <div>
+          <div className="text-emerald-400 uppercase tracking-widest text-[10px] mb-1">SUPPORTED ADAPTERS</div>
+          <ul className="list-disc list-inside text-zinc-400 space-y-0.5 text-[11px]">
+            <li>Vgate iCar Pro <strong className="text-white">BT 3.0</strong> (Classic — cheap, works here)</li>
+            <li>Vgate iCar Pro <strong className="text-white">BLE 4.0</strong></li>
+            <li>OBDLink LX / CX / EX / MX+</li>
+            <li>Veepeak OBDCheck BLE+, vLinker MC+ / MS+</li>
+            <li>Generic eBay / Amazon ELM327 v1.5 clones (Classic SPP)</li>
+          </ul>
+        </div>
+        <div className="border-t border-zinc-900 pt-2">
+          <div className="text-cyan-400 uppercase tracking-widest text-[10px] mb-1">STILL FAILING?</div>
+          <ul className="list-disc list-inside text-zinc-400 space-y-0.5 text-[11px]">
+            <li>Open <span className="text-white">MANUAL_CONNECT</span> above and paste the adapter's MAC from Android Settings</li>
+            <li>Try the <span className="text-amber-400">insecure</span> socket checkbox — common workaround for cheap ELM clones with broken SDP</li>
+            <li>Unpair, power-cycle the adapter (unplug from OBD port for 10s), re-pair, then retry</li>
+            <li>If the LED isn't lit at all, check the OBD-II fuse and that the ignition is actually ON</li>
+          </ul>
         </div>
       </div>
     </div>

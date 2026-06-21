@@ -33,9 +33,9 @@ export class ELM327Client {
     this._onLog?.(entry);
   }
 
-  async connect() {
+  async connect(opts = {}) {
     this.transport.onData((text) => this._onIncoming(text));
-    const info = await this.transport.connect();
+    const info = await this.transport.connect(opts);
     this.connected = true;
     this.adapter = info?.name || this.transport.name || "ELM327";
     this._trace("info", `Transport open (${this.transport.kind}). Initialising ELM327…`);
