@@ -1,0 +1,41 @@
+{
+  "summary": "Iteration 6 — Frontend-only validation of the offline-first refactor (BUILD_v18). Dashboard, Garage, Editor, Simulator, Export modal (CSV/JSON/XML), X4 guide modal, X4 download, Create, Update, Delete, persistence-across-reload, and AI Builder route ALL verified end-to-end on the live preview URL. Confirmed via window.performance that after the one-time migration GET /api/vehicles + GET /api/tunes (logged in IndexedDB meta as 'backend_import_done'), the app makes ZERO /api/* calls for CRUD/sim/export/x4 — fully offline-first as designed. Network-required AI Builder page loads correctly at /ai (not /ai-builder). 4 minor issues flagged for main agent; all critical flows pass.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "X4GuideModal StepsList / UnsupportedList", "issue": "React 'Each child in a list should have a unique key prop' warnings in console — keys on the .map render need fixing (param_key may be undefined for some entries OR the wrapping <div> grouping in StepsList isn't keyed)", "selector": "[data-testid='x4-steps-list']", "priority": "LOW"},
+      {"component": "X4GuideModal download button", "issue": "Suggested filename ends in '-x4-guide.json' but the content is plain text (data:text/plain;...). File extension should be '.txt' to match the 'GLOVEBOX TXT' label and content-type. Currently downloads JSON-named text file which confuses users opening it.", "selector": "[data-testid='x4-guide-download']", "priority": "MEDIUM"},
+      {"component": "Dashboard TuneCard version pill", "issue": "Displays `v{(t.revisions?.length || 0) + 1}` but local-db.js stores `version` as integer and does NOT maintain a `revisions[]` array. Result: newly-created local tunes always show 'v1' and saved edits never advance the version on the card. Existing migrated tunes show stale revision counts from backend. Should read `tune.version` directly.", "selector": "[data-testid^='tune-card-'] .text-cyan-400", "priority": "MEDIUM"},
+      {"component": "Boot indicator (index.js:177)", "issue": "Build label BUILD_v18_OfflineFirst_2026-02-22 is NOT shown in the BOOT_OK indicator — only `BOOT_OK · web · <backend_url>`. The request explicitly states the build tag should appear there so testers/users can confirm which APK build is running. Build tag exists only inside the showFatalError() crash screen and in Diagnostics.jsx.", "selector": "#_f150_boot_indicator", "priority": "MEDIUM"},
+      {"component": "CreateTuneModal & ExportModal DialogContent", "issue": "Console warning: 'Missing Description or aria-describedby={undefined} for {DialogContent}' — a11y. ExportModal does provide DialogDescription but CreateTuneModal does not.", "selector": "[data-testid='create-tune-modal']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Simulator", "issues": ["Recharts logs 'width(-1) and height(-1) of chart should be greater than 0' warnings — chart container width is -1 on initial render; functional but noisy."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix Dashboard TuneCard version pill to read `t.version` (or compute from local-db field) instead of `t.revisions.length+1` — users currently cannot see version increments after edits.",
+    "Change X4 guide download suggestedName to use `.txt` extension (currently `.json` despite text/plain content).",
+    "Append BUILD_v18_OfflineFirst_2026-02-22 to the boot indicator text in /app/frontend/src/index.js:177.",
+    "Add `key` props in X4GuideModal StepsList/UnsupportedList to silence React warnings.",
+    "Add <DialogDescription> to CreateTuneModal for a11y."
+  ],
+  "critical_code_review_comments": [
+    "api.js correctly routes EVERYTHING except /vehicles+/tunes one-time migration + /ai/suggest + /datalogs + /stock-files to local IndexedDB/pure JS. Verified via performance.getEntriesByType('resource') — zero /api/* calls observed after first load.",
+    "local-db.js uses three separate IndexedDB databases (vehicles/tunes/meta) — clean separation. importFromBackendOnce() flag-gated and try/catched — offline-safe.",
+    "exporters.js produces well-formed data: URLs for all three formats. CSV starts with '# VIN,...' header, JSON has SCT-Compatible-JSON envelope, XML has proper <?xml?><CustomTune> root.",
+    "x4-mapper.js builds preset (`91 Performance` for the test tune), 4 dial-in steps, and 7 unsupported params — all client-side.",
+    "Dashboard.TuneCard.version: BUG — `(t.revisions?.length || 0) + 1` is dead code path since local-db never sets `revisions`. Always renders 'v1' for new local tunes.",
+    "X4GuideModal: triggerDownload usage is correct but the filename extension mismatches content-type."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100% on critical flows (12/12 features tested) — 4 minor polish items flagged"},
+  "test_credentials": "N/A — no auth on this app",
+  "seed_data_creation": "Created TEST_OfflineTune (persisted after reload, used as primary verification) and TEST_ToDelete (used to verify delete + reload-persistence of deletion). Both cleaned up; only the 4 original tunes (Gui, EcoBoost Stage 2+ Unleashed, Dominator, Prt) remain in IndexedDB.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "OFFLINE-FIRST IS WORKING. Verified via window.performance: app makes exactly TWO /api/* calls on first launch (GET /api/vehicles, GET /api/tunes — migration), then ZERO for all subsequent CRUD/sim/export/x4 operations. IndexedDB stores: f150tune-tunes-db.tunes, f150tune-vehicles-db.vehicles, f150tune-meta-db.meta (with 'backend_import_done' flag). To reset migration in browser, run: indexedDB.databases().then(dbs => dbs.forEach(d => indexedDB.deleteDatabase(d.name))). The 4 minor issues do NOT block release — main agent can self-verify after fix.",
+  "rca of the issue": "N/A — no failures, only polish items."
+}

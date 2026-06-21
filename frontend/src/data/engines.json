@@ -1,0 +1,4238 @@
+[
+  {
+    "id": "3.5L_ECOBOOST",
+    "label": "3.5L EcoBoost V6 (Twin-Turbo)",
+    "displacement_l": 3.5,
+    "aspiration": "twin-turbo",
+    "stock_hp": 365,
+    "stock_tq": 420,
+    "redline_rpm": 6000,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 14,
+        "max": 28,
+        "stock": 18,
+        "safe_max": 24,
+        "unit": "psi",
+        "label": "Boost Target",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 50,
+        "max": 95,
+        "stock": 75,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Wastegate Duty",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 5,
+        "max": 30,
+        "stock": 12,
+        "safe_max": 22,
+        "unit": "psi/s",
+        "label": "Boost Ramp Rate",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 20,
+        "max": 35,
+        "stock": 26,
+        "safe_max": 30,
+        "unit": "psi",
+        "label": "Overboost Cutoff",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 5700,
+        "max": 6600,
+        "stock": 6000,
+        "safe_max": 6360,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 170,
+        "stock": 109,
+        "safe_max": 150,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 4200,
+        "max": 6000,
+        "stock": 5100,
+        "safe_max": 5820,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 1,
+        "stock": 0,
+        "safe_max": 1,
+        "unit": "",
+        "label": "Anti-Lag",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "2.7L_ECOBOOST",
+    "label": "2.7L EcoBoost V6 (Twin-Turbo)",
+    "displacement_l": 2.7,
+    "aspiration": "twin-turbo",
+    "stock_hp": 325,
+    "stock_tq": 375,
+    "redline_rpm": 6250,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 12,
+        "max": 25,
+        "stock": 17,
+        "safe_max": 22,
+        "unit": "psi",
+        "label": "Boost Target",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 50,
+        "max": 95,
+        "stock": 75,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Wastegate Duty",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 5,
+        "max": 30,
+        "stock": 12,
+        "safe_max": 22,
+        "unit": "psi/s",
+        "label": "Boost Ramp Rate",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 20,
+        "max": 35,
+        "stock": 26,
+        "safe_max": 30,
+        "unit": "psi",
+        "label": "Overboost Cutoff",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 5937,
+        "max": 6875,
+        "stock": 6250,
+        "safe_max": 6625,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 170,
+        "stock": 109,
+        "safe_max": 150,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 4375,
+        "max": 6250,
+        "stock": 5312,
+        "safe_max": 6062,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 1,
+        "stock": 0,
+        "safe_max": 1,
+        "unit": "",
+        "label": "Anti-Lag",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "5.0L_COYOTE",
+    "label": "5.0L Coyote V8 (NA)",
+    "displacement_l": 5.0,
+    "aspiration": "naturally-aspirated",
+    "stock_hp": 385,
+    "stock_tq": 387,
+    "redline_rpm": 6500,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 6,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Boost Target (N/A)",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "Wastegate Duty (N/A)",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi/s",
+        "label": "Boost Ramp (N/A)",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Overboost (N/A)",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 6175,
+        "max": 7150,
+        "stock": 6500,
+        "safe_max": 6890,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 175,
+        "stock": 109,
+        "safe_max": 155,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 4550,
+        "max": 6500,
+        "stock": 5525,
+        "safe_max": 6305,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "",
+        "label": "Anti-Lag (N/A)",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "5.0L_COYOTE_GEN3",
+    "label": "5.0L Coyote Gen-3 V8 (Port+DI, NA)",
+    "displacement_l": 5.0,
+    "aspiration": "naturally-aspirated",
+    "stock_hp": 460,
+    "stock_tq": 420,
+    "redline_rpm": 7500,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 6,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 85,
+        "max": 135,
+        "stock": 100,
+        "safe_max": 125,
+        "unit": "%",
+        "label": "Injector Scaling (DI+Port blend)",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 30,
+        "stock": 0,
+        "safe_max": 22,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 30,
+        "stock": 0,
+        "safe_max": 22,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 135,
+        "stock": 100,
+        "safe_max": 128,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Boost Target (N/A)",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "Wastegate Duty (N/A)",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi/s",
+        "label": "Boost Ramp (N/A)",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Overboost (N/A)",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 7125,
+        "max": 8250,
+        "stock": 7500,
+        "safe_max": 7700,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 180,
+        "stock": 109,
+        "safe_max": 160,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 5250,
+        "max": 7500,
+        "stock": 6375,
+        "safe_max": 7275,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "",
+        "label": "Anti-Lag (N/A)",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "3.5L_NA",
+    "label": "3.5L Ti-VCT V6 (NA)",
+    "displacement_l": 3.5,
+    "aspiration": "naturally-aspirated",
+    "stock_hp": 282,
+    "stock_tq": 253,
+    "redline_rpm": 6500,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Boost Target (N/A)",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "Wastegate Duty (N/A)",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi/s",
+        "label": "Boost Ramp (N/A)",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Overboost (N/A)",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 6175,
+        "max": 7150,
+        "stock": 6500,
+        "safe_max": 6890,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 165,
+        "stock": 109,
+        "safe_max": 145,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 4550,
+        "max": 6500,
+        "stock": 5525,
+        "safe_max": 6305,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "",
+        "label": "Anti-Lag (N/A)",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "5.4L_TRITON",
+    "label": "5.4L Triton V8 (NA, older)",
+    "displacement_l": 5.4,
+    "aspiration": "naturally-aspirated",
+    "stock_hp": 360,
+    "stock_tq": 380,
+    "redline_rpm": 5750,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 5,
+        "stock": 0,
+        "safe_max": 3,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Boost Target (N/A)",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "Wastegate Duty (N/A)",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi/s",
+        "label": "Boost Ramp (N/A)",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Overboost (N/A)",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 5462,
+        "max": 6325,
+        "stock": 5750,
+        "safe_max": 6095,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 160,
+        "stock": 109,
+        "safe_max": 140,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 4024,
+        "max": 5750,
+        "stock": 4887,
+        "safe_max": 5577,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "",
+        "label": "Anti-Lag (N/A)",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "2.3L_ECOBOOST",
+    "label": "2.3L EcoBoost I4 (Ranger / Bronco)",
+    "displacement_l": 2.3,
+    "aspiration": "turbo",
+    "stock_hp": 270,
+    "stock_tq": 310,
+    "redline_rpm": 6500,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 14,
+        "max": 26,
+        "stock": 18,
+        "safe_max": 23,
+        "unit": "psi",
+        "label": "Boost Target",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 50,
+        "max": 95,
+        "stock": 75,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Wastegate Duty",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 5,
+        "max": 30,
+        "stock": 12,
+        "safe_max": 22,
+        "unit": "psi/s",
+        "label": "Boost Ramp Rate",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 20,
+        "max": 35,
+        "stock": 26,
+        "safe_max": 30,
+        "unit": "psi",
+        "label": "Overboost Cutoff",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 6175,
+        "max": 7150,
+        "stock": 6500,
+        "safe_max": 6890,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 170,
+        "stock": 109,
+        "safe_max": 150,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 4550,
+        "max": 6500,
+        "stock": 5525,
+        "safe_max": 6305,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 1,
+        "stock": 0,
+        "safe_max": 1,
+        "unit": "",
+        "label": "Anti-Lag",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "6.2L_BOSS_V8",
+    "label": "6.2L Boss V8 (F250/F350 gas)",
+    "displacement_l": 6.2,
+    "aspiration": "naturally-aspirated",
+    "stock_hp": 385,
+    "stock_tq": 430,
+    "redline_rpm": 5800,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Boost Target (N/A)",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "Wastegate Duty (N/A)",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi/s",
+        "label": "Boost Ramp (N/A)",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Overboost (N/A)",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 5510,
+        "max": 6380,
+        "stock": 5800,
+        "safe_max": 6148,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 145,
+        "stock": 109,
+        "safe_max": 125,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 4059,
+        "max": 5800,
+        "stock": 4930,
+        "safe_max": 5626,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "",
+        "label": "Anti-Lag (N/A)",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "7.3L_GODZILLA",
+    "label": "7.3L Godzilla V8 (Super Duty Gas)",
+    "displacement_l": 7.3,
+    "aspiration": "naturally-aspirated",
+    "stock_hp": 430,
+    "stock_tq": 475,
+    "redline_rpm": 5500,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "\u00b0",
+        "label": "VVT Intake (N/A \u2014 pushrod)",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust (N/A \u2014 pushrod)",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 135,
+        "stock": 100,
+        "safe_max": 128,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "VVT Aggression (N/A \u2014 pushrod)",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Boost Target (N/A)",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "Wastegate Duty (N/A)",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi/s",
+        "label": "Boost Ramp (N/A)",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi",
+        "label": "Overboost (N/A)",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 5225,
+        "max": 6050,
+        "stock": 5500,
+        "safe_max": 5830,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 130,
+        "stock": 109,
+        "safe_max": 110,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "Line Pressure (10R140 trans)",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 3849,
+        "max": 5500,
+        "stock": 4675,
+        "safe_max": 5335,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "",
+        "label": "Anti-Lag (N/A)",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "6.7L_POWERSTROKE",
+    "label": "6.7L Powerstroke Diesel (F250/F350)",
+    "displacement_l": 6.7,
+    "aspiration": "turbo-diesel",
+    "stock_hp": 440,
+    "stock_tq": 925,
+    "redline_rpm": 4000,
+    "params": {
+      "spark_advance_deg": {
+        "min": -5,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 6,
+        "unit": "\u00b0",
+        "label": "Injection Timing",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "Fuel Quantity",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 17.0,
+        "max": 24.0,
+        "stock": 19.5,
+        "safe_max": 22.0,
+        "unit": "AFR",
+        "label": "AFR Target (lambda)",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 22.0,
+        "max": 35.0,
+        "stock": 27.0,
+        "safe_max": 32.0,
+        "unit": "AFR",
+        "label": "Cruise Lambda (lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 18,
+        "max": 42,
+        "stock": 28,
+        "safe_max": 38,
+        "unit": "psi",
+        "label": "Boost Target",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 50,
+        "max": 100,
+        "stock": 80,
+        "safe_max": 95,
+        "unit": "%",
+        "label": "VGT Vane Duty",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 5,
+        "max": 30,
+        "stock": 12,
+        "safe_max": 22,
+        "unit": "psi/s",
+        "label": "Boost Ramp Rate",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 30,
+        "max": 50,
+        "stock": 42,
+        "safe_max": 46,
+        "unit": "psi",
+        "label": "Overboost Cutoff",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 3800,
+        "max": 4400,
+        "stock": 4000,
+        "safe_max": 4240,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 140,
+        "stock": 109,
+        "safe_max": 120,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 2800,
+        "max": 4000,
+        "stock": 3400,
+        "safe_max": 3880,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 1,
+        "stock": 0,
+        "safe_max": 1,
+        "unit": "",
+        "label": "Anti-Lag",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "3.0L_POWERSTROKE",
+    "label": "3.0L Powerstroke V6 Diesel (F-150)",
+    "displacement_l": 3.0,
+    "aspiration": "turbo-diesel",
+    "stock_hp": 250,
+    "stock_tq": 440,
+    "redline_rpm": 4750,
+    "params": {
+      "spark_advance_deg": {
+        "min": -5,
+        "max": 8,
+        "stock": 0,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Injection Timing",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 22,
+        "stock": 0,
+        "safe_max": 15,
+        "unit": "%",
+        "label": "Fuel Quantity",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 17.0,
+        "max": 24.0,
+        "stock": 19.0,
+        "safe_max": 22.0,
+        "unit": "AFR",
+        "label": "AFR Target (lambda)",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "E85 (N/A \u2014 diesel)",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 22.0,
+        "max": 35.0,
+        "stock": 27.0,
+        "safe_max": 32.0,
+        "unit": "AFR",
+        "label": "Cruise Lambda (lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "\u00b0",
+        "label": "VVT Intake (N/A \u2014 diesel)",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust (N/A \u2014 diesel)",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 16,
+        "max": 36,
+        "stock": 24,
+        "safe_max": 32,
+        "unit": "psi",
+        "label": "Boost Target",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 50,
+        "max": 100,
+        "stock": 80,
+        "safe_max": 92,
+        "unit": "%",
+        "label": "VGT Vane Duty",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 5,
+        "max": 30,
+        "stock": 12,
+        "safe_max": 22,
+        "unit": "psi/s",
+        "label": "Boost Ramp Rate",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 28,
+        "max": 42,
+        "stock": 36,
+        "safe_max": 40,
+        "unit": "psi",
+        "label": "Overboost Cutoff",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 4512,
+        "max": 5225,
+        "stock": 4750,
+        "safe_max": 5035,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 135,
+        "stock": 109,
+        "safe_max": 115,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 3325,
+        "max": 4750,
+        "stock": 4037,
+        "safe_max": 4607,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 1,
+        "stock": 0,
+        "safe_max": 1,
+        "unit": "",
+        "label": "Anti-Lag",
+        "category": "drive"
+      }
+    }
+  },
+  {
+    "id": "5.2L_PREDATOR",
+    "label": "5.2L Predator V8 (Supercharged, GT500)",
+    "displacement_l": 5.2,
+    "aspiration": "supercharged",
+    "stock_hp": 760,
+    "stock_tq": 625,
+    "redline_rpm": 7500,
+    "params": {
+      "spark_advance_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Spark Advance (global)",
+        "category": "spark"
+      },
+      "high_load_timing_pct": {
+        "min": 80,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 110,
+        "unit": "%",
+        "label": "High-Load Timing Mult",
+        "category": "spark"
+      },
+      "part_throttle_timing_deg": {
+        "min": -3,
+        "max": 6,
+        "stock": 0,
+        "safe_max": 4,
+        "unit": "\u00b0",
+        "label": "Part-Throttle Timing",
+        "category": "spark"
+      },
+      "knock_sensitivity_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Knock Sensor Sensitivity",
+        "category": "spark"
+      },
+      "idle_timing_deg": {
+        "min": -5,
+        "max": 15,
+        "stock": 8,
+        "safe_max": 14,
+        "unit": "\u00b0",
+        "label": "Idle Spark Timing",
+        "category": "spark"
+      },
+      "knock_retard_threshold_deg": {
+        "min": 1,
+        "max": 8,
+        "stock": 3,
+        "safe_max": 5,
+        "unit": "\u00b0",
+        "label": "Knock Retard Threshold",
+        "category": "spark"
+      },
+      "fuel_trim_pct": {
+        "min": -10,
+        "max": 15,
+        "stock": 0,
+        "safe_max": 10,
+        "unit": "%",
+        "label": "Fuel Trim (LTFT)",
+        "category": "fuel"
+      },
+      "afr_wot_target": {
+        "min": 10.5,
+        "max": 14.0,
+        "stock": 12.5,
+        "safe_max": 13.2,
+        "unit": "AFR",
+        "label": "WOT AFR Target",
+        "category": "fuel"
+      },
+      "cold_start_enrich_pct": {
+        "min": 0,
+        "max": 60,
+        "stock": 25,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "Cold-Start Enrichment",
+        "category": "fuel"
+      },
+      "injector_scaling_pct": {
+        "min": 90,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Injector Scaling",
+        "category": "fuel"
+      },
+      "e85_blend_pct": {
+        "min": 0,
+        "max": 85,
+        "stock": 0,
+        "safe_max": 50,
+        "unit": "%",
+        "label": "E85 Blend %",
+        "category": "fuel"
+      },
+      "afr_cruise_target": {
+        "min": 13.5,
+        "max": 16.5,
+        "stock": 14.7,
+        "safe_max": 15.5,
+        "unit": "AFR",
+        "label": "Cruise AFR Target (stoich/lean)",
+        "category": "fuel"
+      },
+      "afr_high_boost_enrich_pct": {
+        "min": 0,
+        "max": 25,
+        "stock": 8,
+        "safe_max": 18,
+        "unit": "%",
+        "label": "High-Boost AFR Enrichment",
+        "category": "fuel"
+      },
+      "dfco_rpm": {
+        "min": 1000,
+        "max": 2500,
+        "stock": 1500,
+        "safe_max": 2200,
+        "unit": "RPM",
+        "label": "DFCO Activation RPM",
+        "category": "fuel"
+      },
+      "ve_table_threshold_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 120,
+        "unit": "%",
+        "label": "Exhaust Flow Efficiency Threshold (VE)",
+        "category": "air"
+      },
+      "vvt_intake_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Intake Cam Angle",
+        "category": "air"
+      },
+      "vvt_exhaust_deg": {
+        "min": -10,
+        "max": 25,
+        "stock": 0,
+        "safe_max": 18,
+        "unit": "\u00b0",
+        "label": "VVT Exhaust Cam Angle",
+        "category": "air"
+      },
+      "maf_scaling_pct": {
+        "min": 85,
+        "max": 120,
+        "stock": 100,
+        "safe_max": 115,
+        "unit": "%",
+        "label": "MAF Sensor Scaling",
+        "category": "air"
+      },
+      "throttle_response_pct": {
+        "min": 70,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Throttle Response Curve",
+        "category": "air"
+      },
+      "ve_low_rpm_pct": {
+        "min": 80,
+        "max": 125,
+        "stock": 100,
+        "safe_max": 118,
+        "unit": "%",
+        "label": "Low-RPM VE (off-idle pull)",
+        "category": "air"
+      },
+      "ve_high_rpm_pct": {
+        "min": 80,
+        "max": 130,
+        "stock": 100,
+        "safe_max": 122,
+        "unit": "%",
+        "label": "High-RPM VE (top-end breathing)",
+        "category": "air"
+      },
+      "vvt_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 135,
+        "unit": "%",
+        "label": "VVT Aggression / Cam Slew Rate",
+        "category": "air"
+      },
+      "boost_target_psi": {
+        "min": 8,
+        "max": 18,
+        "stock": 12,
+        "safe_max": 15,
+        "unit": "psi",
+        "label": "Supercharger Boost Target",
+        "category": "boost"
+      },
+      "wastegate_duty_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "%",
+        "label": "Wastegate (N/A \u2014 SC bypass)",
+        "category": "boost"
+      },
+      "boost_ramp_rate_psi_s": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "psi/s",
+        "label": "Boost Ramp (N/A \u2014 instant SC)",
+        "category": "boost"
+      },
+      "overboost_protection_psi": {
+        "min": 14,
+        "max": 22,
+        "stock": 17,
+        "safe_max": 20,
+        "unit": "psi",
+        "label": "Overboost (N/A)",
+        "category": "boost"
+      },
+      "rev_limiter_rpm": {
+        "min": 7125,
+        "max": 8250,
+        "stock": 7500,
+        "safe_max": 7700,
+        "unit": "RPM",
+        "label": "Rev Limiter",
+        "category": "limiters"
+      },
+      "speed_limiter_mph": {
+        "min": 80,
+        "max": 200,
+        "stock": 109,
+        "safe_max": 180,
+        "unit": "MPH",
+        "label": "Speed Limiter",
+        "category": "limiters"
+      },
+      "shift_firmness_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 40,
+        "safe_max": 90,
+        "unit": "%",
+        "label": "Shift Firmness",
+        "category": "trans"
+      },
+      "torque_management_pct": {
+        "min": 0,
+        "max": 100,
+        "stock": 70,
+        "safe_max": 100,
+        "unit": "%",
+        "label": "Torque Management",
+        "category": "trans"
+      },
+      "tc_lockup_rpm": {
+        "min": 1200,
+        "max": 3000,
+        "stock": 1800,
+        "safe_max": 2600,
+        "unit": "RPM",
+        "label": "TC Lockup RPM",
+        "category": "trans"
+      },
+      "line_pressure_pct": {
+        "min": 90,
+        "max": 140,
+        "stock": 100,
+        "safe_max": 130,
+        "unit": "%",
+        "label": "Line Pressure",
+        "category": "trans"
+      },
+      "shift_point_wot_rpm": {
+        "min": 5250,
+        "max": 7500,
+        "stock": 6375,
+        "safe_max": 7275,
+        "unit": "RPM",
+        "label": "WOT Shift Point",
+        "category": "trans"
+      },
+      "fan_on_temp_f": {
+        "min": 180,
+        "max": 230,
+        "stock": 215,
+        "safe_max": 225,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan ON Temp",
+        "category": "drive"
+      },
+      "fan_off_temp_f": {
+        "min": 170,
+        "max": 220,
+        "stock": 200,
+        "safe_max": 215,
+        "unit": "\u00b0F",
+        "label": "Cooling Fan OFF Temp",
+        "category": "drive"
+      },
+      "cold_idle_rpm": {
+        "min": 600,
+        "max": 1400,
+        "stock": 900,
+        "safe_max": 1300,
+        "unit": "RPM",
+        "label": "Cold Idle RPM",
+        "category": "drive"
+      },
+      "pedal_map_aggression_pct": {
+        "min": 50,
+        "max": 150,
+        "stock": 100,
+        "safe_max": 140,
+        "unit": "%",
+        "label": "Pedal Map Aggression",
+        "category": "drive"
+      },
+      "anti_lag_enable": {
+        "min": 0,
+        "max": 0,
+        "stock": 0,
+        "safe_max": 0,
+        "unit": "",
+        "label": "Anti-Lag (N/A \u2014 SC)",
+        "category": "drive"
+      }
+    }
+  }
+]

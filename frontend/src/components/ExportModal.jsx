@@ -4,6 +4,7 @@ import { Button } from "../components/ui/button";
 import { Download, FileJson, FileSpreadsheet, FileCode, ShieldCheck, ShieldAlert, Truck, AlertTriangle, Smartphone, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import { triggerDownload } from "../lib/download";
 import X4GuideModal from "./X4GuideModal";
 
 export default function ExportModal({ open, onOpenChange, tune }) {
@@ -96,12 +97,12 @@ export default function ExportModal({ open, onOpenChange, tune }) {
           {formats.map((f) => {
             const Icon = f.icon;
             return (
-              <a
+              <button
                 key={f.fmt}
-                href={api.exportUrl(tune.id, f.fmt)}
-                download
+                type="button"
+                onClick={() => triggerDownload(api.exportUrl(tune.id, f.fmt), `${(tune.name || "tune").replace(/\s+/g, "_")}.${f.fmt}`)}
                 data-testid={`export-${f.fmt}`}
-                className="flex items-center justify-between gap-3 border border-zinc-800 hover:border-cyan-400 bg-zinc-950 p-4 transition-colors group"
+                className="w-full text-left flex items-center justify-between gap-3 border border-zinc-800 hover:border-cyan-400 bg-zinc-950 p-4 transition-colors group"
               >
                 <div className="flex items-center gap-3">
                   <Icon className="w-5 h-5 text-cyan-400" />
@@ -111,7 +112,7 @@ export default function ExportModal({ open, onOpenChange, tune }) {
                   </div>
                 </div>
                 <Download className="w-4 h-4 text-zinc-600 group-hover:text-cyan-400" />
-              </a>
+              </button>
             );
           })}
         </div>

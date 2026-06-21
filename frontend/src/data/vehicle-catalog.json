@@ -1,0 +1,145 @@
+[
+  {
+    "id": "F150",
+    "label": "Ford F-150",
+    "years": [
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "engines": [
+      "3.5L_ECOBOOST",
+      "2.7L_ECOBOOST",
+      "5.0L_COYOTE",
+      "5.0L_COYOTE_GEN3",
+      "3.5L_NA",
+      "5.4L_TRITON",
+      "3.0L_POWERSTROKE"
+    ]
+  },
+  {
+    "id": "F250",
+    "label": "Ford F-250 Super Duty",
+    "years": [
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "engines": [
+      "6.2L_BOSS_V8",
+      "6.7L_POWERSTROKE",
+      "7.3L_GODZILLA",
+      "5.4L_TRITON"
+    ]
+  },
+  {
+    "id": "F350",
+    "label": "Ford F-350 Super Duty",
+    "years": [
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "engines": [
+      "6.2L_BOSS_V8",
+      "6.7L_POWERSTROKE",
+      "7.3L_GODZILLA"
+    ]
+  },
+  {
+    "id": "RANGER",
+    "label": "Ford Ranger",
+    "years": [
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "engines": [
+      "2.3L_ECOBOOST"
+    ]
+  },
+  {
+    "id": "BRONCO",
+    "label": "Ford Bronco",
+    "years": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "engines": [
+      "2.3L_ECOBOOST",
+      "2.7L_ECOBOOST"
+    ]
+  },
+  {
+    "id": "MUSTANG",
+    "label": "Ford Mustang",
+    "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "engines": [
+      "5.0L_COYOTE",
+      "5.0L_COYOTE_GEN3",
+      "5.2L_PREDATOR",
+      "2.3L_ECOBOOST"
+    ]
+  }
+]

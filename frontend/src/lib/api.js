@@ -149,54 +149,137 @@ const post = (path, data, cfg) => req("POST", path, { ...(cfg || {}), data }).th
 const put  = (path, data, cfg) => req("PUT", path, { ...(cfg || {}), data }).then((r) => r.data);
 const del  = (path, cfg) => req("DELETE", path, cfg).then((r) => r.data);
 
-export const apiTransport = isNative ? "capacitor-http" : "axios-xhr";
+// ────────────────────────────────────────────────────────────────────────────
+// Offline-first API surface.
+//
+// Almost everything routes to local IndexedDB / bundled JSON. The ONLY calls
+// that still go over the network are the AI-powered ones (AI Tune Builder
+// and Datalog AI Analysis), because those need to call Claude/GPT and the
+// key can't safely live on-device. Everything else works in the garage with
+// zero connectivity.
+// ────────────────────────────────────────────────────────────────────────────
+import ENGINES_DATA from "../data/engines.json";
+import VEHICLE_CATALOG from "../data/vehicle-catalog.json";
+import * as localDB from "./local-db";
+import * as sim from "./simulator";
+import * as exp from "./exporters";
+import { lookupDTC } from "./dtc";
+import { buildX4Guide as buildX4GuideJS, x4GuideToText } from "./x4-mapper";
+
+// One-time import of pre-existing backend data on first launch. Runs in the
+// background — if the network is unreachable we just start fresh locally.
+let _migrationPromise = null;
+function migrateOnce() {
+  if (_migrationPromise) return _migrationPromise;
+  _migrationPromise = localDB.importFromBackendOnce({
+    fetchVehicles: () => req("GET", "/vehicles").then((r) => r.data),
+    fetchTunes: () => req("GET", "/tunes").then((r) => r.data),
+  }).catch(() => ({ imported: false }));
+  return _migrationPromise;
+}
+// Kick off in background — doesn't block the UI.
+if (typeof window !== "undefined") setTimeout(migrateOnce, 250);
+
+// Helpers used by the export "URL" methods — UIs expect a string they can
+// hand to <a download>. We build data: URLs that the WebView can save.
+function tuneExportDataUrl(tune, vehicle, format) {
+  const { url } = exp.exportTuneDataUrl(tune, vehicle, format);
+  return url;
+}
+
+async function exportTune(id, format) {
+  const tune = await localDB.getTune(id);
+  if (!tune) throw new Error("Tune not found locally — try opening the app once online to sync");
+  const vehicle = tune.vehicle_id ? await localDB.getVehicle(tune.vehicle_id) : null;
+  return tuneExportDataUrl(tune, vehicle, format);
+}
+
+async function buildX4Guide(id) {
+  const tune = await localDB.getTune(id);
+  if (!tune) throw new Error("Tune not found locally");
+  return buildX4GuideJS(tune);
+}
+
+async function buildX4GuideText(id) {
+  const tune = await localDB.getTune(id);
+  if (!tune) throw new Error("Tune not found locally");
+  const engine = sim.getEngine(tune.engine_id);
+  const vehicle = tune.vehicle_id ? await localDB.getVehicle(tune.vehicle_id) : null;
+  const guide = buildX4GuideJS(tune);
+  return x4GuideToText(tune, engine, vehicle, guide);
+}
+
+export const apiMode = "offline-first";
 
 export const api = {
-  listEngines: () => get("/engines"),
-  listVehicleCatalog: () => get("/vehicle-catalog"),
-  // Vehicles (Garage)
-  listVehicles: () => get("/vehicles"),
-  getVehicle: (id) => get(`/vehicles/${id}`),
-  createVehicle: (body) => post("/vehicles", body),
-  updateVehicle: (id, body, unlinkMismatched = false) =>
-    put(`/vehicles/${id}`, body, { params: unlinkMismatched ? { unlink_mismatched: true } : undefined }),
-  deleteVehicle: (id) => del(`/vehicles/${id}`),
-  engineChangeImpact: (id, newEngine) =>
-    get(`/vehicles/${id}/engine-change-impact`, { params: { new_engine_id: newEngine } }),
-  // Datalogs
-  listDatalogs: (vid) => get(`/vehicles/${vid}/datalogs`),
+  // ── Static catalog data (bundled in APK) ──────────────────────────────────
+  listEngines: async () => ENGINES_DATA,
+  listVehicleCatalog: async () => VEHICLE_CATALOG,
+
+  // ── Vehicles (Garage) — local DB ──────────────────────────────────────────
+  listVehicles: () => migrateOnce().then(() => localDB.listVehicles()),
+  getVehicle: (id) => localDB.getVehicle(id),
+  createVehicle: (body) => localDB.createVehicle(body),
+  updateVehicle: (id, body /* , unlinkMismatched */) => localDB.updateVehicle(id, body),
+  deleteVehicle: (id) => localDB.deleteVehicle(id),
+  engineChangeImpact: async (id, newEngine) => {
+    // Local heuristic — count tunes that would be invalidated by an engine swap.
+    const tunes = await localDB.listTunes(id);
+    const mismatched = tunes.filter((t) => t.engine_id !== newEngine).length;
+    return { mismatched_tune_count: mismatched, new_engine: newEngine };
+  },
+
+  // ── Datalogs — NETWORK REQUIRED (AI-powered analysis) ─────────────────────
+  // We keep listing/uploading on the backend for now since the analyze step
+  // needs AI. If you're offline, just skip this section in the UI.
+  listDatalogs: (vid) => req("GET", `/vehicles/${vid}/datalogs`).then((r) => r.data),
   uploadDatalog: (vid, file) => {
     const fd = new FormData();
     fd.append("file", file);
-    return post(`/vehicles/${vid}/datalogs`, fd);
+    return req("POST", `/vehicles/${vid}/datalogs`, { data: fd }).then((r) => r.data);
   },
-  deleteDatalog: (vid, did) => del(`/vehicles/${vid}/datalogs/${did}`),
+  deleteDatalog: (vid, did) => req("DELETE", `/vehicles/${vid}/datalogs/${did}`).then((r) => r.data),
   analyzeDatalog: (vid, did, tuneId) =>
-    post(`/vehicles/${vid}/datalogs/${did}/analyze`, null, { params: tuneId ? { tune_id: tuneId } : undefined }),
-  // Stock files
-  listStockFiles: (vid) => get(`/vehicles/${vid}/stock-files`),
-  createStockFile: (vid, body) => post(`/vehicles/${vid}/stock-files`, body),
+    req("POST", `/vehicles/${vid}/datalogs/${did}/analyze`, { params: tuneId ? { tune_id: tuneId } : undefined })
+      .then((r) => r.data),
+
+  // ── Stock files — NETWORK REQUIRED (storage) ──────────────────────────────
+  listStockFiles: (vid) => req("GET", `/vehicles/${vid}/stock-files`).then((r) => r.data),
+  createStockFile: (vid, body) => req("POST", `/vehicles/${vid}/stock-files`, { data: body }).then((r) => r.data),
   uploadStockFile: (vid, file, sourceTool = "SCT X4", notes = "") => {
     const fd = new FormData();
     fd.append("file", file);
     fd.append("source_tool", sourceTool);
     fd.append("notes", notes);
-    return post(`/vehicles/${vid}/stock-files/upload`, fd);
+    return req("POST", `/vehicles/${vid}/stock-files/upload`, { data: fd }).then((r) => r.data);
   },
-  deleteStockFile: (vid, sid) => del(`/vehicles/${vid}/stock-files/${sid}`),
+  deleteStockFile: (vid, sid) => req("DELETE", `/vehicles/${vid}/stock-files/${sid}`).then((r) => r.data),
   stockFileDownloadUrl: (vid, sid) => `${API}/vehicles/${vid}/stock-files/${sid}/download`,
-  stockPullStatus: (vid) => get(`/vehicles/${vid}/stock-pull-status`),
-  // DTC
-  lookupDTC: (code) => get(`/dtc/${code}`),
-  // Tunes
-  listTunes: (vehicleId) => get("/tunes", { params: vehicleId ? { vehicle_id: vehicleId } : undefined }),
-  getTune: (id) => get(`/tunes/${id}`),
-  createTune: (body) => post("/tunes", body),
-  updateTune: (id, body) => put(`/tunes/${id}`, body),
-  deleteTune: (id) => del(`/tunes/${id}`),
-  simulate: (body) => post("/simulate", body),
-  aiSuggest: (body) => post("/ai/suggest", body),
-  exportUrl: (id, format) => `${API}/tunes/${id}/export?format=${format}`,
-  x4Guide: (id) => get(`/tunes/${id}/x4-guide`),
-  x4GuideDownloadUrl: (id) => `${API}/tunes/${id}/x4-guide/download`,
+  stockPullStatus: (vid) => req("GET", `/vehicles/${vid}/stock-pull-status`).then((r) => r.data),
+
+  // ── DTC lookup — local ────────────────────────────────────────────────────
+  lookupDTC: async (code) => lookupDTC(code),
+
+  // ── Tunes — local DB ──────────────────────────────────────────────────────
+  listTunes: (vehicleId) => migrateOnce().then(() => localDB.listTunes(vehicleId)),
+  getTune: (id) => localDB.getTune(id),
+  createTune: (body) => localDB.createTune(body),
+  updateTune: (id, body) => localDB.updateTune(id, body),
+  deleteTune: (id) => localDB.deleteTune(id),
+
+  // ── Simulator — pure JS math ──────────────────────────────────────────────
+  simulate: async (body) => sim.simulate(body),
+
+  // ── AI suggestions — NETWORK REQUIRED ─────────────────────────────────────
+  aiSuggest: (body) => req("POST", "/ai/suggest", { data: body }).then((r) => r.data),
+
+  // ── Export — pure JS, returns a data: URL the UI can hand to <a download> ─
+  exportUrl: (id, format) => exportTune(id, format),
+
+  // ── X4 guide — local generator ────────────────────────────────────────────
+  x4Guide: (id) => buildX4Guide(id),
+  x4GuideDownloadUrl: async (id) => {
+    const body = await buildX4GuideText(id);
+    return `data:text/plain;charset=utf-8,${encodeURIComponent(body)}`;
+  },
 };

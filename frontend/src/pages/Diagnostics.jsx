@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
-import { API, apiTransport } from "../lib/api";
+import { API, apiMode } from "../lib/api";
 
 /**
  * On-device diagnostics. Renders at /#/diag (HashRouter). Does NOT depend
@@ -10,7 +10,7 @@ import { API, apiTransport } from "../lib/api";
  * and the first 200 bytes of the response — so we can finally diagnose
  * "why does this 404 on Android when it doesn't on the web".
  */
-const BUILD_TAG = "BUILD_v17_DataParser_2026-02-22";
+const BUILD_TAG = "BUILD_v18_OfflineFirst_2026-02-22";
 
 const ENDPOINTS = [
   { method: "GET", path: "/engines" },
@@ -26,7 +26,7 @@ export default function Diagnostics() {
   useEffect(() => {
     setInfo({
       build: BUILD_TAG,
-      transport: apiTransport,
+      transport: apiMode,
       platform: safe(() => Capacitor.getPlatform?.()) || "?",
       isNative: !!safe(() => Capacitor.isNativePlatform?.()),
       backendUrl: process.env.REACT_APP_BACKEND_URL || "(empty)",
