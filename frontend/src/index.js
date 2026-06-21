@@ -33,7 +33,7 @@ function showFatalError(err) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
     const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v16_RetryColdStart_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
+    const buildTag = "BUILD_v17_DataParser_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
     const errText = String(err?.message || err || "");
     const isColdStartHint = /\b50[234]\b/.test(errText);
     root.innerHTML = `

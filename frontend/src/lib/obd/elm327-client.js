@@ -92,13 +92,25 @@ export class ELM327Client {
   }
 
   _parseResponse(text, mode = "01", pid = "0C") {
-    const tokens = text.split(/\s+/).filter(Boolean);
+    // Normalize: strip ALL whitespace and uppercase so we can handle both
+    // ATS1 (spaces on, "41 0C 1A F8") and ATS0 (spaces off, "410C1AF8")
+    // responses. Also handles multi-line responses with \r\n by collapsing
+    // them into one continuous hex stream.
+    const stripped = String(text).replace(/[\s>]/g, "").toUpperCase();
+    // Bail on the common error replies before we try to match.
+    if (!stripped || /^NODATA|^STOPPED|^\?/.test(stripped)) return null;
     const expected = (parseInt(mode, 16) + 0x40).toString(16).toUpperCase().padStart(2, "0");
-    const idx = tokens.findIndex((t) => t.toUpperCase() === expected);
+    const marker = expected + pid.toUpperCase().padStart(2, "0");
+    const idx = stripped.indexOf(marker);
     if (idx < 0) return null;
-    const pidByte = tokens[idx + 1]?.toUpperCase();
-    if (pidByte !== pid.toUpperCase()) return null;
-    return tokens.slice(idx + 2).map((t) => parseInt(t, 16)).filter((n) => !Number.isNaN(n));
+    const dataHex = stripped.slice(idx + marker.length);
+    const bytes = [];
+    for (let i = 0; i + 1 < dataHex.length; i += 2) {
+      const b = parseInt(dataHex.slice(i, i + 2), 16);
+      if (Number.isNaN(b)) break;
+      bytes.push(b);
+    }
+    return bytes;
   }
 
   async readRPM()       { const b = this._parseResponse(await this._send("010C"), "01", "0C"); return (!b || b.length < 2) ? null : Math.round(((b[0] * 256) + b[1]) / 4); }
@@ -112,10 +124,17 @@ export class ELM327Client {
 
   async scanDTCs() {
     const r = await this._send("03");
-    const tokens = r.split(/\s+/).filter(Boolean);
-    const idx = tokens.findIndex((t) => t.toUpperCase() === "43");
+    // Same fix as _parseResponse — handle both ATS0 (no spaces) and ATS1.
+    const stripped = String(r).replace(/[\s>]/g, "").toUpperCase();
+    const idx = stripped.indexOf("43");
     if (idx < 0) return [];
-    const data = tokens.slice(idx + 1).map((t) => parseInt(t, 16));
+    const dataHex = stripped.slice(idx + 2);
+    const data = [];
+    for (let i = 0; i + 1 < dataHex.length; i += 2) {
+      const b = parseInt(dataHex.slice(i, i + 2), 16);
+      if (Number.isNaN(b)) break;
+      data.push(b);
+    }
     const codes = [];
     for (let i = 0; i + 1 < data.length; i += 2) {
       if (data[i] === 0 && data[i + 1] === 0) continue;

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { ELM327, DemoFeed, isWebBluetoothSupported, bluetoothUnsupportedReason, isInIframe, kphToMph, cToF, kpaToPsi } from "../lib/elm327";
+import { rememberAdapter, recallAdapter, forgetAdapter } from "../lib/obd/saved-adapter";
 import Gauge from "../components/Gauge";
 import { Button } from "../components/ui/button";
 import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles, ExternalLink } from "lucide-react";
@@ -44,6 +45,20 @@ export default function Dash() {
   // Manual MAC entry (for adapters that don't appear in active discovery)
   const [manualMac, setManualMac] = useState("");
   const [manualInsecure, setManualInsecure] = useState(false);
+  const [rememberMac, setRememberMac] = useState(true);
+  const [savedAdapter, setSavedAdapter] = useState(null);
+
+  // On mount, pre-fill the manual MAC from the last successful adapter.
+  useEffect(() => {
+    let active = true;
+    recallAdapter().then((a) => {
+      if (!active || !a) return;
+      setSavedAdapter(a);
+      setManualMac(a.address);
+      setManualInsecure(!!a.insecure);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (vehicleId) api.getVehicle(vehicleId).then(setVehicle).catch(() => toast.error("Vehicle not found"));
@@ -74,6 +89,12 @@ export default function Dash() {
         feedRef.current = elm;
         setAdapterName(info?.name || "ELM327");
         toast.success(`Connected: ${info?.name || "ELM327"}`);
+        // Cache MAC for next launch (only if user opted in OR they reused a saved one)
+        if (btOpts.address && (rememberMac || savedAdapter?.address === btOpts.address)) {
+          rememberAdapter({ address: btOpts.address, name: info?.name, insecure: !!btOpts.insecure })
+            .then((a) => setSavedAdapter(a || { address: btOpts.address, name: info?.name, insecure: !!btOpts.insecure }))
+            .catch(() => {});
+        }
       } else {
         feedRef.current = new DemoFeed();
         setAdapterName("DEMO_MODE");
@@ -276,7 +297,12 @@ export default function Dash() {
             setManualMac={setManualMac}
             manualInsecure={manualInsecure}
             setManualInsecure={setManualInsecure}
+            rememberMac={rememberMac}
+            setRememberMac={setRememberMac}
+            savedAdapter={savedAdapter}
             onManualConnect={() => start("bluetooth", { address: manualMac.trim(), insecure: manualInsecure })}
+            onQuickReconnect={() => savedAdapter && start("bluetooth", { address: savedAdapter.address, insecure: savedAdapter.insecure })}
+            onForgetAdapter={async () => { await forgetAdapter(); setSavedAdapter(null); toast.success("Saved adapter cleared"); }}
           />
         ) : (
           <>
@@ -425,7 +451,7 @@ function ConnectionBadge({ mode, adapter }) {
   );
 }
 
-function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, manualInsecure, setManualInsecure, onManualConnect }) {
+function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, manualInsecure, setManualInsecure, rememberMac, setRememberMac, savedAdapter, onManualConnect, onQuickReconnect, onForgetAdapter }) {
   const framed = isInIframe();
   const isNative = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
   return (
@@ -434,6 +460,13 @@ function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, ma
       <div className="border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
         <Smartphone className="w-10 h-10 text-cyan-400 mx-auto" />
         <h2 className="font-display text-2xl sm:text-3xl text-center mt-4">Connect to OBD-II</h2>
+        {isNative && savedAdapter && (
+          <SavedAdapterCard
+            adapter={savedAdapter}
+            onQuickReconnect={onQuickReconnect}
+            onForget={onForgetAdapter}
+          />
+        )}
         {isNative ? (
           <>
             <p className="text-zinc-400 text-center text-sm mt-2">
@@ -453,6 +486,8 @@ function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, ma
               setManualMac={setManualMac}
               manualInsecure={manualInsecure}
               setManualInsecure={setManualInsecure}
+              rememberMac={rememberMac}
+              setRememberMac={setRememberMac}
               onManualConnect={onManualConnect}
             />
           </>
@@ -484,7 +519,37 @@ function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, ma
   );
 }
 
-function NativeManualConnectPanel({ manualMac, setManualMac, manualInsecure, setManualInsecure, onManualConnect }) {
+function SavedAdapterCard({ adapter, onQuickReconnect, onForget }) {
+  return (
+    <div className="mt-5 border border-emerald-900 bg-emerald-950/20 p-4" data-testid="saved-adapter-card">
+      <div className="flex justify-between items-start gap-3">
+        <div className="min-w-0">
+          <div className="font-mono-data text-[10px] uppercase tracking-widest text-emerald-400 mb-1">
+            LAST_USED_ADAPTER
+          </div>
+          <div className="text-sm text-white truncate">{adapter.name || "ELM327"}</div>
+          <div className="font-mono-data text-[10px] text-emerald-300 mt-0.5">{adapter.address}</div>
+        </div>
+        <button
+          data-testid="forget-adapter-btn"
+          onClick={onForget}
+          className="text-[10px] text-zinc-500 hover:text-red-400 uppercase tracking-widest font-mono-data"
+        >
+          FORGET
+        </button>
+      </div>
+      <Button
+        data-testid="quick-reconnect-btn"
+        onClick={onQuickReconnect}
+        className="w-full mt-3 rounded-none bg-emerald-500 hover:bg-emerald-400 text-black font-bold uppercase tracking-widest text-xs"
+      >
+        <Bluetooth className="w-4 h-4" /> QUICK RECONNECT
+      </Button>
+    </div>
+  );
+}
+
+function NativeManualConnectPanel({ manualMac, setManualMac, manualInsecure, setManualInsecure, rememberMac, setRememberMac, onManualConnect }) {
   const [open, setOpen] = useState(false);
   const macOk = /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(manualMac.trim());
   return (
@@ -524,6 +589,15 @@ function NativeManualConnectPanel({ manualMac, setManualMac, manualInsecure, set
               className="accent-cyan-500"
             />
             Use <span className="text-amber-400">insecure</span> RFCOMM socket (try this if connect fails — common with cheap ELM327 clones)
+          </label>
+          <label className="flex items-center gap-2 text-[11px] text-zinc-400" data-testid="manual-remember-toggle">
+            <input
+              type="checkbox"
+              checked={rememberMac}
+              onChange={(e) => setRememberMac(e.target.checked)}
+              className="accent-cyan-500"
+            />
+            Remember this adapter for next time (1-tap reconnect)
           </label>
           <Button
             data-testid="manual-connect-btn"
