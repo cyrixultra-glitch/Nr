@@ -194,12 +194,20 @@ try {
   console.warn("hash reset failed:", err);
 }
 
+// Build-time platform flag. The Android Capacitor CI sets
+// REACT_APP_PLATFORM=android in frontend/.env before `yarn build`, which CRA
+// substitutes into the bundle at compile time. We use this instead of the
+// runtime isNativeCapacitor() guard because the runtime check happens AFTER
+// the SW-registration code runs — the Capacitor global isn't installed
+// until later in the boot sequence, so a race could let the SW slip in.
+const IS_ANDROID_BUILD = process.env.REACT_APP_PLATFORM === "android";
+
 // Belt-and-suspenders: if a previous PWA install left a service worker
 // registered, kill it on every native launch. SW + Capacitor's HTTP bridge
 // can interact in surprising ways and we never want SW intercepting
 // requests inside the APK.
 try {
-  if (isNativeCapacitor() && "serviceWorker" in navigator) {
+  if ((IS_ANDROID_BUILD || isNativeCapacitor()) && "serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations?.()
       .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
       .catch(() => {});
@@ -222,9 +230,11 @@ try {
 }
 
 // Register service worker for PWA install + offline shell — but NEVER inside
-// the Capacitor native shell (the APK already contains everything; SW would
-// just shadow / break the bundled assets).
+// the Capacitor native shell. We use the BUILD-TIME flag (REACT_APP_PLATFORM)
+// so that even if isNativeCapacitor() hasn't initialised yet, the SW
+// registration code is dead-stripped from the Android bundle entirely.
 if (
+  !IS_ANDROID_BUILD &&
   !isNativeCapacitor() &&
   "serviceWorker" in navigator &&
   (process.env.NODE_ENV === "production" || process.env.REACT_APP_ENABLE_SW === "true")
