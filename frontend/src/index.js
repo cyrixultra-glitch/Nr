@@ -33,7 +33,7 @@ function showFatalError(err) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
     const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v19_OfflineFirst_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
+    const buildTag = "BUILD_v20_NoPrefs_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
     const errText = String(err?.message || err || "");
     const isColdStartHint = /\b50[234]\b/.test(errText);
     root.innerHTML = `
@@ -162,8 +162,28 @@ function diagRow(transport, method, url, status, ms, body, headers) {
     </div>`;
 }
 
-window.addEventListener("error", (e) => showFatalError(e.error || e.message));
-window.addEventListener("unhandledrejection", (e) => showFatalError(e.reason));
+// Filter benign errors that shouldn't take down the whole app:
+//   - Unregistered Capacitor plugin proxies throw "X.then() is not
+//     implemented on android" — but every call site of ours already has a
+//     try/catch fallback. If one slips through we still don't want the
+//     fatal-error overlay to hide a working app.
+//   - ResizeObserver loop limit / chunk load notifications.
+function isBenign(err) {
+  const msg = String(err?.message || err || "");
+  if (/is not implemented on (android|ios|web)/i.test(msg)) return true;
+  if (/ResizeObserver loop/i.test(msg)) return true;
+  return false;
+}
+
+window.addEventListener("error", (e) => {
+  const err = e.error || e.message;
+  if (isBenign(err)) { console.warn("[benign error suppressed]", err); return; }
+  showFatalError(err);
+});
+window.addEventListener("unhandledrejection", (e) => {
+  if (isBenign(e.reason)) { console.warn("[benign rejection suppressed]", e.reason); e.preventDefault?.(); return; }
+  showFatalError(e.reason);
+});
 
 // Diagnostic boot indicator — visible in the top-left corner for 8s after
 // index.js runs. If you see "BOOT_OK", JS loaded. If you DON'T, the bundle
@@ -174,7 +194,7 @@ try {
   bootEl.style.cssText = "position:fixed;top:8px;left:8px;background:#06B6D4;color:#000;padding:4px 8px;font-family:monospace;font-size:10px;font-weight:bold;letter-spacing:1px;z-index:99999;";
   const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
   const backend = process.env.REACT_APP_BACKEND_URL || "(empty)";
-  bootEl.textContent = `BOOT_OK · BUILD_v19_OfflineFirst · ${platform}`;
+  bootEl.textContent = `BOOT_OK · BUILD_v20_NoPrefs · ${platform}`;
   document.body.appendChild(bootEl);
   setTimeout(() => { try { bootEl.remove(); } catch { /* nothing */ } }, 8000);
 } catch (err) {

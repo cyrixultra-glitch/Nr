@@ -51,12 +51,14 @@ export default function Dash() {
   // On mount, pre-fill the manual MAC from the last successful adapter.
   useEffect(() => {
     let active = true;
-    recallAdapter().then((a) => {
-      if (!active || !a) return;
-      setSavedAdapter(a);
-      setManualMac(a.address);
-      setManualInsecure(!!a.insecure);
-    });
+    recallAdapter()
+      .then((a) => {
+        if (!active || !a) return;
+        setSavedAdapter(a);
+        setManualMac(a.address);
+        setManualInsecure(!!a.insecure);
+      })
+      .catch((err) => console.warn("recallAdapter failed (non-fatal):", err));
     return () => { active = false; };
   }, []);
 

@@ -1,61 +1,53 @@
 /**
- * Persistent storage for "last successful OBD adapter" — uses Capacitor
- * Preferences on native, falls back to localStorage on web. Lets users
- * paste their iCar Pro MAC once, then auto-reconnect on every subsequent
- * app launch without re-typing it.
+ * Persistent storage for "last successful OBD adapter".
+ *
+ * Uses ONLY localStorage — which is durable across app restarts in the
+ * Capacitor Android WebView. We previously also tried @capacitor/preferences
+ * but it caused a "Preferences.then() is not implemented on android" startup
+ * crash when the plugin wasn't fully registered in the native bundle, and
+ * we don't need cross-WebView persistence for a single small JSON blob.
  */
 
 const KEY = "f150tune.lastAdapter";
 
-let _prefs = null;
-async function loadPrefs() {
-  if (_prefs !== null) return _prefs;
+function read() {
   try {
-    const mod = await import("@capacitor/preferences");
-    _prefs = mod.Preferences;
+    const v = window.localStorage?.getItem(KEY);
+    return v ? JSON.parse(v) : null;
   } catch {
-    _prefs = false;
+    return null;
   }
-  return _prefs;
+}
+
+function write(value) {
+  try {
+    window.localStorage?.setItem(KEY, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clear() {
+  try { window.localStorage?.removeItem(KEY); } catch { /* ignore */ }
 }
 
 export async function rememberAdapter(adapter) {
-  if (!adapter?.address) return;
-  const payload = JSON.stringify({
+  if (!adapter?.address) return null;
+  const record = {
     address: adapter.address,
     name: adapter.name || adapter.address,
     insecure: !!adapter.insecure,
     at: Date.now(),
-  });
-  try {
-    const p = await loadPrefs();
-    if (p) {
-      await p.set({ key: KEY, value: payload });
-      return;
-    }
-  } catch { /* fall through to localStorage */ }
-  try { window.localStorage?.setItem(KEY, payload); } catch { /* ignore */ }
+  };
+  write(record);
+  return record;
 }
 
 export async function recallAdapter() {
-  try {
-    const p = await loadPrefs();
-    if (p) {
-      const { value } = await p.get({ key: KEY });
-      if (value) return JSON.parse(value);
-    }
-  } catch { /* fall through */ }
-  try {
-    const v = window.localStorage?.getItem(KEY);
-    if (v) return JSON.parse(v);
-  } catch { /* ignore */ }
-  return null;
+  return read();
 }
 
 export async function forgetAdapter() {
-  try {
-    const p = await loadPrefs();
-    if (p) await p.remove({ key: KEY });
-  } catch { /* ignore */ }
-  try { window.localStorage?.removeItem(KEY); } catch { /* ignore */ }
+  clear();
 }
