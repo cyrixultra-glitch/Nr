@@ -76,8 +76,8 @@ export default function Diagnostics() {
         {results.length === 0 && (
           <div style={S.dim}>No results yet.</div>
         )}
-        {results.map((r, i) => (
-          <ResultRow key={i} r={r} />
+        {results.map((r) => (
+          <ResultRow key={`${r.transport}|${r.url}|${r.ms}`} r={r} />
         ))}
       </Section>
 

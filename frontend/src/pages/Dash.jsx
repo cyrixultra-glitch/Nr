@@ -757,7 +757,7 @@ function BluetoothLog({ log }) {
       <div className="font-mono-data text-[10px] leading-snug max-h-48 overflow-y-auto">
         {log.map((e, i) => (
           <div
-            key={i}
+            key={`${e.t}-${i}-${e.msg?.slice(0, 12)}`}
             className={
               e.level === "error" ? "text-red-400" :
               e.level === "warn"  ? "text-amber-400" :

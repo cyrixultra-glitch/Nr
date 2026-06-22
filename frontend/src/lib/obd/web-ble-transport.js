@@ -87,7 +87,7 @@ export class WebBleTransport extends BaseTransport {
   }
 
   async disconnect() {
-    try { if (this.device?.gatt?.connected) this.device.gatt.disconnect(); } catch { /* gatt may already be closed */ }
+    try { if (this.device?.gatt?.connected) this.device.gatt.disconnect(); } catch (err) { console.debug("[web-ble] gatt already closed:", err?.message); }
     this.connected = false;
   }
 }

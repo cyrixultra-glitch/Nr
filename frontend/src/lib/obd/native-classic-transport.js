@@ -146,10 +146,10 @@ export class NativeClassicTransport extends BaseTransport {
   async disconnect() {
     try {
       const { bt } = await loadPlugin();
-      try { await this._listener?.remove?.(); } catch { /* listener already gone */ }
+      try { await this._listener?.remove?.(); } catch (err) { console.debug("[classic-bt] listener already gone:", err?.message); }
       this._listener = null;
       if (this.address) {
-        try { await bt.stopNotifications({ address: this.address }); } catch { /* not subscribed */ }
+        try { await bt.stopNotifications({ address: this.address }); } catch (err) { console.debug("[classic-bt] stopNotifications no-op:", err?.message); }
         await bt.disconnect({ address: this.address });
       }
     } catch (err) {

@@ -154,8 +154,8 @@ export async function importFromBackendOnce(network) {
   // responded — even with empty arrays — meaning the backend was reachable.
   let vehiclesOk = false, tunesOk = false;
   let vs = [], ts = [];
-  try { vs = await network.fetchVehicles(); vehiclesOk = true; } catch { /* retry next launch */ }
-  try { ts = await network.fetchTunes(); tunesOk = true; } catch { /* retry next launch */ }
+  try { vs = await network.fetchVehicles(); vehiclesOk = true; } catch (err) { console.debug("[local-db] fetchVehicles deferred:", err?.message); }
+  try { ts = await network.fetchTunes(); tunesOk = true; } catch (err) { console.debug("[local-db] fetchTunes deferred:", err?.message); }
 
   if (!vehiclesOk && !tunesOk) {
     return { imported: false, reason: "network-unreachable" };

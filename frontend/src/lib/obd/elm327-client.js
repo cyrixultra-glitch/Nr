@@ -151,7 +151,7 @@ export class ELM327Client {
   async clearDTCs() { await this._send("04"); return true; }
 
   async disconnect() {
-    try { await this.transport?.disconnect?.(); } catch { /* swallow — already disconnecting */ }
+    try { await this.transport?.disconnect?.(); } catch (err) { console.debug("[elm327] disconnect non-fatal:", err?.message); }
     this.connected = false;
   }
 }
