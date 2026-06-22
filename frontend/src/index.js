@@ -33,7 +33,7 @@ function showFatalError(err) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
     const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v18_OfflineFirst_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
+    const buildTag = "BUILD_v19_OfflineFirst_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
     const errText = String(err?.message || err || "");
     const isColdStartHint = /\b50[234]\b/.test(errText);
     root.innerHTML = `
@@ -174,7 +174,7 @@ try {
   bootEl.style.cssText = "position:fixed;top:8px;left:8px;background:#06B6D4;color:#000;padding:4px 8px;font-family:monospace;font-size:10px;font-weight:bold;letter-spacing:1px;z-index:99999;";
   const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
   const backend = process.env.REACT_APP_BACKEND_URL || "(empty)";
-  bootEl.textContent = `BOOT_OK · BUILD_v18_OfflineFirst · ${platform}`;
+  bootEl.textContent = `BOOT_OK · BUILD_v19_OfflineFirst · ${platform}`;
   document.body.appendChild(bootEl);
   setTimeout(() => { try { bootEl.remove(); } catch { /* nothing */ } }, 8000);
 } catch (err) {

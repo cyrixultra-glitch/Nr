@@ -131,23 +131,43 @@ export async function setMeta(key, value) {
 }
 
 // ── ONE-TIME MIGRATION ──────────────────────────────────────────────────────
-// On first launch (in any environment), try to pull existing vehicles & tunes
-// from the backend so the user doesn't lose data created via the web. Only
-// runs ONCE — the flag is stored in meta after success.
+// On every launch, try to pull existing vehicles & tunes from the backend
+// IF and only if our local DB is empty. As soon as the backend is reachable
+// once (even briefly) we copy everything in and flip the "done" flag —
+// after that we never call out again. If we never get a successful sync,
+// the user just creates tunes locally; we'll re-try on the next launch.
 export async function importFromBackendOnce(network) {
   const done = await getMeta("backend_import_done");
   if (done) return { imported: false, reason: "already-imported" };
-  try {
-    const [vs, ts] = await Promise.all([
-      network.fetchVehicles().catch(() => []),
-      network.fetchTunes().catch(() => []),
-    ]);
-    for (const v of vs) await set(v.id, v, VEHICLE_STORE);
-    for (const t of ts) await set(t.id, t, TUNE_STORE);
-    await setMeta("backend_import_done", { at: nowIso(), vehicles: vs.length, tunes: ts.length });
-    return { imported: true, vehicles: vs.length, tunes: ts.length };
-  } catch (err) {
-    // Backend unreachable — totally fine, we'll just start fresh locally.
-    return { imported: false, reason: "network-unreachable", error: err?.message };
+
+  // If the user already has local data (created in-app while offline),
+  // don't try to merge from the backend — local is the source of truth.
+  const existingTuneKeys = await keys(TUNE_STORE);
+  const existingVehicleKeys = await keys(VEHICLE_STORE);
+  if (existingTuneKeys.length > 0 || existingVehicleKeys.length > 0) {
+    await setMeta("backend_import_done", { at: nowIso(), reason: "local-data-present" });
+    return { imported: false, reason: "local-data-present" };
   }
+
+  // Track success per endpoint so we don't permanently give up on a single
+  // transient failure. We only set the "done" flag when BOTH endpoints
+  // responded — even with empty arrays — meaning the backend was reachable.
+  let vehiclesOk = false, tunesOk = false;
+  let vs = [], ts = [];
+  try { vs = await network.fetchVehicles(); vehiclesOk = true; } catch { /* retry next launch */ }
+  try { ts = await network.fetchTunes(); tunesOk = true; } catch { /* retry next launch */ }
+
+  if (!vehiclesOk && !tunesOk) {
+    return { imported: false, reason: "network-unreachable" };
+  }
+
+  for (const v of vs) await set(v.id, v, VEHICLE_STORE);
+  for (const t of ts) await set(t.id, t, TUNE_STORE);
+  await setMeta("backend_import_done", {
+    at: nowIso(),
+    vehicles: vs.length,
+    tunes: ts.length,
+    partial: !(vehiclesOk && tunesOk),
+  });
+  return { imported: true, vehicles: vs.length, tunes: ts.length };
 }
