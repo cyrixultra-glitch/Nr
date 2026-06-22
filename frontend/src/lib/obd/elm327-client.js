@@ -58,17 +58,30 @@ export class ELM327Client {
 
   async _send(cmd) {
     if (!this.connected) throw new Error("Not connected");
-    return new Promise((resolve, reject) => {
-      this._buffer = "";
-      this._waiting = {
-        resolve, reject,
-        timer: setTimeout(() => {
-          this._waiting = null;
-          reject(new Error(`ELM read timeout (${cmd})`));
-        }, READ_TIMEOUT_MS),
-      };
-      this.transport.write(cmd + "\r").catch(reject);
-    });
+    // Serialize — ELM327 is a half-duplex serial device. If two callers
+    // hit _send concurrently they'd both write commands AND overwrite
+    // _waiting, so only one would ever resolve (the others timeout) and
+    // the ELM would receive garbled concatenated commands. This queue
+    // forces strict request-response order.
+    const prev = this._txQueue || Promise.resolve();
+    let release;
+    this._txQueue = new Promise((r) => { release = r; });
+    await prev;
+    try {
+      return await new Promise((resolve, reject) => {
+        this._buffer = "";
+        this._waiting = {
+          resolve, reject,
+          timer: setTimeout(() => {
+            this._waiting = null;
+            reject(new Error(`ELM read timeout (${cmd})`));
+          }, READ_TIMEOUT_MS),
+        };
+        this.transport.write(cmd + "\r").catch(reject);
+      });
+    } finally {
+      release();
+    }
   }
 
   async _init() {
@@ -128,21 +141,26 @@ export class ELM327Client {
     const stripped = String(r).replace(/[\s>]/g, "").toUpperCase();
     const idx = stripped.indexOf("43");
     if (idx < 0) return [];
+    // Bytes after "43": on CAN/ISO-15765 (every OBD-II car from 2008+) the
+    // first byte is the COUNT of stored DTCs, NOT part of a code. Skipping
+    // this byte is critical — otherwise codes get shifted one position and
+    // P0420 reads as P0204 (real bug from a Ford F-150 user).
     const dataHex = stripped.slice(idx + 2);
-    const data = [];
-    for (let i = 0; i + 1 < dataHex.length; i += 2) {
-      const b = parseInt(dataHex.slice(i, i + 2), 16);
-      if (Number.isNaN(b)) break;
-      data.push(b);
-    }
+    if (dataHex.length < 2) return [];
+    const count = parseInt(dataHex.slice(0, 2), 16);
+    if (Number.isNaN(count) || count === 0) return [];
+    const codesHex = dataHex.slice(2);
     const codes = [];
-    for (let i = 0; i + 1 < data.length; i += 2) {
-      if (data[i] === 0 && data[i + 1] === 0) continue;
-      const letter = ["P", "C", "B", "U"][(data[i] & 0xC0) >> 6];
-      const d1 = (data[i] & 0x30) >> 4;
-      const d2 = data[i] & 0x0F;
-      const d3 = (data[i + 1] & 0xF0) >> 4;
-      const d4 = data[i + 1] & 0x0F;
+    for (let i = 0; i + 3 < codesHex.length && codes.length < count; i += 4) {
+      const b1 = parseInt(codesHex.slice(i, i + 2), 16);
+      const b2 = parseInt(codesHex.slice(i + 2, i + 4), 16);
+      if (Number.isNaN(b1) || Number.isNaN(b2)) break;
+      if (b1 === 0 && b2 === 0) continue;
+      const letter = ["P", "C", "B", "U"][(b1 & 0xC0) >> 6];
+      const d1 = (b1 & 0x30) >> 4;
+      const d2 = b1 & 0x0F;
+      const d3 = (b2 & 0xF0) >> 4;
+      const d4 = b2 & 0x0F;
       codes.push(`${letter}${d1}${d2.toString(16)}${d3.toString(16)}${d4.toString(16)}`.toUpperCase());
     }
     return codes;

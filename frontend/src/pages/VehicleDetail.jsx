@@ -34,16 +34,26 @@ export default function VehicleDetail() {
   const stockUploadRef = useRef(null);
 
   const load = useCallback(async () => {
-    const [v, t, dl, sf, e, c] = await Promise.all([
+    // Local-first calls (must succeed): vehicle, tunes, engines, catalog.
+    // Network-required calls (datalogs, stock files) are wrapped in
+    // .catch(()=>[]) so a backend outage doesn't kill the whole detail
+    // page — those sections just show empty + a "cloud unreachable" hint.
+    const [v, t, e, c] = await Promise.all([
       api.getVehicle(id),
       api.listTunes(id),
-      api.listDatalogs(id),
-      api.listStockFiles(id),
       api.listEngines(),
       api.listVehicleCatalog(),
     ]);
-    setVehicle(v); setTunes(t); setDatalogs(dl); setStockFiles(sf);
-    setEngines(e); setCatalog(c);
+    setVehicle(v); setTunes(t); setEngines(e); setCatalog(c);
+    // These two can 404 when offline / preview unreachable — don't block.
+    api.listDatalogs(id).then(setDatalogs).catch((err) => {
+      console.debug("[vehicle-detail] datalogs unreachable:", err?.message);
+      setDatalogs([]);
+    });
+    api.listStockFiles(id).then(setStockFiles).catch((err) => {
+      console.debug("[vehicle-detail] stock files unreachable:", err?.message);
+      setStockFiles([]);
+    });
   }, [id]);
 
   useEffect(() => { load(); }, [load]);

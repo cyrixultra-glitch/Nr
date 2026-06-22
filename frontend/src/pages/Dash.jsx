@@ -132,16 +132,18 @@ export default function Dash() {
     while (!stopRef.current && feedRef.current) {
       try {
         if (feedRef.current.tick) feedRef.current.tick();
-        const [rpm, speedK, coolantC, iatC, tps, mafGs, mapK, batV] = await Promise.all([
-          safe(() => feedRef.current.readRPM()),
-          safe(() => feedRef.current.readSpeedKph()),
-          safe(() => feedRef.current.readCoolantC()),
-          safe(() => feedRef.current.readIATC()),
-          safe(() => feedRef.current.readTPS()),
-          safe(() => feedRef.current.readMAFgs()),
-          safe(() => feedRef.current.readMAPkpa()),
-          safe(() => feedRef.current.readBatteryV()),
-        ]);
+        // ELM327 is half-duplex serial — read one PID at a time.
+        // The queue inside _send() also enforces this, but explicit
+        // sequential awaits here make the intent obvious and let each
+        // read fail independently without blocking the others.
+        const rpm      = await safe(() => feedRef.current.readRPM());
+        const speedK   = await safe(() => feedRef.current.readSpeedKph());
+        const coolantC = await safe(() => feedRef.current.readCoolantC());
+        const iatC     = await safe(() => feedRef.current.readIATC());
+        const tps      = await safe(() => feedRef.current.readTPS());
+        const mafGs    = await safe(() => feedRef.current.readMAFgs());
+        const mapK     = await safe(() => feedRef.current.readMAPkpa());
+        const batV     = await safe(() => feedRef.current.readBatteryV());
         const sample = {
           rpm,
           speed: kphToMph(speedK),
