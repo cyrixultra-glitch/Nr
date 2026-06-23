@@ -95,7 +95,7 @@ async function nativeRequest(method, path, { params, headers, data } = {}) {
       err.cause = e;
       throw err;
     }
-    if ([502, 503, 504].includes(resp.status) && attempt === 0) {
+    if ([404, 502, 503, 504].includes(resp.status) && attempt === 0) {
       await new Promise((r) => setTimeout(r, 1500));
       continue;
     }
@@ -120,8 +120,10 @@ http.interceptors.response.use(
     const cfg = error?.config || {};
     const status = error?.response?.status;
     // One automatic retry for transient gateway errors — Emergent preview
-    // pods can cold-start, briefly serving 502/503/504 from Cloudflare.
-    if ([502, 503, 504].includes(status) && !cfg.__retried) {
+    // pods can cold-start, briefly serving 502/503/504 from Cloudflare AND
+    // sometimes a 404 "page not found" from the load balancer when no
+    // backend is registered yet during pod startup. Treat 404 the same way.
+    if ([404, 502, 503, 504].includes(status) && !cfg.__retried) {
       cfg.__retried = true;
       await new Promise((r) => setTimeout(r, 1500));
       return http.request(cfg);
