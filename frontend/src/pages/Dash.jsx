@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { ELM327, DemoFeed, isWebBluetoothSupported, bluetoothUnsupportedReason, isInIframe, kphToMph, cToF, kpaToPsi } from "../lib/elm327";
 import { rememberAdapter, recallAdapter, forgetAdapter } from "../lib/obd/saved-adapter";
+import { listPairedBluetoothDevices, discoverUnpairedBluetoothDevices } from "../lib/obd";
 import Gauge from "../components/Gauge";
 import { Button } from "../components/ui/button";
 import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles, ExternalLink } from "lucide-react";
@@ -47,8 +48,13 @@ export default function Dash() {
   const [manualInsecure, setManualInsecure] = useState(false);
   const [rememberMac, setRememberMac] = useState(true);
   const [savedAdapter, setSavedAdapter] = useState(null);
+  // Paired Bluetooth devices (Android only)
+  const [pairedDevices, setPairedDevices] = useState(null);  // null = not loaded, [] = loaded but empty
+  const [scanInProgress, setScanInProgress] = useState(false);
+  const [scanError, setScanError] = useState(null);
 
-  // On mount, pre-fill the manual MAC from the last successful adapter.
+  // On mount, pre-fill the manual MAC from the last successful adapter
+  // AND auto-load paired Bluetooth devices on native so the user just taps to connect.
   useEffect(() => {
     let active = true;
     recallAdapter()
@@ -59,8 +65,55 @@ export default function Dash() {
         setManualInsecure(!!a.insecure);
       })
       .catch((err) => console.warn("recallAdapter failed (non-fatal):", err));
+    // Auto-enumerate paired devices on native.
+    const isNative = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
+    if (isNative) {
+      listPairedBluetoothDevices()
+        .then((devs) => { if (active) setPairedDevices(devs || []); })
+        .catch((err) => {
+          if (!active) return;
+          console.warn("[dash] listPairedBluetoothDevices failed:", err);
+          setScanError(err?.message || "Couldn't list paired devices");
+          setPairedDevices([]);
+        });
+    }
     return () => { active = false; };
   }, []);
+
+  const refreshPaired = async () => {
+    setScanError(null);
+    setPairedDevices(null);
+    try {
+      const devs = await listPairedBluetoothDevices();
+      setPairedDevices(devs || []);
+    } catch (err) {
+      setScanError(err?.message || "Failed to list paired devices");
+      setPairedDevices([]);
+    }
+  };
+
+  const scanNearby = async () => {
+    setScanInProgress(true);
+    setScanError(null);
+    try {
+      // Start with empty list, accumulate via callback
+      const found = [];
+      await discoverUnpairedBluetoothDevices((d) => {
+        if (!found.some((x) => x.address === d.address)) found.push(d);
+      });
+      // After scan completes, refresh paired list (newly-paired devices show up here)
+      const paired = await listPairedBluetoothDevices();
+      const merged = [...paired];
+      for (const d of found) {
+        if (!merged.some((x) => x.address === d.address)) merged.push({ ...d, unpaired: true });
+      }
+      setPairedDevices(merged);
+    } catch (err) {
+      setScanError(err?.message || "Scan failed");
+    } finally {
+      setScanInProgress(false);
+    }
+  };
 
   useEffect(() => {
     if (vehicleId) api.getVehicle(vehicleId).then(setVehicle).catch(() => toast.error("Vehicle not found"));
@@ -304,6 +357,12 @@ export default function Dash() {
             rememberMac={rememberMac}
             setRememberMac={setRememberMac}
             savedAdapter={savedAdapter}
+            pairedDevices={pairedDevices}
+            scanInProgress={scanInProgress}
+            scanError={scanError}
+            onRefreshPaired={refreshPaired}
+            onScanNearby={scanNearby}
+            onDevicePick={(d) => start("bluetooth", { address: d.address, name: d.name })}
             onManualConnect={() => start("bluetooth", { address: manualMac.trim(), insecure: manualInsecure })}
             onQuickReconnect={() => savedAdapter && start("bluetooth", { address: savedAdapter.address, insecure: savedAdapter.insecure })}
             onForgetAdapter={async () => { await forgetAdapter(); setSavedAdapter(null); toast.success("Saved adapter cleared"); }}
@@ -455,7 +514,7 @@ function ConnectionBadge({ mode, adapter }) {
   );
 }
 
-function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, manualInsecure, setManualInsecure, rememberMac, setRememberMac, savedAdapter, onManualConnect, onQuickReconnect, onForgetAdapter }) {
+function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, manualInsecure, setManualInsecure, rememberMac, setRememberMac, savedAdapter, pairedDevices, scanInProgress, scanError, onRefreshPaired, onScanNearby, onDevicePick, onManualConnect, onQuickReconnect, onForgetAdapter }) {
   const framed = isInIframe();
   const isNative = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
   return (
@@ -469,6 +528,16 @@ function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, ma
             adapter={savedAdapter}
             onQuickReconnect={onQuickReconnect}
             onForget={onForgetAdapter}
+          />
+        )}
+        {isNative && (
+          <PairedDevicesPicker
+            devices={pairedDevices}
+            scanInProgress={scanInProgress}
+            scanError={scanError}
+            onRefresh={onRefreshPaired}
+            onScanNearby={onScanNearby}
+            onPick={onDevicePick}
           />
         )}
         {isNative ? (
@@ -518,6 +587,96 @@ function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, ma
           NOTE — only generic OBD-II Mode 01 PIDs are universally readable. Ford-specific (knock retard, AFR, trans temp) require
           Mode 22 PIDs that vary by year and may need FORScan.
         </div>
+      </div>
+    </div>
+  );
+}
+
+function PairedDevicesPicker({ devices, scanInProgress, scanError, onRefresh, onScanNearby, onPick }) {
+  const isLoading = devices === null;
+  const isEmpty = Array.isArray(devices) && devices.length === 0;
+  return (
+    <div className="mt-5 border border-zinc-800 bg-zinc-950" data-testid="paired-devices-picker">
+      <div className="px-4 py-3 border-b border-zinc-900 flex items-center justify-between">
+        <div>
+          <div className="font-mono-data text-[10px] uppercase tracking-widest text-cyan-400">
+            BLUETOOTH_DEVICES
+          </div>
+          <div className="text-xs text-zinc-500 mt-0.5">
+            Tap your OBD-II adapter to connect.
+          </div>
+        </div>
+        <div className="flex gap-1.5">
+          <button
+            data-testid="refresh-paired-btn"
+            onClick={onRefresh}
+            disabled={isLoading}
+            className="text-[10px] text-zinc-400 hover:text-cyan-400 uppercase tracking-widest font-mono-data px-2 py-1 border border-zinc-800 disabled:opacity-40"
+          >
+            {isLoading ? "..." : "REFRESH"}
+          </button>
+        </div>
+      </div>
+
+      {isLoading && (
+        <div className="px-4 py-6 text-center text-xs text-zinc-500 font-mono-data">
+          Looking for paired devices…
+        </div>
+      )}
+
+      {!isLoading && isEmpty && !scanError && (
+        <div className="px-4 py-5 text-center">
+          <div className="text-zinc-400 text-sm">No paired Bluetooth devices found.</div>
+          <div className="text-zinc-600 text-xs mt-2 leading-relaxed">
+            Open Android Settings → Bluetooth, pair your OBD-II adapter
+            (PIN <code className="text-cyan-300">1234</code> or <code className="text-cyan-300">0000</code>),
+            then tap REFRESH above. Or scan for nearby unpaired devices ↓
+          </div>
+        </div>
+      )}
+
+      {scanError && (
+        <div className="px-4 py-3 border-b border-zinc-900 bg-red-950/40 text-red-300 text-xs font-mono-data">
+          {scanError}
+        </div>
+      )}
+
+      {!isLoading && devices?.length > 0 && (
+        <div className="divide-y divide-zinc-900">
+          {devices.map((d) => {
+            const isObd = /(elm|obd|icar|vgate|vlinker|obdii|bluedriver|veepeak)/i.test(d.name || "");
+            return (
+              <button
+                key={d.address}
+                type="button"
+                data-testid={`device-${d.address}`}
+                onClick={() => onPick(d)}
+                className="w-full text-left px-4 py-3 hover:bg-cyan-950/30 transition-colors flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm text-white truncate flex items-center gap-2">
+                    {d.name || "Unknown Device"}
+                    {isObd && <span className="text-[9px] text-emerald-400 border border-emerald-900 bg-emerald-950/50 px-1.5 py-0.5 uppercase tracking-widest">OBD</span>}
+                    {d.unpaired && <span className="text-[9px] text-amber-400 border border-amber-900 bg-amber-950/50 px-1.5 py-0.5 uppercase tracking-widest">UNPAIRED</span>}
+                  </div>
+                  <div className="text-[10px] font-mono-data text-zinc-500 mt-0.5">{d.address}</div>
+                </div>
+                <Bluetooth className="w-4 h-4 text-cyan-400 shrink-0" />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="px-4 py-3 border-t border-zinc-900">
+        <button
+          data-testid="scan-nearby-btn"
+          onClick={onScanNearby}
+          disabled={scanInProgress}
+          className="w-full text-xs font-mono-data uppercase tracking-widest text-cyan-300 border border-cyan-900 hover:bg-cyan-950/40 py-2 disabled:opacity-50"
+        >
+          {scanInProgress ? "SCANNING (UP TO 12s)…" : "SCAN FOR NEARBY UNPAIRED DEVICES"}
+        </button>
       </div>
     </div>
   );

@@ -1,160 +1,198 @@
 /**
- * Native Bluetooth Classic (SPP / RFCOMM) transport — Android only.
+ * Native Bluetooth Classic transport — uses the Glavotaner
+ * `bluetooth-serial` Capacitor plugin (fork of don/BluetoothSerial) which
+ * exposes both `list()` (paired/bonded devices) and `discoverUnpaired()`
+ * (active discovery). That's the key reason we use this plugin over
+ * @e-is/capacitor-bluetooth-serial — the previous one couldn't enumerate
+ * already-paired devices like the user's iCar Pro.
  *
- * Uses @e-is/capacitor-bluetooth-serial which proxies to Android's
- * BluetoothSocket. This is THE transport that lets cheap iCar Pro /
- * ELM327 dongles work — the ones browsers can't talk to.
- *
- * Plugin API (verified against v6.0.3):
- *   isEnabled() → { enabled }
- *   enable() / disable()
- *   scan() → { devices: [{ name, address, ... }] }   ← paired devices on Android
- *   connect({ address })
- *   write({ address, value })
- *   startNotifications({ address, delimiter })       ← delimiter splits incoming reads
- *   addListener("onRead", cb({ value }))             ← fires per delimiter chunk
- *   disconnect({ address })
+ * The plugin doesn't have a built-in delimiter-based notification stream,
+ * so we poll `available()` + `read()` at 50ms to drain incoming data and
+ * emit it via the standard transport `onData` callback.
  */
 import { BaseTransport } from "./base-transport";
 
-let _classicRef = null;
+const POLL_INTERVAL_MS = 50;
+const READ_GAP_MS = 30;  // settle time after each read
+
 async function loadPlugin() {
-  if (_classicRef) return _classicRef;
-  const mod = await import("@e-is/capacitor-bluetooth-serial");
-  // IMPORTANT: wrap the Capacitor proxy in a plain object so `await` doesn't
-  // see the proxy's catch-all `.then` and try to recursively await it.
-  _classicRef = { bt: mod.BluetoothSerial };
-  return _classicRef;
+  const mod = await import("bluetooth-serial");
+  return mod.BluetoothSerial;
 }
 
 export class NativeClassicTransport extends BaseTransport {
   constructor() {
-    super();
+    super("native-classic");
     this.address = null;
-    this._listener = null;
-    this.kind = "native-classic";
+    this.name = null;
+    this._pollTimer = null;
+    this._connectionListener = null;
   }
 
-  async isAvailable() {
+  /**
+   * Ensures Bluetooth is on AND we have the runtime SCAN/CONNECT permissions.
+   * Idempotent. Safe to call multiple times.
+   */
+  async ensureReadyForUse() {
+    const bt = await loadPlugin();
+    // Request both perms up-front so neither scan nor connect later fail.
     try {
-      // Just confirm the plugin module is wired up. Don't probe isEnabled()
-      // here — if Bluetooth is OFF or BLUETOOTH_CONNECT permission isn't yet
-      // granted, isEnabled() throws and we'd silently fall back to BLE-only,
-      // which is exactly the bug that prevented Classic adapters from showing.
-      const { bt } = await loadPlugin();
-      return !!bt;
+      await bt.requestPermissions({ permissions: ["scan", "connect"] });
     } catch (err) {
-      this.trace("warn", `Classic plugin not bundled: ${err.message}`);
-      return false;
+      // Older Androids (<12) auto-grant — non-fatal
+      this.trace("warn", `requestPermissions warning: ${err?.message || err}`);
     }
-  }
-
-  async _ensureEnabledAndPermitted() {
-    const { bt } = await loadPlugin();
-    // Always call enable() — its job is to (a) turn BT on if off and
-    // (b) request BLUETOOTH_SCAN / BLUETOOTH_CONNECT permissions if the
-    // app doesn't have them yet. It's a no-op if BT is already on AND
-    // perms are already granted, so it's safe to call unconditionally.
     try {
-      await bt.enable();
+      const en = await bt.isEnabled();
+      if (!en?.isEnabled) {
+        await bt.enable();
+      }
     } catch (err) {
       throw new Error(
-        "Couldn't enable Bluetooth or get permission. Open Android Settings → Apps → F150//TUNE → Permissions and allow Bluetooth + Nearby devices, then try again. (" + (err?.message || err) + ")"
+        "Bluetooth couldn't be enabled. Open Android Settings → Bluetooth and turn it on, then try again. (" + (err?.message || err) + ")"
       );
     }
   }
 
+  /** Returns previously-paired (bonded) Bluetooth devices. */
   async listPairedDevices() {
-    const { bt } = await loadPlugin();
-    // scan() does active discovery — returns devices currently advertising
-    // nearby. Many cheap dongles (iCar Pro BT 3.0 in particular) only show
-    // up here if they're powered AND in discoverable mode, which usually
-    // means they're plugged into the OBD-II port with the ignition ON.
+    await this.ensureReadyForUse();
+    const bt = await loadPlugin();
     try {
-      const res = await bt.scan();
+      const res = await bt.list();
       return res?.devices || [];
     } catch (err) {
-      throw new Error(
-        "Bluetooth scan failed. Check that the adapter is plugged into the OBD-II port and the ignition is ON. If you've already paired it in Android Settings, you can also enter its MAC address manually below. (" + (err?.message || err) + ")"
-      );
+      throw new Error("Couldn't list paired devices: " + (err?.message || err));
+    }
+  }
+
+  /**
+   * Active discovery for NEW (not-yet-paired) devices nearby. May take
+   * up to ~12s on Android. Pass an `onDevice` callback to receive devices
+   * as they're found (otherwise you get the full list at the end).
+   */
+  async discoverUnpaired(onDevice) {
+    await this.ensureReadyForUse();
+    const bt = await loadPlugin();
+    let listener = null;
+    if (typeof onDevice === "function") {
+      listener = await bt.addListener("discoverUnpaired", (ev) => {
+        const devices = ev?.devices || [];
+        devices.forEach(onDevice);
+      });
+    }
+    try {
+      const res = await bt.discoverUnpaired();
+      return res?.devices || [];
+    } finally {
+      try { await listener?.remove?.(); } catch (err) { console.debug("[classic-bt] discover listener cleanup:", err?.message); }
     }
   }
 
   /**
    * @param {object} [opts]
-   *   - address: explicit MAC to skip discovery (quick-reconnect or manual entry)
-   *   - insecure: if true, use connectInsecure (works around some pairing issues
-   *     with cheap ELM327 dongles that report wrong PIN bonding)
+   *   - address: MAC to connect to (required for native classic)
+   *   - name: optional friendly name (logged)
+   *   - insecure: if true, use connectInsecure (works around some pairing
+   *     issues with cheap ELM327 clones with broken SDP)
    */
   async connect(opts = {}) {
-    const { bt } = await loadPlugin();
-    await this._ensureEnabledAndPermitted();
-
-    let target;
-    if (opts.address) {
-      // Quick-reconnect / manual MAC entry — skip discovery entirely.
-      target = { address: opts.address, name: opts.name || opts.address };
-      this.trace("info", `Connecting directly to ${target.name}…`);
-    } else {
-      const paired = await this.listPairedDevices();
-      this.trace("info", `Discovery found ${paired.length} device(s).`);
-
-      const re = /(elm|obd|icar|vgate|vlinker|obdii)/i;
-      target = paired.find((d) => re.test(d.name || "")) || paired[0];
-      if (!target) {
-        throw new Error(
-          "No Bluetooth adapters discovered. Make sure the adapter is plugged into the OBD-II port with the ignition ON, then try again. If it's already paired in Android Settings, tap MANUAL CONNECT below and paste the MAC address from Settings → Bluetooth → (your adapter) → ⚙."
-        );
-      }
-      this.trace("info", `Auto-picked ${target.name || target.address}.`);
+    if (!opts.address) {
+      throw new Error("Native Classic transport requires an address — call listPairedDevices() first and let the user pick one.");
     }
+    await this.ensureReadyForUse();
+    const bt = await loadPlugin();
 
-    const useInsecure = !!opts.insecure;
-    const connectFn = useInsecure ? bt.connectInsecure.bind(bt) : bt.connect.bind(bt);
+    this.trace("info", `Connecting to ${opts.name || opts.address}…`);
+    const connectFn = opts.insecure ? bt.connectInsecure.bind(bt) : bt.connect.bind(bt);
     try {
-      await connectFn({ address: target.address });
+      await connectFn({ address: opts.address });
     } catch (err) {
-      const hint = useInsecure
+      const hint = opts.insecure
         ? ""
-        : " Try MANUAL CONNECT with the 'insecure' option if this is a cheap clone dongle.";
+        : " Try toggling the 'insecure' option if this is a cheap clone dongle.";
       throw new Error(
-        `Couldn't open RFCOMM socket to ${target.name || target.address}. Adapter may not be paired yet — pair it in Android Settings (PIN 1234 or 0000) and retry.${hint} (${err?.message || err})`
+        `Couldn't open RFCOMM to ${opts.name || opts.address}. Adapter may not be paired yet — pair it in Android Settings (PIN 1234 or 0000) and retry.${hint} (${err?.message || err})`
       );
     }
 
-    this.address = target.address;
-    this.name = target.name || "ELM327";
+    this.address = opts.address;
+    this.name = opts.name || "ELM327";
     this.connected = true;
 
-    // Subscribe to incoming data, using ELM327's > prompt as the chunk delimiter
-    await bt.startNotifications({ address: this.address, delimiter: ">" });
-    this._listener = await bt.addListener("onRead", (event) => {
-      const text = event?.value || "";
-      this._emit(text + ">");
-    });
+    // Track unexpected disconnects so the UI can react.
+    try {
+      this._connectionListener = await bt.addListener("connectionChange", (ev) => {
+        this.trace("info", `connectionChange → ${ev?.state}`);
+        if (ev?.state === "NONE") {
+          this.connected = false;
+          this._stopPolling();
+        }
+      });
+    } catch (err) {
+      console.debug("[classic-bt] connectionChange listener unavailable:", err?.message);
+    }
 
-    this.trace("info", "Classic BT connected — listening for data.");
+    // Start polling for incoming bytes. ELM327 responses always terminate
+    // with '>' so we accumulate raw text and let the higher layer split.
+    this._startPolling(bt);
+    this.trace("info", "Classic BT connected — polling for ELM327 responses.");
     return { name: this.name, address: this.address };
   }
 
+  _startPolling(bt) {
+    this._stopPolling();
+    let accum = "";
+    const tick = async () => {
+      if (!this.connected) return;
+      try {
+        const avail = await bt.available();
+        if (avail?.available > 0) {
+          const { data } = await bt.read();
+          if (data) {
+            accum += data;
+            // ELM327 marks end-of-response with '>'. We emit immediately on
+            // every chunk; the ELM327 client buffers internally and acts
+            // when it sees '>'.
+            this._emit(accum);
+            accum = "";
+          }
+        }
+      } catch (err) {
+        console.debug("[classic-bt] poll read error (non-fatal):", err?.message);
+      } finally {
+        this._pollTimer = setTimeout(tick, this.connected ? POLL_INTERVAL_MS : READ_GAP_MS);
+      }
+    };
+    this._pollTimer = setTimeout(tick, POLL_INTERVAL_MS);
+  }
+
+  _stopPolling() {
+    if (this._pollTimer) {
+      clearTimeout(this._pollTimer);
+      this._pollTimer = null;
+    }
+  }
+
   async write(text) {
-    if (!this.address) throw new Error("Not connected");
-    const { bt } = await loadPlugin();
-    await bt.write({ address: this.address, value: text });
+    if (!this.connected) throw new Error("Not connected");
+    const bt = await loadPlugin();
+    await bt.write({ data: text });
   }
 
   async disconnect() {
-    try {
-      const { bt } = await loadPlugin();
-      try { await this._listener?.remove?.(); } catch (err) { console.debug("[classic-bt] listener already gone:", err?.message); }
-      this._listener = null;
-      if (this.address) {
-        try { await bt.stopNotifications({ address: this.address }); } catch (err) { console.debug("[classic-bt] stopNotifications no-op:", err?.message); }
-        await bt.disconnect({ address: this.address });
+    this._stopPolling();
+    try { await this._connectionListener?.remove?.(); } catch (err) { console.debug("[classic-bt] listener already gone:", err?.message); }
+    this._connectionListener = null;
+    if (this.connected) {
+      try {
+        const bt = await loadPlugin();
+        await bt.disconnect();
+      } catch (err) {
+        console.debug("[classic-bt] disconnect non-fatal:", err?.message);
       }
-    } catch (err) {
-      this.trace("warn", `Disconnect error: ${err.message}`);
     }
     this.connected = false;
+    this.address = null;
   }
 }

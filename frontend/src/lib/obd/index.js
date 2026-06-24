@@ -16,6 +16,7 @@
 import { pickTransport } from "./transport";
 import { ELM327Client } from "./elm327-client";
 import { isNativePlatform, getPlatform } from "./capacitor-env";
+import { NativeClassicTransport } from "./native-classic-transport";
 
 export { ELM327Client } from "./elm327-client";
 
@@ -57,4 +58,33 @@ export async function connectOBD({ onLog, prefer, address, insecure } = {}) {
   // transport. Transports that don't understand them simply ignore.
   await client.connect({ address, insecure });
   return { client, transport };
+}
+
+// ── Paired-device enumeration (native classic only) ────────────────────────
+// On the native APK these expose Android's BluetoothAdapter.getBondedDevices()
+// and active discovery so the user can pick an adapter from a list instead
+// of typing a MAC. On the web (where Bluetooth Classic isn't available
+// anyway), these return empty.
+
+/**
+ * Returns Bluetooth devices the user has already paired in Android Settings.
+ * No active radio scan needed — instant, doesn't require the adapter to be
+ * advertising. iCar Pro, OBDLink, vLinker etc. that are already paired
+ * show up here whether they're plugged in or not.
+ */
+export async function listPairedBluetoothDevices() {
+  if (!isNativePlatform()) return [];
+  const t = new NativeClassicTransport();
+  return t.listPairedDevices();
+}
+
+/**
+ * Active scan for nearby unpaired Bluetooth devices. Takes ~12s on Android.
+ * Pass an onDevice callback to stream devices as they're found, or just
+ * await the resolved list.
+ */
+export async function discoverUnpairedBluetoothDevices(onDevice) {
+  if (!isNativePlatform()) return [];
+  const t = new NativeClassicTransport();
+  return t.discoverUnpaired(onDevice);
 }
