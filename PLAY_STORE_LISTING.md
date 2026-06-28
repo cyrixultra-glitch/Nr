@@ -105,10 +105,26 @@ own risk.
 | ---------------------- | ------------- | --------------------- |
 | App icon               | 512 × 512 PNG | TODO — design or AI-gen|
 | Feature graphic        | 1024 × 500    | TODO                  |
-| Phone screenshots (≥2) | 1080 × 1920+  | TODO — see checklist  |
+| Phone screenshots (≥2) | 1080 × 1920+  | ✅ DONE — see `/app/play_store_screenshots/` |
 | 7" tablet (optional)   | 1200 × 1920   | Optional              |
 | 10" tablet (optional)  | 1800 × 2560   | Optional              |
 | Promo video            | YouTube URL   | Optional              |
+
+### Generating screenshots
+
+```bash
+# Captures all 7 phone screenshots, 1080×1920, dev chrome stripped:
+/opt/plugins-venv/bin/python /app/scripts/capture_play_store_screenshots.py
+
+# Or against a different deployment:
+BASE_URL=https://your-deployed-host python /app/scripts/capture_play_store_screenshots.py
+```
+
+The script:
+- Hides the `#emergent-badge` and `#_f150_boot_indicator` dev overlays
+- Pre-seeds localStorage so the onboarding modal & ECU safety gate are skipped
+- Auto-starts DEMO mode on Live Dash + ECU Tools so gauges show real data
+- Outputs to `/app/play_store_screenshots/0[1-7]-*.png`
 
 ### Screenshot checklist (capture all in DEMO mode for clean data)
 
