@@ -14,18 +14,16 @@ import json
 import logging
 import os
 import uuid
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Request
-from slowapi import Limiter
-from slowapi.util import get_remote_address
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
+from core_limiter import limiter
 from engines import ENGINES
 from datalog_parser import parse_csv as parse_datalog_csv
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-limiter = Limiter(key_func=get_remote_address)
 
 
 @router.post("/datalogs/analyze")
@@ -101,7 +99,6 @@ async def analyze_datalog(
     if not api_key:
         raise HTTPException(status_code=500, detail="EMERGENT_LLM_KEY not configured")
 
-    from emergentintegrations.llm.chat import LlmChat, UserMessage
     chat = LlmChat(
         api_key=api_key,
         session_id=f"refine-{uuid.uuid4()}",

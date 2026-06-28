@@ -12,12 +12,12 @@ import os
 
 from fastapi import FastAPI, APIRouter
 from starlette.middleware.cors import CORSMiddleware
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
-from slowapi.util import get_remote_address
 
 from core import client
+from core_limiter import limiter
 from routes import ALL_ROUTERS
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -27,10 +27,10 @@ app = FastAPI(title="F150 Tune Builder")
 api_router = APIRouter(prefix="/api")
 
 # ── Rate limiting ──────────────────────────────────────────────────────────
-# `slowapi` decorators on individual routes set per-endpoint policies (e.g.
-# `@limiter.limit("20/hour")` on the two AI endpoints). The Limiter instance
-# stored on `app.state` is what those decorators look up.
-limiter = Limiter(key_func=get_remote_address, default_limits=["120/minute"])
+# Single shared Limiter (`core_limiter.limiter`) — the `@limiter.limit(...)`
+# decorators on individual routes register against the same instance the
+# middleware reads here. This avoids the "two separate limiter instances"
+# fragility called out by iteration_8 security regression.
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)

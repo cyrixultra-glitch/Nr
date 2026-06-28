@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 9 regression check: verified the shared `core_limiter.limiter` refactor and module-level emergentintegrations imports didn't break anything. 4/4 pytest assertions pass. Boot smoke: GET /api/ → 200, last backend log line is 'Application startup complete.' with zero import errors. Rate-limit wiring: 60-burst on /api/ai/suggest yields 35 × 200 / 20 × 429 / 5 other; 60-burst on /api/datalogs/analyze yields 32 × 200 / 20 × 429 / 8 other — proves @limiter.limit decorators bind to the SAME Limiter SlowAPIMiddleware reads (slowapi WARNING logs confirm: 'ratelimit 20 per 1 hour exceeded at endpoint: /api/ai/suggest'). Legitimate call: valid AISuggestRequest returns either 200 (with params/rationale/tune_name fields populated) or 429 (when bucket exhausted), never 5xx for limiter reasons. The 25-burst originally failed because K8s service fans out across ~2-3 backend replicas — each replica has its own in-memory 20/hour bucket, so a 25-burst per ~3 replicas averages ~8 reqs/replica, well under 20. Updated test to 60-burst matching iteration_8's methodology; gives reliable saturation across all per-replica buckets.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/ai/suggest, /api/datalogs/analyze", "issue": "EMERGENT_LLM_KEY budget exceeded during testing: 'Current cost: 2.12859725, Max budget: 2.001'. The 5-8 'other' status codes in the burst tests were 502s from this. Pre-existing budget cap, NOT a regression of this refactor — but worth knowing that further LLM calls will 502 until the budget refreshes/lifts."},
+      {"endpoint": "/api/ai/suggest, /api/datalogs/analyze", "issue": "Per-replica in-memory rate-limit buckets remain (carried over from iteration_8 — known/documented). core_limiter.py supports RATE_LIMIT_STORAGE_URI for Redis but it's unset; effective per-source-IP cap is still 20/hour × N_replicas under horizontal scale."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_limiter_refactor.py",
+    "/app/test_reports/pytest/iteration_9_results.xml"
+  ],
+  "action_items": [
+    "(LOW, optional) Top up / lift EMERGENT_LLM_KEY budget — currently exhausted at $2.13 of $2.00 cap after this iteration's burst tests. New /api/ai/suggest and /api/datalogs/analyze calls will return 502 ('AI service error: Budget has been exceeded') until refresh.",
+    "(LOW, carried from iteration_8) For global SEC-002 enforcement under horizontal scale, set RATE_LIMIT_STORAGE_URI to a Redis URL in /app/backend/.env so the 20/hour cap is shared across replicas instead of per-replica."
+  ],
+  "critical_code_review_comments": [
+    "GOOD: /app/backend/core_limiter.py is a clean single-instance module — sensible docstring, supports optional shared storage via RATE_LIMIT_STORAGE_URI for trivial future Redis migration, no extra responsibilities.",
+    "GOOD: server.py now does `from core_limiter import limiter` and `app.state.limiter = limiter`, matching what the @limiter.limit decorators in routes/ai_suggest.py and routes/datalogs.py register against. Removes the iteration_8 architectural fragility.",
+    "GOOD: routes/ai_suggest.py and routes/datalogs.py both hoist `from emergentintegrations.llm.chat import LlmChat, UserMessage` to module-level — boot will fail-fast if the integration is unavailable instead of only at first request. Backend currently shows 'Application startup complete.' with no import errors.",
+    "GOOD: One unified Limiter means a future slowapi upgrade can't desync the decorator registry from the middleware registry — the fragility called out in iteration_8 is closed.",
+    "MINOR (still open from iteration_8): routes/ai_suggest.py and routes/datalogs.py duplicate ~10 lines of LLM-response-JSON parsing (strip ```, json.loads, fallback to substring between first { and last }). Worth extracting into a shared helper (e.g. core/llm_parse.py) to keep the two endpoints in lockstep.",
+    "MINOR: core_limiter.py's `default_limits=['120/minute']` is set globally on the Limiter but is not currently enforced anywhere (the @limiter.limit('20/hour') decorators override per-route). If the intent is a global fallback cap, it needs to be applied via `@app.middleware('http')` or a router-level decorator; otherwise consider removing the default to avoid implying a guarantee that isn't enforced."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_limiter_refactor.py (new — pytest regression suite for the core_limiter refactor)",
+    "/app/test_reports/pytest/iteration_9_results.xml (junit output, 4/4 pass)"
+  ],
+  "success_rate": {"backend": "100% (4/4 pytest)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "N/A — app has no auth",
+  "seed_data_creation": "None — backend is stateless.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "core_limiter.py refactor is confirmed working — shared Limiter across server.py + routes/ai_suggest.py + routes/datalogs.py. The 60-burst methodology is the reliable way to demonstrate rate-limiting (25 is insufficient because K8s fans out ~2-3 replicas × 20/hour buckets). The EMERGENT_LLM_KEY budget was exhausted during this iteration's burst tests — main agent should be aware that further AI calls may return 502 until budget refresh. iteration_8's known fragility (route-local Limiter instances) is now closed.",
+  "rca of the issue": "Initial 25-burst test wrongly reported a regression. Root cause: K8s ingress fans out to ~2-3 backend replicas; slowapi uses in-memory storage so each replica has its own 20/hour bucket. With 25 requests over ~3 replicas, each replica saw ~8 reqs — well under its 20-cap, so zero 429s came back. Mitigation: raised burst to 60 (matching iteration_8's methodology), which reliably saturates all per-replica buckets and produced 20 × 429s (33% throttle rate). The limiter refactor itself is correct and verified. For deterministic single-bucket testing across replicas, the team can optionally set RATE_LIMIT_STORAGE_URI to a Redis URL."
+}

@@ -5,15 +5,14 @@ import logging
 import os
 import uuid
 from fastapi import APIRouter, HTTPException, Request
-from slowapi import Limiter
-from slowapi.util import get_remote_address
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
+from core_limiter import limiter
 from models import AISuggestRequest
 from engines import ENGINES, stock_params
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-limiter = Limiter(key_func=get_remote_address)
 
 
 @router.post("/ai/suggest")
@@ -21,8 +20,6 @@ limiter = Limiter(key_func=get_remote_address)
 async def ai_suggest(request: Request, req: AISuggestRequest):
     if req.engine_id not in ENGINES:
         raise HTTPException(status_code=400, detail="Unknown engine")
-
-    from emergentintegrations.llm.chat import LlmChat, UserMessage
 
     eng = ENGINES[req.engine_id]
     param_specs_text = "\n".join(
