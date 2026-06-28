@@ -24,6 +24,5 @@ _storage_uri = os.environ.get("RATE_LIMIT_STORAGE_URI")
 
 limiter = Limiter(
     key_func=get_remote_address,
-    default_limits=["120/minute"],
     storage_uri=_storage_uri,  # None → memory backend
 )

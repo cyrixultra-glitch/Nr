@@ -106,6 +106,8 @@ MVP: full-stack tune builder with FastAPI + MongoDB + React, vehicle garage, AI 
 - Only AI features still hit the backend; UI clearly indicates this
 - Test agent verified: 0 /api/* calls after first launch
 
+## Implementation log
+
 ### v22 AutoBT (Feb 22)
 - `bluetooth-serial` (Glavotaner) plugin replaces `@e-is/capacitor-bluetooth-serial`
 - Auto-lists bonded BT devices on Dash; active discovery of unpaired devices
@@ -131,6 +133,20 @@ MVP: full-stack tune builder with FastAPI + MongoDB + React, vehicle garage, AI 
   - Sidebar nav: ECU Tools + About links added
   - `/app/PLAY_STORE_LISTING.md` — listing copy, screenshot checklist, data safety form, signing instructions
   - CI workflow updated: `neverForLocation` flag on BLUETOOTH_SCAN (required for Play Store API 31+), release AAB build step
+
+### v23.1 Security Hardening (Feb 22) — CURRENT
+- **SEC-001 (HIGH)** — Removed server-side persistence of user data.
+  - Deleted `routes/vehicles.py`, `routes/tunes.py`, `routes/stock_files.py`, `routes/exports.py`, `routes/x4.py`
+  - Rewrote `routes/datalogs.py` → single stateless `POST /api/datalogs/analyze` (file + tune_blob inline → AI → response; ZERO DB writes)
+  - Stock files moved entirely to on-device IndexedDB via `local-db.js` (new `STOCK_FILE_STORE`, supports binary blobs up to 20 MB)
+  - Removed `migrateOnce()` from `lib/api.js` and the legacy GET /vehicles + /tunes endpoints
+- **SEC-002 (MEDIUM)** — Added slowapi rate-limiting (`20/hour` per source IP) on `/api/ai/suggest` and `/api/datalogs/analyze`
+  - Single shared `Limiter` in `core_limiter.py` (Redis-ready via `RATE_LIMIT_STORAGE_URI`)
+- **P3 hardening**
+  - CORS: explicit allowlist via `CORS_ORIGINS` env; dropped `allow_credentials=True`
+  - CSV-injection neutralization in `exporters.js` via OWASP-style `'`-prefix for `= + - @ \t \r`-leading cells
+  - CI no longer publishes the debug APK as a build artifact — only the signed-able release AAB
+- **Privacy.jsx is now technically accurate** without any wording changes
 
 ## Backlog
 - P1: BYOK API keys for AI (let user paste their own OpenAI/Anthropic key, encrypted on-device)
