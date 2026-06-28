@@ -206,6 +206,37 @@ jobs:
           fi
           cat "$MANIFEST"
 
+      - name: Install Pillow (icon resizing)
+        run: pip3 install --quiet Pillow
+
+      - name: Apply F150//TUNE app icon to Android mipmap buckets
+        working-directory: ${{ steps.detect.outputs.dir }}
+        run: |
+          ICON_SRC=public/icons/icon-512.png
+          if [ ! -f "$ICON_SRC" ]; then
+            echo "::warning::Icon $ICON_SRC not found — skipping icon patch (cap default icon will be used)."
+            exit 0
+          fi
+          python3 - "$ICON_SRC" <<'PY'
+          import sys, os
+          from PIL import Image
+          src_path = sys.argv[1]
+          buckets = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          base = "android/app/src/main/res"
+          icon = Image.open(src_path).convert("RGBA")
+          for bucket, size in buckets.items():
+            d = f"{base}/mipmap-{bucket}"
+            os.makedirs(d, exist_ok=True)
+            for name in ("ic_launcher", "ic_launcher_round", "ic_launcher_foreground"):
+              icon.resize((size, size), Image.LANCZOS).save(f"{d}/{name}.png")
+            print(f"  wrote mipmap-{bucket} @ {size}px")
+          # Play Store icon master
+          icon.resize((512, 512), Image.LANCZOS).save(f"{base}/ic_launcher-playstore.png")
+          print("  wrote ic_launcher-playstore.png (512x512)")
+          PY
+          echo "Android icons updated."
+
+
       - name: Sync Capacitor → Android
         working-directory: ${{ steps.detect.outputs.dir }}
         run: npx --yes cap sync android

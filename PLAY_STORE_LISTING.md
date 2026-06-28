@@ -103,12 +103,23 @@ own risk.
 
 | Asset                  | Size          | Status                |
 | ---------------------- | ------------- | --------------------- |
-| App icon               | 512 × 512 PNG | TODO — design or AI-gen|
-| Feature graphic        | 1024 × 500    | TODO                  |
+| App icon               | 512 × 512 PNG | ✅ DONE — `/app/play_store_assets/app_icon_512.png` |
+| Feature graphic        | 1024 × 500    | ✅ DONE — `/app/play_store_assets/feature_graphic_1024x500.png` |
 | Phone screenshots (≥2) | 1080 × 1920+  | ✅ DONE — see `/app/play_store_screenshots/` |
 | 7" tablet (optional)   | 1200 × 1920   | Optional              |
 | 10" tablet (optional)  | 1800 × 2560   | Optional              |
 | Promo video            | YouTube URL   | Optional              |
+
+### Regenerating graphic assets
+
+```bash
+# Generates app_icon_512.png + feature_graphic_1024x500.png via Gemini Nano Banana:
+/root/.venv/bin/python /app/scripts/generate_play_store_assets.py
+```
+
+The CI workflow (`.github/workflows/android-apk.yml`) automatically pulls
+`frontend/public/icons/icon-512.png` into Android's mipmap buckets at build time,
+so the APK ships with the same icon you see in the Play Store listing.
 
 ### Generating screenshots
 
