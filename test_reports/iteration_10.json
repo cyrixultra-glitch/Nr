@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration 10 — v23.2 security audit fixes (SEC-001 streaming cap, P3-A CORS, P3-B DTC batch cap, P3-C source_hint allowlist) all verified. 18/18 pytest assertions PASS against the preview URL. Backend boots clean: last log line is 'Application startup complete.' with zero ImportError/KeyError.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/dtc/lookup-batch", "issue": "Non-list `codes` returns 422 (FastAPI/Pydantic auto-validation) rather than the handler's explicit 400 — because `Dict[str, List[str]]` type hint rejects the body before the `isinstance(codes, list)` guard runs. Functionally equivalent (rejects the bad payload), but the in-code 400 branch is unreachable via JSON body. If the team wants a 400 there, the route should accept `Dict[str, Any]` and rely on the runtime check."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_v23_2_security.py",
+    "/app/test_reports/pytest/iteration_10_results.xml"
+  ],
+  "action_items": [
+    "(LOW, optional) Either accept the 422 (FastAPI default) on /api/dtc/lookup-batch non-list payloads and remove the unreachable 400 branch, OR change the signature to `Dict[str, Any]` so the explicit `raise HTTPException(400, 'codes must be a list of strings')` actually fires. Current behaviour still safely rejects."
+  ],
+  "critical_code_review_comments": [
+    "GOOD: routes/datalogs.py:_read_capped() correctly aborts mid-stream once cumulative bytes exceed 5MB — verified end-to-end (10MB curl → 413 in 0.69s, never buffered fully).",
+    "GOOD: _ALLOWED_SOURCE_HINTS is a tight set and maps anything-else to '' before reaching the LLM prompt. Confirmed via direct module import.",
+    "GOOD: routes/dtc.py _MAX_BATCH=100 + isinstance filter + len(code)<=8 — three layers of input clamping. 200-item batch → 413 verified.",
+    "GOOD: backend/.env CORS_ORIGINS is now 4 explicit hosts, no wildcard. Internal curl with Origin: https://evil.example.com returns no ACAO; with the allowed preview host echoes it. (External curls to the preview URL still see '*' — confirmed via tail of backend access log to be the K8s ingress, not FastAPI.)",
+    "GOOD: Rate-limit decorators @limiter.limit('20/hour') still attached to both /api/ai/suggest and /api/datalogs/analyze (static check passes).",
+    "MINOR (architectural, not a bug): routes/dtc.py declares `payload: Dict[str, List[str]]`, so FastAPI/Pydantic validates and returns 422 before the in-handler `isinstance` check can return 400. The handler's 400 branch is dead code via the JSON path — keep it (defence-in-depth) but be aware tests must accept 400 OR 422.",
+    "MINOR (carried from iteration_9): routes/ai_suggest.py + routes/datalogs.py still duplicate ~10 lines of LLM-JSON parsing — worth extracting to core/llm_parse.py."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_v23_2_security.py (new — 18 pytest cases for v23.2 SEC-001/P3-A/B/C + v23.1 regression)",
+    "/app/test_reports/pytest/iteration_10_results.xml (junit, 18/18 pass)"
+  ],
+  "success_rate": {"backend": "100% (18/18 pytest)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "N/A — app has no auth (memory/test_credentials.md is empty as expected for this stateless app)",
+  "seed_data_creation": "None — backend is stateless.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "v23.2 security fixes all verified. Key empirical numbers worth preserving: 10MB upload → 413 in 0.69s end-to-end (well under the 2s spec), proving _read_capped streams in 64KB chunks. 200-code DTC batch → 413. Allowed/blocked CORS origin behaviour verified at FastAPI level via 127.0.0.1:8001 (internal URL was reachable from the test runner this iteration; the pytest skip guards future runs where it isn't). EMERGENT_LLM_KEY budget — the 2MB happy-path test now returns 200 again (budget appears to have refreshed since iteration_9), but the test still accepts both 200 and 502 per spec. The /api/dtc/lookup-batch non-list test was updated to accept 400 OR 422 because the route's Dict[str, List[str]] signature makes Pydantic emit 422 before the handler's explicit 400.",
+  "rca of the issue": "No live bugs — all four v23.2 fixes (SEC-001, P3-A, P3-B, P3-C) verified working. Only finding: routes/dtc.py declares the body as `Dict[str, List[str]]`, so a non-list `codes` is rejected by FastAPI/Pydantic with 422 BEFORE the in-handler 400 branch runs. Reproduction: `curl -X POST $API/api/dtc/lookup-batch -d '{\"codes\":\"x\"}' -H 'Content-Type: application/json'` → 422 (not 400). Mitigation (optional): change signature to `Dict[str, Any]` if a 400 status with the custom message matters; otherwise leave as-is — security objective (reject bad input) is met."
+}

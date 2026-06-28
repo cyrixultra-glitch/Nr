@@ -26,6 +26,35 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+_MAX_DATALOG_BYTES = 5 * 1024 * 1024  # 5 MB
+# SEC-001 v23.2 hardening: read uploads in bounded chunks so a malicious
+# client cannot exhaust server memory by streaming a multi-GB body before
+# the size check fires.
+_CHUNK_BYTES = 64 * 1024
+
+# v23.2 P3-C: `source_hint` is forwarded into the LLM prompt. Clamp to a
+# known parser-tool allowlist so an attacker can't smuggle adversarial
+# strings into Claude's context. Anything outside the allowlist is mapped
+# to the empty string (the parser already auto-detects format anyway).
+_ALLOWED_SOURCE_HINTS = {"", "SCT", "HP Tuners", "FORScan", "TunerStudio", "Other"}
+
+
+async def _read_capped(file: UploadFile, max_bytes: int) -> bytes:
+    """Stream the upload in chunks, abort when over the cap."""
+    buf = bytearray()
+    while True:
+        chunk = await file.read(_CHUNK_BYTES)
+        if not chunk:
+            break
+        buf.extend(chunk)
+        if len(buf) > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Datalog too large (>{max_bytes // (1024 * 1024)} MB). Trim it before uploading.",
+            )
+    return bytes(buf)
+
+
 @router.post("/datalogs/analyze")
 @limiter.limit("20/hour")
 async def analyze_datalog(
@@ -37,23 +66,24 @@ async def analyze_datalog(
     """Single-shot datalog analyse.
 
     Inputs:
-      file       — the raw CSV (≤5 MB, multipart upload)
+      file       — the raw CSV (≤5 MB, multipart upload, streamed-and-capped)
       tune_blob  — JSON of the user's current tune: {engine_id, name, goal,
                    fuel_octane, params: {...}}. Sent from the client because
                    we no longer store tunes server-side.
-      source_hint — "SCT", "FORScan", etc. for the parser
+      source_hint — "SCT", "FORScan", etc. for the parser (allowlisted)
 
     Returns the AI suggestion. Nothing is persisted.
     """
-    content = await file.read()
-    if len(content) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Datalog too large (>5MB). Trim it before uploading.")
+    content = await _read_capped(file, _MAX_DATALOG_BYTES)
     if len(content) == 0:
         raise HTTPException(status_code=400, detail="Empty file")
 
+    # P3-C: confine source_hint to a known set before it goes near the LLM.
+    safe_source_hint = source_hint if source_hint in _ALLOWED_SOURCE_HINTS else ""
+
     # Parse the CSV. parse_datalog_csv raises a useful error on bad input.
     try:
-        parsed = parse_datalog_csv(content, source_hint=source_hint)
+        parsed = parse_datalog_csv(content, source_hint=safe_source_hint)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Datalog parse failed: {e}")
 
