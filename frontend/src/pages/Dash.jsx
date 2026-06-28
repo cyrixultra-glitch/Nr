@@ -263,20 +263,26 @@ export default function Dash() {
 
     setUploading(true);
     try {
-      const datalog = await api.uploadDatalog(vehicleId, file);
-      toast.success(`Datalog uploaded — ${samples.length} samples`);
       if (autoAnalyze) {
         toast.message("Running AI refinement…");
         try {
-          await api.analyzeDatalog(vehicleId, datalog.id);
-          toast.success("AI refinement ready");
+          const result = await api.analyzeDatalog(vehicleId, file);
+          // SEC-001: the analyze endpoint is stateless and never persists the
+          // datalog. The suggested params come back inline; we apply them by
+          // updating the most-recent tune locally.
+          if (result?.tune_id && result?.suggested_params) {
+            await api.updateTune(result.tune_id, { params: result.suggested_params });
+          }
+          toast.success("AI refinement applied to most-recent tune");
           nav(`/garage/${vehicleId}`);
         } catch (e) {
-          toast.error(e?.response?.data?.detail || "AI analysis failed — datalog saved");
+          toast.error(e?.response?.data?.detail || e?.message || "AI analysis failed");
         }
+      } else {
+        toast.success(`Datalog recorded — ${samples.length} samples`);
       }
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Upload failed");
+      toast.error(e?.response?.data?.detail || e?.message || "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -292,7 +298,7 @@ export default function Dash() {
       const codes = await feedRef.current.scanDTCs();
       if (!codes.length) { setDtcs([]); toast.success("No fault codes — clean ECU"); return; }
       const enriched = await Promise.all(codes.map(async (c) => {
-        try { return await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/dtc/${c}`).then((r) => r.json()); }
+        try { return await api.lookupDTC(c); }
         catch { return { code: c, description: "(lookup failed)", known: false }; }
       }));
       setDtcs(enriched);

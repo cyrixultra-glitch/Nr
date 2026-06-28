@@ -6,6 +6,32 @@
  */
 import { getEngine } from "./simulator";
 
+/**
+ * CSV-injection neutralization (P3 hardening, v23 security audit).
+ *
+ * A cell whose first character is `=`, `+`, `-`, `@`, or a control char that
+ * Excel/LibreOffice interpret as the start of a formula can execute arbitrary
+ * macros when the user opens the exported file. We prefix any such cell with
+ * a single quote `'` — the de-facto OWASP-recommended neutralization, which
+ * leaves the value intact for scripts but neuters the formula engine.
+ *
+ * https://owasp.org/www-community/attacks/CSV_Injection
+ */
+function csvSafe(val) {
+  const s = String(val ?? "");
+  if (s.length === 0) return s;
+  const first = s.charCodeAt(0);
+  // 0x09 tab, 0x0D carriage return — both abused as formula leaders in some viewers
+  if (first === 0x3D || first === 0x2B || first === 0x2D || first === 0x40 || first === 0x09 || first === 0x0D) {
+    return "'" + s;
+  }
+  // Quote any cell containing a comma, newline, or double-quote, escaping inner quotes.
+  if (/[,\n"]/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
 const nowIso = () => new Date().toISOString();
 const xmlEscape = (s) => String(s ?? "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -34,21 +60,21 @@ export function exportTuneJSON(tune, vehicle) {
 export function exportTuneCSV(tune, vehicle) {
   const lines = [];
   if (vehicle) {
-    lines.push(`# VIN,${vehicle.vin}`);
-    lines.push(`# Vehicle,${vehicle.year} ${vehicle.model} ${vehicle.trim || ""}`);
-    lines.push(`# Odometer_mi,${vehicle.odometer_mi || 0}`);
+    lines.push(`# VIN,${csvSafe(vehicle.vin)}`);
+    lines.push(`# Vehicle,${csvSafe(`${vehicle.year} ${vehicle.model} ${vehicle.trim || ""}`)}`);
+    lines.push(`# Odometer_mi,${csvSafe(vehicle.odometer_mi || 0)}`);
   } else {
     lines.push("# VIN,UNASSIGNED — link to a vehicle in Garage before flashing");
   }
-  lines.push(`# Tune,${tune.name}`);
-  lines.push(`# Engine,${tune.engine_id}`);
-  lines.push(`# Goal,${tune.goal}`);
-  lines.push(`# Octane,${tune.fuel_octane}`);
+  lines.push(`# Tune,${csvSafe(tune.name)}`);
+  lines.push(`# Engine,${csvSafe(tune.engine_id)}`);
+  lines.push(`# Goal,${csvSafe(tune.goal)}`);
+  lines.push(`# Octane,${csvSafe(tune.fuel_octane)}`);
   lines.push("parameter,value,unit,category");
   const eng = getEngine(tune.engine_id) || { params: {} };
   for (const [k, v] of Object.entries(tune.params)) {
     const s = eng.params[k] || {};
-    lines.push(`${k},${v},${s.unit || ""},${s.category || ""}`);
+    lines.push(`${csvSafe(k)},${csvSafe(v)},${csvSafe(s.unit || "")},${csvSafe(s.category || "")}`);
   }
   return lines.join("\n");
 }

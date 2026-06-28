@@ -4,17 +4,21 @@ import json
 import logging
 import os
 import uuid
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from models import AISuggestRequest
 from engines import ENGINES, stock_params
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+limiter = Limiter(key_func=get_remote_address)
 
 
 @router.post("/ai/suggest")
-async def ai_suggest(req: AISuggestRequest):
+@limiter.limit("20/hour")
+async def ai_suggest(request: Request, req: AISuggestRequest):
     if req.engine_id not in ENGINES:
         raise HTTPException(status_code=400, detail="Unknown engine")
 

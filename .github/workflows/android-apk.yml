@@ -241,7 +241,7 @@ jobs:
         working-directory: ${{ steps.detect.outputs.dir }}
         run: npx --yes cap sync android
 
-      - name: Build debug APK
+      - name: Build debug APK (internal sideload only — NOT published)
         working-directory: ${{ steps.detect.outputs.dir }}/android
         run: |
           chmod +x ./gradlew
@@ -253,14 +253,11 @@ jobs:
           ./gradlew bundleRelease --no-daemon --stacktrace || \
             echo "::warning::Unsigned release AAB build failed — sign it locally with a Play Store keystore for actual submission."
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: F150-TUNE-debug-apk
-          path: ${{ steps.detect.outputs.dir }}/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-
+      # SEC-001 (P3): we no longer publish the debug APK as a build artifact.
+      # Debug APKs ship with the debug signing key (publicly known) so any
+      # third party who downloads one could rebuild a signed clone and trick
+      # users into installing it. Only the release AAB (which the user signs
+      # locally with their Play Store keystore) is shipped.
       - name: Upload release AAB artifact (unsigned)
         uses: actions/upload-artifact@v4
         with:

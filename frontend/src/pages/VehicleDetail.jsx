@@ -34,10 +34,8 @@ export default function VehicleDetail() {
   const stockUploadRef = useRef(null);
 
   const load = useCallback(async () => {
-    // Local-first calls (must succeed): vehicle, tunes, engines, catalog.
-    // Network-required calls (datalogs, stock files) are wrapped in
-    // .catch(()=>[]) so a backend outage doesn't kill the whole detail
-    // page — those sections just show empty + a "cloud unreachable" hint.
+    // Everything below is offline-first via IndexedDB. SEC-001 removed the
+    // server-side datalog/stock-file persistence; all reads hit local DB.
     const [v, t, e, c] = await Promise.all([
       api.getVehicle(id),
       api.listTunes(id),
@@ -45,15 +43,7 @@ export default function VehicleDetail() {
       api.listVehicleCatalog(),
     ]);
     setVehicle(v); setTunes(t); setEngines(e); setCatalog(c);
-    // These two can 404 when offline / preview unreachable — don't block.
-    api.listDatalogs(id).then(setDatalogs).catch((err) => {
-      console.debug("[vehicle-detail] datalogs unreachable:", err?.message);
-      setDatalogs([]);
-    });
-    api.listStockFiles(id).then(setStockFiles).catch((err) => {
-      console.debug("[vehicle-detail] stock files unreachable:", err?.message);
-      setStockFiles([]);
-    });
+    api.listStockFiles(id).then(setStockFiles).catch(() => setStockFiles([]));
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
@@ -95,32 +85,22 @@ export default function VehicleDetail() {
     }
   };
 
-  // ── Datalog upload ────────────────────────────────────────
+  // ── Datalog upload → stateless AI analysis (SEC-001) ─────────────────
+  // The legacy two-step (upload to server / list / analyze later) was
+  // removed because it persisted VINs + datalogs server-side. Now the
+  // CSV is sent to the LLM once and the result is shown inline; nothing
+  // is stored anywhere.
   const uploadDatalog = async (file) => {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) { toast.error("File too large (5MB max)"); return; }
+    if (!tunes.length) { toast.error("Create a tune for this vehicle first"); return; }
+    setAnalysing(file.name);
     try {
-      await api.uploadDatalog(id, file);
-      toast.success(`Datalog imported: ${file.name}`);
-      load();
-    } catch (e) {
-      toast.error(e?.response?.data?.detail || "Upload failed");
-    }
-  };
-
-  const deleteDatalog = async (did) => {
-    if (!window.confirm("Delete this datalog?")) return;
-    await api.deleteDatalog(id, did);
-    load();
-  };
-
-  const analyzeDatalog = async (did) => {
-    setAnalysing(did);
-    try {
-      const result = await api.analyzeDatalog(id, did);
+      const result = await api.analyzeDatalog(id, file, tunes[0]?.id);
       setAnalysisResult(result);
+      toast.success(`Analyzed ${result.rows} rows`);
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Analysis failed");
+      toast.error(e?.response?.data?.detail || e?.message || "Analysis failed");
     } finally {
       setAnalysing(null);
     }
@@ -239,45 +219,17 @@ export default function VehicleDetail() {
               onChange={(e) => { uploadDatalog(e.target.files?.[0]); e.target.value = ""; }} data-testid="datalog-input" />
           </div>
 
-          {datalogs.length === 0 ? (
-            <Empty text="NO_DATALOGS — upload a CSV to begin" />
-          ) : (
-            <div className="space-y-3" data-testid="datalogs-list">
-              {datalogs.map((d) => (
-                <div key={d.id} data-testid={`datalog-${d.id}`} className="border border-zinc-800 bg-zinc-950 p-4">
-                  <div className="flex justify-between items-start gap-4">
-                    <div className="min-w-0">
-                      <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">
-                        {d.source} · {d.rows} rows · {Object.keys(d.columns_detected).length} signals
-                      </div>
-                      <h4 className="font-bold mt-1 truncate">{d.filename}</h4>
-                      {d.events.length > 0 && (
-                        <ul className="mt-2 space-y-1">
-                          {d.events.map((ev) => (
-                            <li key={ev} className="text-xs text-amber-400 font-mono-data flex gap-2 items-start">
-                              <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-0.5" /> {ev}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                    <div className="flex gap-1.5 flex-shrink-0">
-                      <Button data-testid={`analyze-${d.id}`} onClick={() => analyzeDatalog(d.id)} disabled={analysing === d.id}
-                        size="sm" className="rounded-none bg-cyan-500 hover:bg-cyan-400 text-black text-xs uppercase tracking-widest font-bold">
-                        <Sparkles className="w-3 h-3" /> {analysing === d.id ? "ANALYSING…" : "ANALYZE"}
-                      </Button>
-                      <button data-testid={`delete-datalog-${d.id}`} onClick={() => deleteDatalog(d.id)}
-                        className="border border-zinc-800 hover:border-red-500 hover:text-red-400 px-2.5"
-                        aria-label="Delete"><Trash2 className="w-3 h-3" /></button>
-                    </div>
-                  </div>
-
-                  {/* Summary numbers */}
-                  <DatalogSummary summary={d.summary} />
-                </div>
-              ))}
+          {/* SEC-001: no datalog history list — the analysis is stateless.
+              The result (if any) is displayed in the modal at the bottom of
+              this page via the `analysisResult` state. */}
+          {analysing && (
+            <div className="border border-cyan-900/50 bg-cyan-950/10 p-3 font-mono-data text-[11px] text-cyan-300 uppercase tracking-widest" data-testid="datalog-analysing">
+              <Sparkles className="inline w-3 h-3 mr-1.5 animate-pulse" /> Analyzing {analysing}…
             </div>
           )}
+          <p className="text-xs text-zinc-500 font-mono-data uppercase tracking-widest mt-2">
+            // STATELESS · YOUR CSV IS NEVER STORED ON OUR SERVERS
+          </p>
         </Section>
 
         {/* Stock files */}
@@ -285,7 +237,7 @@ export default function VehicleDetail() {
           <div className="flex justify-between items-start mb-4 gap-4 flex-wrap">
             <p className="text-zinc-400 text-sm max-w-xl">
               Upload your actual stock pull (.cef / .bin / .strategy) — this is what a custom tuner needs to build you a real
-              flashable tune. Files are stored encrypted in the cloud (max 20 MB).
+              flashable tune. Files are stored <strong className="text-white">on this device only</strong> (encrypted by Android&apos;s app sandbox, max 20 MB).
             </p>
             <div className="flex gap-2 flex-shrink-0">
               <Button data-testid="upload-stock-btn" onClick={() => stockUploadRef.current?.click()}
@@ -348,14 +300,25 @@ export default function VehicleDetail() {
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
                     {s.has_binary && (
-                      <a
-                        href={api.stockFileDownloadUrl(id, s.id)}
-                        download={s.filename}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const url = await api.stockFileDownloadUrl(id, s.id);
+                          if (!url) { toast.error("Binary not found on device"); return; }
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = s.filename || "stock.bin";
+                          document.body.appendChild(a);
+                          a.click();
+                          a.remove();
+                          // Release the Blob URL after the click triggers the download.
+                          setTimeout(() => URL.revokeObjectURL(url), 1500);
+                        }}
                         data-testid={`download-stock-${s.id}`}
                         className="border border-zinc-800 hover:border-cyan-400 px-3 py-2 text-xs font-mono-data uppercase tracking-wider flex items-center gap-1.5"
                       >
                         <Download className="w-3 h-3" /> DOWNLOAD
-                      </a>
+                      </button>
                     )}
                     <button data-testid={`delete-stock-${s.id}`} onClick={async () => {
                       if (!window.confirm("Delete this stock file? The binary will be erased.")) return;

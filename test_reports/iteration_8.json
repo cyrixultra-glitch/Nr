@@ -1,0 +1,46 @@
+{
+  "summary": "Security regression validation for SEC-001 / SEC-002 / P3 hardening. 15/15 backend pytest assertions pass. Frontend offline-first contract holds: garage/vehicle CRUD, stock-file CRUD, and stock-file download all complete with ZERO calls to /api. CSV-injection neutralization (csvSafe) verified — leading =, +, -, @ all prefixed with apostrophe. Sidebar still has all 8 nav items; Privacy/Terms render; ECU Tools DEMO + READ ECU ID populates VIN/CalID/Software/Serial/Hardware/Spare correctly. Backend deleted-route guard: /api/vehicles, /api/tunes, /api/vehicles/*/stock-files, /api/vehicles/*/datalogs, /api/exports/csv, /api/x4/guide all return 404. Allowed routes (/api/, /api/engines, /api/dtc/P0420) return 200. Rate-limiting on /api/ai/suggest fires 429s after the 20/hour bucket is exhausted (verified via 60 fresh-connection bursts; ~30 of them 429ed once per-replica buckets filled). Stateless POST /api/datalogs/analyze: happy path returns 200 with suggested_params/rationale/events_addressed/rows/summary; >5MB → 413; empty → 400; bad tune_blob → 400; unknown engine → 400.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/ai/suggest, /api/datalogs/analyze", "issue": "Per-replica in-memory rate-limit buckets — slowapi uses an in-memory storage backend by default, and the K8s service appears to fan out to ~2-3 backend replicas. Each replica has its own bucket, so the effective per-source-IP cap is 20/hour × N_replicas, not the intended 20/hour. For meaningful enforcement under SEC-002, point slowapi at a shared storage (e.g. storage_uri=os.environ['REDIS_URL']) or accept the multiplicative cap as documented behavior."},
+      {"endpoint": "n/a", "issue": "Each route file (ai_suggest.py, datalogs.py) instantiates its OWN `Limiter(key_func=get_remote_address)` rather than importing the shared one from server.py. It still works because slowapi attaches limits per-function-name to the calling Limiter, and the middleware reads app.state.limiter — but the route-local Limiter instances do NOT share the _route_limits registry with app.state.limiter. The fact that rate limiting works in practice indicates slowapi's middleware path finds limits via a different mechanism (function-attribute), but this divergence is fragile — a future slowapi upgrade could break it. Recommend: export a single `limiter` from server.py (or a new core/limiter.py) and import it everywhere."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "VehicleDetail → Upload Datalog CSV", "issue": "Setting the hidden datalog file input via set_input_files on a vehicle that has NO linked tune produced 0 backend calls — the frontend correctly avoided hitting any deleted endpoint, but it also did not invoke /api/datalogs/analyze. Likely guard: autoAnalyze requires a tune to build tune_blob. Could not test the AnalysisResult rendering path because no tune was attached in the playwright session. Backend stateless endpoint is independently verified (TestDatalogAnalyze::test_happy_path).", "affected_selectors": ["[data-testid='datalog-input']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_sec_regression.py",
+    "/app/test_reports/pytest/iteration_8_results.xml"
+  ],
+  "action_items": [
+    "(MEDIUM) Replace the per-route `Limiter(...)` instantiations in routes/ai_suggest.py and routes/datalogs.py with a single shared limiter imported from server.py (or new core/limiter.py). The current setup works empirically but the route-local Limiter instances do NOT share the _route_limits registry with app.state.limiter — slowapi version upgrades could break this.",
+    "(MEDIUM, optional) For real SEC-002 enforcement under horizontal scale, give slowapi a shared storage backend (Redis) so the 20/hour cap is global, not per-replica. With the current in-memory storage, effective cap is 20×N_replicas per hour per source IP.",
+    "(LOW) Frontend datalog upload silently no-ops when the vehicle has no linked tune. Surface a toast like 'Link a tune before analyzing a datalog' instead of doing nothing — otherwise users won't realise their CSV was dropped."
+  ],
+  "critical_code_review_comments": [
+    "GOOD: routes/__init__.py is now reduced to only catalog/datalogs/dtc/simulate/ai_suggest — vehicles, tunes, stock_files, exports, x4 are gone from the import surface (verified via /app/backend/routes/ filesystem listing).",
+    "GOOD: routes/datalogs.py is stateless — no MongoDB writes anywhere in the file, just parse → Claude → return. The 5 MB size guard is checked BEFORE parsing, which is the right order.",
+    "GOOD: server.py CORS config drops `allow_credentials=True` and enumerates an explicit allowlist via CORS_ORIGINS env. Matches the stateless/no-cookies app model.",
+    "GOOD: exporters.js csvSafe() implementation precisely matches OWASP CSV injection guidance — covers =, +, -, @, tab (0x09), CR (0x0D); leaves all other cells untouched; correctly composes with the existing comma/quote/newline escaping.",
+    "GOOD: VehicleDetail surfaces 'STATELESS — YOUR CSV IS NEVER STORED ON OUR SERVERS' UX copy next to the datalog upload, matching the contract.",
+    "MINOR: Both routes/ai_suggest.py and routes/datalogs.py have `from emergentintegrations.llm.chat import LlmChat, UserMessage` inside the handler function. Hoisting these to module-level imports would let import errors fail-fast at boot instead of at first request.",
+    "MINOR: routes/ai_suggest.py and routes/datalogs.py duplicate ~10 lines of LLM-response parsing logic (strip ```, jsonloads, fallback to substring between { and }). Extract into a shared helper to keep the two endpoints in lockstep."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_sec_regression.py (new — pytest regression suite for SEC-001/SEC-002)",
+    "/app/test_reports/pytest/iteration_8_results.xml (junit output)"
+  ],
+  "success_rate": {"backend": "100% (15/15 pytest)", "frontend": "90% — 9/10 explicit checks pass; datalog-upload→analyze flow could not be exercised end-to-end because the test vehicle had no linked tune, but no forbidden endpoint was hit"},
+  "test_credentials": "N/A — app has no auth",
+  "seed_data_creation": "Created one TEST_truck vehicle (VIN=1FTFW1ET5DFC12345) in IndexedDB during the browser session for the stock-file-upload flow. Vehicle persists across reloads as expected. No backend seed data — backend is stateless.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 8 was a security regression check for v23 SEC-001/SEC-002. All deleted-route 404 expectations hold, stateless /api/datalogs/analyze works end-to-end including 413/400 guards, and the offline-first frontend contract is solid (vehicles/tunes/stock-files all IndexedDB, zero /api calls). Known fragility: each route file creates a local Limiter rather than reusing app.state.limiter — works today, but worth a refactor. Rate limit is per-replica in-memory; multi-replica deployments scale the effective cap by N. The datalog-upload happy-path UI flow could not be exercised because no tune was linked; main agent should self-verify that path on a vehicle that already has a tune.",
+  "rca of the issue": "N/A — no production bugs found, only architectural fragility notes around the slowapi setup."
+}

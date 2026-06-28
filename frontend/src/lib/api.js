@@ -168,19 +168,11 @@ import * as exp from "./exporters";
 import { lookupDTC } from "./dtc";
 import { buildX4Guide as buildX4GuideJS, x4GuideToText } from "./x4-mapper";
 
-// One-time import of pre-existing backend data on first launch. Runs in the
-// background — if the network is unreachable we just start fresh locally.
-let _migrationPromise = null;
-function migrateOnce() {
-  if (_migrationPromise) return _migrationPromise;
-  _migrationPromise = localDB.importFromBackendOnce({
-    fetchVehicles: () => req("GET", "/vehicles").then((r) => r.data),
-    fetchTunes: () => req("GET", "/tunes").then((r) => r.data),
-  }).catch(() => ({ imported: false }));
-  return _migrationPromise;
-}
-// Kick off in background — doesn't block the UI.
-if (typeof window !== "undefined") setTimeout(migrateOnce, 250);
+// SEC-001 (v23): backend persistence was removed. We DO NOT migrate from
+// the server anymore — every install starts with an empty local DB and the
+// user is in full control. Legacy users who had server-side records on a
+// previous build have already had them migrated in prior versions and we
+// no longer call any GET /api/vehicles or GET /api/tunes endpoint.
 
 // Helpers used by the export "URL" methods — UIs expect a string they can
 // hand to <a download>. We build data: URLs that the WebView can save.
@@ -219,7 +211,7 @@ export const api = {
   listVehicleCatalog: async () => VEHICLE_CATALOG,
 
   // ── Vehicles (Garage) — local DB ──────────────────────────────────────────
-  listVehicles: () => migrateOnce().then(() => localDB.listVehicles()),
+  listVehicles: () => localDB.listVehicles(),
   getVehicle: (id) => localDB.getVehicle(id),
   createVehicle: (body) => localDB.createVehicle(body),
   updateVehicle: (id, body /* , unlinkMismatched */) => localDB.updateVehicle(id, body),
@@ -231,39 +223,54 @@ export const api = {
     return { mismatched_tune_count: mismatched, new_engine: newEngine };
   },
 
-  // ── Datalogs — NETWORK REQUIRED (AI-powered analysis) ─────────────────────
-  // We keep listing/uploading on the backend for now since the analyze step
-  // needs AI. If you're offline, just skip this section in the UI.
-  listDatalogs: (vid) => req("GET", `/vehicles/${vid}/datalogs`).then((r) => r.data),
-  uploadDatalog: (vid, file) => {
+  // ── Datalogs — stateless AI analysis ──────────────────────────────────────
+  // SEC-001 (v23): the legacy "upload then analyze" two-step flow stored
+  // user datalogs (+VIN) in MongoDB, contradicting the privacy policy.
+  // We now use a single stateless `/api/datalogs/analyze` endpoint — the
+  // CSV is parsed, handed to the LLM, and the result is returned without
+  // ever being written to disk. Datalog *history* (if the user wants it)
+  // can be stored locally via IndexedDB — not implemented yet because the
+  // analyze flow is one-shot and rarely re-consulted.
+  analyzeDatalog: async (vehicleId, file, tuneId) => {
+    const vehicle = await localDB.getVehicle(vehicleId);
+    if (!vehicle) throw new Error("Vehicle not found");
+    let tune = null;
+    if (tuneId) {
+      tune = await localDB.getTune(tuneId);
+    } else {
+      const tunes = await localDB.listTunes(vehicleId);
+      tune = tunes[0] || null;
+    }
+    if (!tune) throw new Error("No tune found for this vehicle to refine");
     const fd = new FormData();
     fd.append("file", file);
-    return req("POST", `/vehicles/${vid}/datalogs`, { data: fd }).then((r) => r.data);
+    fd.append("source_hint", "");
+    fd.append("tune_blob", JSON.stringify({
+      engine_id: tune.engine_id,
+      name: tune.name,
+      goal: tune.goal,
+      fuel_octane: tune.fuel_octane,
+      params: tune.params || {},
+    }));
+    const result = await req("POST", `/datalogs/analyze`, { data: fd }).then((r) => r.data);
+    return { ...result, tune_id: tune.id };
   },
-  deleteDatalog: (vid, did) => req("DELETE", `/vehicles/${vid}/datalogs/${did}`).then((r) => r.data),
-  analyzeDatalog: (vid, did, tuneId) =>
-    req("POST", `/vehicles/${vid}/datalogs/${did}/analyze`, { params: tuneId ? { tune_id: tuneId } : undefined })
-      .then((r) => r.data),
 
-  // ── Stock files — NETWORK REQUIRED (storage) ──────────────────────────────
-  listStockFiles: (vid) => req("GET", `/vehicles/${vid}/stock-files`).then((r) => r.data),
-  createStockFile: (vid, body) => req("POST", `/vehicles/${vid}/stock-files`, { data: body }).then((r) => r.data),
-  uploadStockFile: (vid, file, sourceTool = "SCT X4", notes = "") => {
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("source_tool", sourceTool);
-    fd.append("notes", notes);
-    return req("POST", `/vehicles/${vid}/stock-files/upload`, { data: fd }).then((r) => r.data);
-  },
-  deleteStockFile: (vid, sid) => req("DELETE", `/vehicles/${vid}/stock-files/${sid}`).then((r) => r.data),
-  stockFileDownloadUrl: (vid, sid) => `${API}/vehicles/${vid}/stock-files/${sid}/download`,
-  stockPullStatus: (vid) => req("GET", `/vehicles/${vid}/stock-pull-status`).then((r) => r.data),
+  // ── Stock files — local IndexedDB (SEC-001) ───────────────────────────────
+  // Firmware binaries + VINs never leave the device.
+  listStockFiles: (vid) => localDB.listStockFiles(vid),
+  createStockFile: (vid, body) => localDB.createStockFileMetadata(vid, body),
+  uploadStockFile: (vid, file, sourceTool = "SCT X4", notes = "") =>
+    localDB.uploadStockFile(vid, file, sourceTool, notes),
+  deleteStockFile: (_vid, sid) => localDB.deleteStockFile(sid),
+  stockFileDownloadUrl: (_vid, sid) => localDB.getStockFileBlobUrl(sid),
+  stockPullStatus: (vid) => localDB.stockPullStatus(vid),
 
   // ── DTC lookup — local ────────────────────────────────────────────────────
   lookupDTC: async (code) => lookupDTC(code),
 
   // ── Tunes — local DB ──────────────────────────────────────────────────────
-  listTunes: (vehicleId) => migrateOnce().then(() => localDB.listTunes(vehicleId)),
+  listTunes: (vehicleId) => localDB.listTunes(vehicleId),
   getTune: (id) => localDB.getTune(id),
   createTune: (body) => localDB.createTune(body),
   updateTune: (id, body) => localDB.updateTune(id, body),
