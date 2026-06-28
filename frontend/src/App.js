@@ -10,6 +10,11 @@ import Garage from "@/pages/Garage";
 import VehicleDetail from "@/pages/VehicleDetail";
 import Dash from "@/pages/Dash";
 import Diagnostics from "@/pages/Diagnostics";
+import ECUTools from "@/pages/ECUTools";
+import About from "@/pages/About";
+import Privacy from "@/pages/Privacy";
+import Terms from "@/pages/Terms";
+import Onboarding from "@/components/Onboarding";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 const TOAST_OPTIONS = {
@@ -47,8 +52,13 @@ function App() {
             <Route path="/ai" element={<AIBuilder />} />
             <Route path="/compare" element={<Compare />} />
             <Route path="/diag" element={<Diagnostics />} />
+            <Route path="/ecu" element={<ECUTools />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <Onboarding />
         </Router>
         <Toaster position="bottom-right" theme="dark" toastOptions={TOAST_OPTIONS} />
       </div>

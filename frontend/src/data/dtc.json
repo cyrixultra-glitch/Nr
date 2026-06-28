@@ -1,54 +1,1482 @@
 {
-  "P0011": "A Camshaft Position Timing Over-Advanced (Bank 1)",
-  "P0012": "A Camshaft Position Timing Over-Retarded (Bank 1)",
-  "P0016": "Crankshaft / Camshaft Correlation (Bank 1 Sensor A)",
-  "P0021": "A Camshaft Position Timing Over-Advanced (Bank 2)",
-  "P0102": "Mass Air Flow Circuit Low Input",
-  "P0103": "Mass Air Flow Circuit High Input",
-  "P0106": "Manifold Absolute Pressure Range/Performance",
-  "P0113": "Intake Air Temperature Sensor High Input",
-  "P0118": "Engine Coolant Temperature High Input",
-  "P0128": "Coolant Temp Below Thermostat Regulating Temp",
-  "P0131": "O2 Sensor Circuit Low Voltage (B1S1)",
-  "P0133": "O2 Sensor Circuit Slow Response (B1S1)",
-  "P0171": "System Too Lean (Bank 1)",
-  "P0172": "System Too Rich (Bank 1)",
-  "P0174": "System Too Lean (Bank 2)",
-  "P0175": "System Too Rich (Bank 2)",
-  "P0190": "Fuel Rail Pressure Sensor Circuit",
-  "P0200": "Injector Circuit Malfunction",
-  "P0299": "Turbocharger Underboost \u2014 common on EcoBoost when intercooler is iced or wastegate sticks",
-  "P0087": "Fuel Rail / System Pressure Too Low",
-  "P0300": "Random / Multiple Cylinder Misfire Detected",
-  "P0301": "Cylinder 1 Misfire Detected",
-  "P0302": "Cylinder 2 Misfire Detected",
-  "P0303": "Cylinder 3 Misfire Detected",
-  "P0304": "Cylinder 4 Misfire Detected",
-  "P0305": "Cylinder 5 Misfire Detected",
-  "P0306": "Cylinder 6 Misfire Detected",
-  "P0307": "Cylinder 7 Misfire Detected",
-  "P0308": "Cylinder 8 Misfire Detected",
-  "P0316": "Misfire Detected on Startup",
-  "P0325": "Knock Sensor 1 Circuit",
-  "P0335": "Crankshaft Position Sensor Circuit",
-  "P0340": "Camshaft Position Sensor Circuit",
-  "P0420": "Catalyst System Efficiency Below Threshold (Bank 1)",
-  "P0430": "Catalyst System Efficiency Below Threshold (Bank 2)",
-  "P0440": "Evaporative Emission Control System",
-  "P0455": "Evap Emission System Large Leak",
-  "P0506": "Idle Air Control RPM Lower Than Expected",
-  "P0507": "Idle Air Control RPM Higher Than Expected",
-  "P0521": "Engine Oil Pressure Sensor Range/Performance",
-  "P0700": "Transmission Control System Malfunction",
-  "P0715": "Input/Turbine Speed Sensor Circuit",
-  "P0720": "Output Speed Sensor Circuit",
-  "P0741": "Torque Converter Clutch Solenoid Performance",
-  "P0750": "Shift Solenoid A Malfunction",
-  "P1450": "Unable to Bleed-Up Fuel Tank Vacuum",
-  "P1518": "Intake Manifold Runner Control Stuck Open",
-  "P144A": "EVAP Canister Purge Valve Open",
-  "P024C": "Throttle Actuator Control Range/Performance",
-  "P132B": "Turbocharger Boost Control Position Performance",
-  "P226C": "Turbocharger Boost Control 'A' Cooling Agent Temperature Too High",
-  "P0671": "Cylinder 1 Glow Plug Circuit"
+  "B1000": {
+    "category": "Body",
+    "description": "ECU Defective",
+    "severity": "minor"
+  },
+  "B1318": {
+    "category": "Body",
+    "description": "Battery Voltage Low",
+    "severity": "minor"
+  },
+  "B1342": {
+    "category": "Body",
+    "description": "ECU Defective",
+    "severity": "minor"
+  },
+  "B1352": {
+    "category": "Body",
+    "description": "Ignition Key-In Circuit Failure",
+    "severity": "minor"
+  },
+  "C0035": {
+    "category": "Chassis",
+    "description": "Left Front Wheel Speed Circuit",
+    "severity": "major"
+  },
+  "C0040": {
+    "category": "Chassis",
+    "description": "Right Front Wheel Speed Circuit",
+    "severity": "major"
+  },
+  "C0045": {
+    "category": "Chassis",
+    "description": "Left Rear Wheel Speed Circuit",
+    "severity": "major"
+  },
+  "C0050": {
+    "category": "Chassis",
+    "description": "Right Rear Wheel Speed Circuit",
+    "severity": "major"
+  },
+  "C0561": {
+    "category": "Chassis",
+    "description": "ABS System Disabled by Other Module",
+    "severity": "major"
+  },
+  "P0010": {
+    "category": "Fuel & Air Metering",
+    "description": "A Camshaft Position Actuator Circuit (Bank 1)",
+    "severity": "major"
+  },
+  "P0011": {
+    "category": "Fuel & Air Metering",
+    "description": "A Camshaft Position - Timing Over-Advanced (Bank 1)",
+    "severity": "major"
+  },
+  "P0012": {
+    "category": "Fuel & Air Metering",
+    "description": "A Camshaft Position - Timing Over-Retarded (Bank 1)",
+    "severity": "major"
+  },
+  "P0013": {
+    "category": "Fuel & Air Metering",
+    "description": "B Camshaft Position Actuator Circuit (Bank 1)",
+    "severity": "major"
+  },
+  "P0014": {
+    "category": "Fuel & Air Metering",
+    "description": "B Camshaft Position - Timing Over-Advanced (Bank 1)",
+    "severity": "major"
+  },
+  "P0015": {
+    "category": "Fuel & Air Metering",
+    "description": "B Camshaft Position - Timing Over-Retarded (Bank 1)",
+    "severity": "major"
+  },
+  "P0016": {
+    "category": "Fuel & Air Metering",
+    "description": "Crankshaft / Camshaft Correlation (Bank 1 Sensor A)",
+    "severity": "major"
+  },
+  "P0017": {
+    "category": "Fuel & Air Metering",
+    "description": "Crankshaft / Camshaft Correlation (Bank 1 Sensor B)",
+    "severity": "major"
+  },
+  "P0018": {
+    "category": "Fuel & Air Metering",
+    "description": "Crankshaft / Camshaft Correlation (Bank 2 Sensor A)",
+    "severity": "major"
+  },
+  "P0019": {
+    "category": "Fuel & Air Metering",
+    "description": "Crankshaft / Camshaft Correlation (Bank 2 Sensor B)",
+    "severity": "major"
+  },
+  "P0020": {
+    "category": "Fuel & Air Metering",
+    "description": "A Camshaft Position Actuator Circuit (Bank 2)",
+    "severity": "major"
+  },
+  "P0021": {
+    "category": "Fuel & Air Metering",
+    "description": "A Camshaft Position - Timing Over-Advanced (Bank 2)",
+    "severity": "major"
+  },
+  "P0022": {
+    "category": "Fuel & Air Metering",
+    "description": "A Camshaft Position - Timing Over-Retarded (Bank 2)",
+    "severity": "major"
+  },
+  "P0030": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Control Circuit (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0031": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Control Circuit Low (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0032": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Control Circuit High (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0036": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Control Circuit (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0037": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Control Circuit Low (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0038": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Control Circuit High (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0050": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Control Circuit (Bank 2 Sensor 1)",
+    "severity": "major"
+  },
+  "P0053": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Resistance (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0054": {
+    "category": "Fuel & Air Metering",
+    "description": "HO2S Heater Resistance (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0068": {
+    "category": "Fuel & Air Metering",
+    "description": "MAP/MAF - Throttle Position Correlation",
+    "severity": "major"
+  },
+  "P0087": {
+    "category": "Fuel & Air Metering",
+    "description": "Fuel Rail/System Pressure Too Low",
+    "severity": "major"
+  },
+  "P0088": {
+    "category": "Fuel & Air Metering",
+    "description": "Fuel Rail/System Pressure Too High",
+    "severity": "major"
+  },
+  "P0089": {
+    "category": "Fuel & Air Metering",
+    "description": "Fuel Pressure Regulator Performance",
+    "severity": "major"
+  },
+  "P0096": {
+    "category": "Fuel & Air Metering",
+    "description": "Intake Air Temperature Sensor 2 Range/Performance",
+    "severity": "major"
+  },
+  "P0097": {
+    "category": "Fuel & Air Metering",
+    "description": "Intake Air Temperature Sensor 2 Low",
+    "severity": "major"
+  },
+  "P0098": {
+    "category": "Fuel & Air Metering",
+    "description": "Intake Air Temperature Sensor 2 High",
+    "severity": "major"
+  },
+  "P0100": {
+    "category": "Fuel & Air Metering",
+    "description": "Mass or Volume Air Flow Circuit",
+    "severity": "major"
+  },
+  "P0101": {
+    "category": "Fuel & Air Metering",
+    "description": "MAF Sensor Range/Performance",
+    "severity": "major"
+  },
+  "P0102": {
+    "category": "Fuel & Air Metering",
+    "description": "MAF Sensor Circuit Low Input",
+    "severity": "major"
+  },
+  "P0103": {
+    "category": "Fuel & Air Metering",
+    "description": "MAF Sensor Circuit High Input",
+    "severity": "major"
+  },
+  "P0105": {
+    "category": "Fuel & Air Metering",
+    "description": "MAP/Barometric Pressure Circuit",
+    "severity": "major"
+  },
+  "P0106": {
+    "category": "Fuel & Air Metering",
+    "description": "MAP/Barometric Pressure Range/Performance",
+    "severity": "major"
+  },
+  "P0107": {
+    "category": "Fuel & Air Metering",
+    "description": "MAP/Barometric Pressure Circuit Low",
+    "severity": "major"
+  },
+  "P0108": {
+    "category": "Fuel & Air Metering",
+    "description": "MAP/Barometric Pressure Circuit High",
+    "severity": "major"
+  },
+  "P0110": {
+    "category": "Fuel & Air Metering",
+    "description": "Intake Air Temperature Circuit",
+    "severity": "major"
+  },
+  "P0111": {
+    "category": "Fuel & Air Metering",
+    "description": "IAT Sensor 1 Range/Performance",
+    "severity": "major"
+  },
+  "P0112": {
+    "category": "Fuel & Air Metering",
+    "description": "IAT Sensor 1 Low Input",
+    "severity": "major"
+  },
+  "P0113": {
+    "category": "Fuel & Air Metering",
+    "description": "IAT Sensor 1 High Input",
+    "severity": "major"
+  },
+  "P0115": {
+    "category": "Fuel & Air Metering",
+    "description": "Engine Coolant Temperature Circuit",
+    "severity": "major"
+  },
+  "P0116": {
+    "category": "Fuel & Air Metering",
+    "description": "ECT Sensor Range/Performance",
+    "severity": "major"
+  },
+  "P0117": {
+    "category": "Fuel & Air Metering",
+    "description": "ECT Sensor Circuit Low Input",
+    "severity": "major"
+  },
+  "P0118": {
+    "category": "Fuel & Air Metering",
+    "description": "ECT Sensor Circuit High Input",
+    "severity": "major"
+  },
+  "P0120": {
+    "category": "Fuel & Air Metering",
+    "description": "Throttle/Pedal Position Sensor A Circuit",
+    "severity": "major"
+  },
+  "P0121": {
+    "category": "Fuel & Air Metering",
+    "description": "Throttle Position Range/Performance",
+    "severity": "major"
+  },
+  "P0122": {
+    "category": "Fuel & Air Metering",
+    "description": "Throttle Position Sensor A Low Input",
+    "severity": "major"
+  },
+  "P0123": {
+    "category": "Fuel & Air Metering",
+    "description": "Throttle Position Sensor A High Input",
+    "severity": "major"
+  },
+  "P0125": {
+    "category": "Fuel & Air Metering",
+    "description": "Insufficient Coolant Temp for Closed Loop",
+    "severity": "major"
+  },
+  "P0128": {
+    "category": "Fuel & Air Metering",
+    "description": "Coolant Thermostat (Below Regulating Temp)",
+    "severity": "major"
+  },
+  "P0130": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Circuit (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0131": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Low Voltage (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0132": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor High Voltage (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0133": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Slow Response (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0134": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor No Activity (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0135": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Heater Circuit (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P0136": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Circuit (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0137": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Low Voltage (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0138": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor High Voltage (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0139": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Slow Response (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0140": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor No Activity (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0141": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Heater (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P0150": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Circuit (Bank 2 Sensor 1)",
+    "severity": "major"
+  },
+  "P0151": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Low Voltage (Bank 2 Sensor 1)",
+    "severity": "major"
+  },
+  "P0152": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor High Voltage (Bank 2 Sensor 1)",
+    "severity": "major"
+  },
+  "P0153": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Slow Response (Bank 2 Sensor 1)",
+    "severity": "major"
+  },
+  "P0155": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Heater (Bank 2 Sensor 1)",
+    "severity": "major"
+  },
+  "P0156": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Circuit (Bank 2 Sensor 2)",
+    "severity": "major"
+  },
+  "P0157": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Low Voltage (Bank 2 Sensor 2)",
+    "severity": "major"
+  },
+  "P0158": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor High Voltage (Bank 2 Sensor 2)",
+    "severity": "major"
+  },
+  "P0161": {
+    "category": "Fuel & Air Metering",
+    "description": "O2 Sensor Heater (Bank 2 Sensor 2)",
+    "severity": "major"
+  },
+  "P0171": {
+    "category": "Fuel & Air Metering",
+    "description": "System Too Lean (Bank 1)",
+    "severity": "major"
+  },
+  "P0172": {
+    "category": "Fuel & Air Metering",
+    "description": "System Too Rich (Bank 1)",
+    "severity": "major"
+  },
+  "P0174": {
+    "category": "Fuel & Air Metering",
+    "description": "System Too Lean (Bank 2)",
+    "severity": "major"
+  },
+  "P0175": {
+    "category": "Fuel & Air Metering",
+    "description": "System Too Rich (Bank 2)",
+    "severity": "major"
+  },
+  "P0180": {
+    "category": "Fuel & Air Metering",
+    "description": "Fuel Temperature Sensor A Circuit",
+    "severity": "major"
+  },
+  "P0190": {
+    "category": "Fuel & Air Metering",
+    "description": "Fuel Rail Pressure Sensor",
+    "severity": "major"
+  },
+  "P0191": {
+    "category": "Fuel & Air Metering",
+    "description": "Fuel Rail Pressure Range/Performance",
+    "severity": "major"
+  },
+  "P0192": {
+    "category": "Fuel & Air Metering",
+    "description": "Fuel Rail Pressure Sensor Low",
+    "severity": "major"
+  },
+  "P0193": {
+    "category": "Fuel & Air Metering",
+    "description": "Fuel Rail Pressure Sensor High",
+    "severity": "major"
+  },
+  "P0200": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector Circuit/Open",
+    "severity": "major"
+  },
+  "P0201": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector 1 Circuit/Open",
+    "severity": "major"
+  },
+  "P0202": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector 2 Circuit/Open",
+    "severity": "major"
+  },
+  "P0203": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector 3 Circuit/Open",
+    "severity": "major"
+  },
+  "P0204": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector 4 Circuit/Open",
+    "severity": "major"
+  },
+  "P0205": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector 5 Circuit/Open",
+    "severity": "major"
+  },
+  "P0206": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector 6 Circuit/Open",
+    "severity": "major"
+  },
+  "P0207": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector 7 Circuit/Open",
+    "severity": "major"
+  },
+  "P0208": {
+    "category": "Fuel & Air Metering",
+    "description": "Injector 8 Circuit/Open",
+    "severity": "major"
+  },
+  "P0218": {
+    "category": "Fuel & Air Metering",
+    "description": "Transmission Fluid Overtemperature",
+    "severity": "major"
+  },
+  "P0219": {
+    "category": "Fuel & Air Metering",
+    "description": "Engine Overspeed Condition",
+    "severity": "major"
+  },
+  "P024C": {
+    "category": "Fuel & Air Metering",
+    "description": "Charge Air Cooler Temperature Sensor 1 Low (Bank 1)",
+    "severity": "major"
+  },
+  "P024D": {
+    "category": "Fuel & Air Metering",
+    "description": "Charge Air Cooler Temperature Sensor 1 High (Bank 1)",
+    "severity": "major"
+  },
+  "P0299": {
+    "category": "Fuel & Air Metering",
+    "description": "Turbo Underboost Condition",
+    "severity": "major"
+  },
+  "P0300": {
+    "category": "Ignition & Misfire",
+    "description": "Random/Multiple Cylinder Misfire Detected",
+    "severity": "critical"
+  },
+  "P0301": {
+    "category": "Ignition & Misfire",
+    "description": "Cylinder 1 Misfire Detected",
+    "severity": "critical"
+  },
+  "P0302": {
+    "category": "Ignition & Misfire",
+    "description": "Cylinder 2 Misfire Detected",
+    "severity": "critical"
+  },
+  "P0303": {
+    "category": "Ignition & Misfire",
+    "description": "Cylinder 3 Misfire Detected",
+    "severity": "critical"
+  },
+  "P0304": {
+    "category": "Ignition & Misfire",
+    "description": "Cylinder 4 Misfire Detected",
+    "severity": "critical"
+  },
+  "P0305": {
+    "category": "Ignition & Misfire",
+    "description": "Cylinder 5 Misfire Detected",
+    "severity": "critical"
+  },
+  "P0306": {
+    "category": "Ignition & Misfire",
+    "description": "Cylinder 6 Misfire Detected",
+    "severity": "critical"
+  },
+  "P0307": {
+    "category": "Ignition & Misfire",
+    "description": "Cylinder 7 Misfire Detected",
+    "severity": "critical"
+  },
+  "P0308": {
+    "category": "Ignition & Misfire",
+    "description": "Cylinder 8 Misfire Detected",
+    "severity": "critical"
+  },
+  "P0316": {
+    "category": "Ignition & Misfire",
+    "description": "Engine Misfire Detected on Startup (First 1000 Revs)",
+    "severity": "major"
+  },
+  "P0320": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition/Distributor Engine Speed Input Circuit",
+    "severity": "major"
+  },
+  "P0325": {
+    "category": "Ignition & Misfire",
+    "description": "Knock Sensor 1 Circuit (Bank 1)",
+    "severity": "major"
+  },
+  "P0326": {
+    "category": "Ignition & Misfire",
+    "description": "Knock Sensor 1 Range/Performance",
+    "severity": "major"
+  },
+  "P0327": {
+    "category": "Ignition & Misfire",
+    "description": "Knock Sensor 1 Low Input",
+    "severity": "major"
+  },
+  "P0328": {
+    "category": "Ignition & Misfire",
+    "description": "Knock Sensor 1 High Input",
+    "severity": "major"
+  },
+  "P0330": {
+    "category": "Ignition & Misfire",
+    "description": "Knock Sensor 2 Circuit (Bank 2)",
+    "severity": "major"
+  },
+  "P0335": {
+    "category": "Ignition & Misfire",
+    "description": "Crankshaft Position Sensor A Circuit",
+    "severity": "critical"
+  },
+  "P0336": {
+    "category": "Ignition & Misfire",
+    "description": "Crankshaft Position Sensor A Range/Performance",
+    "severity": "critical"
+  },
+  "P0340": {
+    "category": "Ignition & Misfire",
+    "description": "Camshaft Position Sensor A Circuit (Bank 1)",
+    "severity": "major"
+  },
+  "P0341": {
+    "category": "Ignition & Misfire",
+    "description": "Camshaft Position Sensor A Range/Performance (Bank 1)",
+    "severity": "major"
+  },
+  "P0344": {
+    "category": "Ignition & Misfire",
+    "description": "Camshaft Position Sensor A Intermittent (Bank 1)",
+    "severity": "major"
+  },
+  "P0345": {
+    "category": "Ignition & Misfire",
+    "description": "Camshaft Position Sensor A Circuit (Bank 2)",
+    "severity": "major"
+  },
+  "P0350": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0351": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil A Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0352": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil B Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0353": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil C Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0354": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil D Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0355": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil E Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0356": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil F Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0357": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil G Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0358": {
+    "category": "Ignition & Misfire",
+    "description": "Ignition Coil H Primary/Secondary Circuit",
+    "severity": "major"
+  },
+  "P0401": {
+    "category": "Emissions",
+    "description": "EGR Insufficient Flow Detected",
+    "severity": "minor"
+  },
+  "P0402": {
+    "category": "Emissions",
+    "description": "EGR Excessive Flow Detected",
+    "severity": "minor"
+  },
+  "P0403": {
+    "category": "Emissions",
+    "description": "EGR Control Circuit",
+    "severity": "minor"
+  },
+  "P0405": {
+    "category": "Emissions",
+    "description": "EGR Sensor A Circuit Low",
+    "severity": "minor"
+  },
+  "P0406": {
+    "category": "Emissions",
+    "description": "EGR Sensor A Circuit High",
+    "severity": "minor"
+  },
+  "P0411": {
+    "category": "Emissions",
+    "description": "Secondary Air Injection Incorrect Flow",
+    "severity": "minor"
+  },
+  "P0420": {
+    "category": "Emissions",
+    "description": "Catalyst System Efficiency Below Threshold (Bank 1)",
+    "severity": "minor"
+  },
+  "P0421": {
+    "category": "Emissions",
+    "description": "Warm-up Catalyst Efficiency Below Threshold (Bank 1)",
+    "severity": "minor"
+  },
+  "P0430": {
+    "category": "Emissions",
+    "description": "Catalyst System Efficiency Below Threshold (Bank 2)",
+    "severity": "minor"
+  },
+  "P0431": {
+    "category": "Emissions",
+    "description": "Warm-up Catalyst Efficiency Below Threshold (Bank 2)",
+    "severity": "minor"
+  },
+  "P0440": {
+    "category": "Emissions",
+    "description": "EVAP Emission Control System",
+    "severity": "minor"
+  },
+  "P0441": {
+    "category": "Emissions",
+    "description": "EVAP Incorrect Purge Flow",
+    "severity": "minor"
+  },
+  "P0442": {
+    "category": "Emissions",
+    "description": "EVAP Small Leak Detected",
+    "severity": "minor"
+  },
+  "P0443": {
+    "category": "Emissions",
+    "description": "EVAP Purge Control Valve Circuit",
+    "severity": "minor"
+  },
+  "P0446": {
+    "category": "Emissions",
+    "description": "EVAP Vent Control Circuit",
+    "severity": "minor"
+  },
+  "P0451": {
+    "category": "Emissions",
+    "description": "EVAP Pressure Sensor Range/Performance",
+    "severity": "minor"
+  },
+  "P0452": {
+    "category": "Emissions",
+    "description": "EVAP Pressure Sensor Low",
+    "severity": "minor"
+  },
+  "P0453": {
+    "category": "Emissions",
+    "description": "EVAP Pressure Sensor High",
+    "severity": "minor"
+  },
+  "P0455": {
+    "category": "Emissions",
+    "description": "EVAP Large Leak Detected",
+    "severity": "minor"
+  },
+  "P0456": {
+    "category": "Emissions",
+    "description": "EVAP Very Small Leak Detected",
+    "severity": "minor"
+  },
+  "P0457": {
+    "category": "Emissions",
+    "description": "EVAP Leak Detected (Fuel Cap Loose/Off)",
+    "severity": "minor"
+  },
+  "P0460": {
+    "category": "Emissions",
+    "description": "Fuel Level Sensor A Circuit",
+    "severity": "minor"
+  },
+  "P0461": {
+    "category": "Emissions",
+    "description": "Fuel Level Sensor A Range/Performance",
+    "severity": "minor"
+  },
+  "P0462": {
+    "category": "Emissions",
+    "description": "Fuel Level Sensor A Low",
+    "severity": "minor"
+  },
+  "P0463": {
+    "category": "Emissions",
+    "description": "Fuel Level Sensor A High",
+    "severity": "minor"
+  },
+  "P0480": {
+    "category": "Emissions",
+    "description": "Fan 1 Control Circuit",
+    "severity": "minor"
+  },
+  "P0481": {
+    "category": "Emissions",
+    "description": "Fan 2 Control Circuit",
+    "severity": "minor"
+  },
+  "P0500": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Vehicle Speed Sensor A",
+    "severity": "minor"
+  },
+  "P0501": {
+    "category": "Vehicle Speed / Idle",
+    "description": "VSS Range/Performance",
+    "severity": "minor"
+  },
+  "P0506": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Idle Air Control System RPM Lower Than Expected",
+    "severity": "minor"
+  },
+  "P0507": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Idle Air Control System RPM Higher Than Expected",
+    "severity": "minor"
+  },
+  "P0511": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Idle Air Control Circuit",
+    "severity": "minor"
+  },
+  "P0520": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Engine Oil Pressure Sensor/Switch Circuit",
+    "severity": "minor"
+  },
+  "P0521": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Engine Oil Pressure Range/Performance",
+    "severity": "minor"
+  },
+  "P0522": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Engine Oil Pressure Low",
+    "severity": "minor"
+  },
+  "P0523": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Engine Oil Pressure High",
+    "severity": "minor"
+  },
+  "P0524": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Engine Oil Pressure Too Low",
+    "severity": "minor"
+  },
+  "P0530": {
+    "category": "Vehicle Speed / Idle",
+    "description": "A/C Refrigerant Pressure Sensor A Circuit",
+    "severity": "minor"
+  },
+  "P0532": {
+    "category": "Vehicle Speed / Idle",
+    "description": "A/C Refrigerant Pressure Sensor A Low",
+    "severity": "minor"
+  },
+  "P0533": {
+    "category": "Vehicle Speed / Idle",
+    "description": "A/C Refrigerant Pressure Sensor A High",
+    "severity": "minor"
+  },
+  "P0562": {
+    "category": "Vehicle Speed / Idle",
+    "description": "System Voltage Low",
+    "severity": "minor"
+  },
+  "P0563": {
+    "category": "Vehicle Speed / Idle",
+    "description": "System Voltage High",
+    "severity": "minor"
+  },
+  "P0571": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Cruise/Brake Switch A Circuit",
+    "severity": "minor"
+  },
+  "P0598": {
+    "category": "Vehicle Speed / Idle",
+    "description": "Thermostat Heater Control Circuit Low",
+    "severity": "minor"
+  },
+  "P0600": {
+    "category": "Computer / Output",
+    "description": "Serial Communication Link",
+    "severity": "major"
+  },
+  "P0601": {
+    "category": "Computer / Output",
+    "description": "Internal Control Module Memory Check Sum",
+    "severity": "major"
+  },
+  "P0602": {
+    "category": "Computer / Output",
+    "description": "Control Module Programming Error",
+    "severity": "major"
+  },
+  "P0603": {
+    "category": "Computer / Output",
+    "description": "PCM Keep Alive Memory Error",
+    "severity": "major"
+  },
+  "P0604": {
+    "category": "Computer / Output",
+    "description": "Internal Control Module RAM Error",
+    "severity": "major"
+  },
+  "P0605": {
+    "category": "Computer / Output",
+    "description": "Internal Control Module ROM Error",
+    "severity": "major"
+  },
+  "P0606": {
+    "category": "Computer / Output",
+    "description": "PCM Processor Fault",
+    "severity": "major"
+  },
+  "P0607": {
+    "category": "Computer / Output",
+    "description": "Control Module Performance",
+    "severity": "major"
+  },
+  "P0610": {
+    "category": "Computer / Output",
+    "description": "Control Module Vehicle Options Error",
+    "severity": "major"
+  },
+  "P0613": {
+    "category": "Computer / Output",
+    "description": "TCM Processor",
+    "severity": "major"
+  },
+  "P0625": {
+    "category": "Computer / Output",
+    "description": "Generator Field Terminal Circuit Low",
+    "severity": "major"
+  },
+  "P0627": {
+    "category": "Computer / Output",
+    "description": "Fuel Pump Control Circuit/Open",
+    "severity": "major"
+  },
+  "P0628": {
+    "category": "Computer / Output",
+    "description": "Fuel Pump Control Circuit Low",
+    "severity": "major"
+  },
+  "P0629": {
+    "category": "Computer / Output",
+    "description": "Fuel Pump Control Circuit High",
+    "severity": "major"
+  },
+  "P0645": {
+    "category": "Computer / Output",
+    "description": "A/C Clutch Relay Control Circuit",
+    "severity": "major"
+  },
+  "P0670": {
+    "category": "Computer / Output",
+    "description": "Glow Plug Module Control Circuit",
+    "severity": "major"
+  },
+  "P0683": {
+    "category": "Computer / Output",
+    "description": "Glow Plug Control Module to PCM Communication",
+    "severity": "major"
+  },
+  "P0700": {
+    "category": "Transmission",
+    "description": "Transmission Control System (MIL Request)",
+    "severity": "major"
+  },
+  "P0701": {
+    "category": "Transmission",
+    "description": "TCS Range/Performance",
+    "severity": "major"
+  },
+  "P0702": {
+    "category": "Transmission",
+    "description": "TCS Electrical",
+    "severity": "major"
+  },
+  "P0703": {
+    "category": "Transmission",
+    "description": "Torque Converter/Brake Switch B Circuit",
+    "severity": "major"
+  },
+  "P0705": {
+    "category": "Transmission",
+    "description": "TR Sensor Circuit (PRNDL Input)",
+    "severity": "major"
+  },
+  "P0706": {
+    "category": "Transmission",
+    "description": "TR Sensor Range/Performance",
+    "severity": "major"
+  },
+  "P0710": {
+    "category": "Transmission",
+    "description": "Trans Fluid Temp Sensor A Circuit",
+    "severity": "major"
+  },
+  "P0711": {
+    "category": "Transmission",
+    "description": "TFT Range/Performance",
+    "severity": "major"
+  },
+  "P0712": {
+    "category": "Transmission",
+    "description": "TFT Sensor Low Input",
+    "severity": "major"
+  },
+  "P0713": {
+    "category": "Transmission",
+    "description": "TFT Sensor High Input",
+    "severity": "major"
+  },
+  "P0715": {
+    "category": "Transmission",
+    "description": "Input/Turbine Speed Sensor A",
+    "severity": "major"
+  },
+  "P0717": {
+    "category": "Transmission",
+    "description": "Input/Turbine Speed Sensor A No Signal",
+    "severity": "major"
+  },
+  "P0720": {
+    "category": "Transmission",
+    "description": "Output Speed Sensor",
+    "severity": "major"
+  },
+  "P0721": {
+    "category": "Transmission",
+    "description": "Output Speed Sensor Range/Performance",
+    "severity": "major"
+  },
+  "P0722": {
+    "category": "Transmission",
+    "description": "Output Speed Sensor No Signal",
+    "severity": "major"
+  },
+  "P0730": {
+    "category": "Transmission",
+    "description": "Incorrect Gear Ratio",
+    "severity": "major"
+  },
+  "P0731": {
+    "category": "Transmission",
+    "description": "Gear 1 Incorrect Ratio",
+    "severity": "major"
+  },
+  "P0732": {
+    "category": "Transmission",
+    "description": "Gear 2 Incorrect Ratio",
+    "severity": "major"
+  },
+  "P0733": {
+    "category": "Transmission",
+    "description": "Gear 3 Incorrect Ratio",
+    "severity": "major"
+  },
+  "P0734": {
+    "category": "Transmission",
+    "description": "Gear 4 Incorrect Ratio",
+    "severity": "major"
+  },
+  "P0735": {
+    "category": "Transmission",
+    "description": "Gear 5 Incorrect Ratio",
+    "severity": "major"
+  },
+  "P0736": {
+    "category": "Transmission",
+    "description": "Reverse Incorrect Ratio",
+    "severity": "major"
+  },
+  "P0740": {
+    "category": "Transmission",
+    "description": "Torque Converter Clutch Circuit (Open/Stuck)",
+    "severity": "major"
+  },
+  "P0741": {
+    "category": "Transmission",
+    "description": "Torque Converter Clutch Circuit Performance/Stuck Off",
+    "severity": "major"
+  },
+  "P0742": {
+    "category": "Transmission",
+    "description": "TCC Circuit Stuck On",
+    "severity": "major"
+  },
+  "P0743": {
+    "category": "Transmission",
+    "description": "TCC Circuit Electrical",
+    "severity": "major"
+  },
+  "P0750": {
+    "category": "Transmission",
+    "description": "Shift Solenoid A",
+    "severity": "major"
+  },
+  "P0751": {
+    "category": "Transmission",
+    "description": "Shift Solenoid A Performance/Stuck Off",
+    "severity": "major"
+  },
+  "P0752": {
+    "category": "Transmission",
+    "description": "Shift Solenoid A Stuck On",
+    "severity": "major"
+  },
+  "P0755": {
+    "category": "Transmission",
+    "description": "Shift Solenoid B",
+    "severity": "major"
+  },
+  "P0760": {
+    "category": "Transmission",
+    "description": "Shift Solenoid C",
+    "severity": "major"
+  },
+  "P0765": {
+    "category": "Transmission",
+    "description": "Shift Solenoid D",
+    "severity": "major"
+  },
+  "P0770": {
+    "category": "Transmission",
+    "description": "Shift Solenoid E",
+    "severity": "major"
+  },
+  "P0780": {
+    "category": "Transmission",
+    "description": "Shift Malfunction",
+    "severity": "major"
+  },
+  "P0795": {
+    "category": "Transmission",
+    "description": "Pressure Control Solenoid C",
+    "severity": "major"
+  },
+  "P0810": {
+    "category": "Transmission",
+    "description": "Clutch Position Control Error",
+    "severity": "major"
+  },
+  "P0812": {
+    "category": "Transmission",
+    "description": "Reverse Input Circuit",
+    "severity": "major"
+  },
+  "P0840": {
+    "category": "Transmission",
+    "description": "Trans Fluid Pressure Sensor/Switch A Circuit",
+    "severity": "major"
+  },
+  "P0868": {
+    "category": "Transmission",
+    "description": "Transmission Fluid Pressure Low",
+    "severity": "major"
+  },
+  "P1000": {
+    "category": "Ford-Specific",
+    "description": "OBD-II Drive Cycle Not Completed",
+    "severity": "major"
+  },
+  "P1001": {
+    "category": "Ford-Specific",
+    "description": "KOER Self-Test Not Able to Complete",
+    "severity": "major"
+  },
+  "P1100": {
+    "category": "Ford-Specific",
+    "description": "MAF Sensor Intermittent",
+    "severity": "major"
+  },
+  "P1101": {
+    "category": "Ford-Specific",
+    "description": "MAF Sensor Out of Self-Test Range",
+    "severity": "major"
+  },
+  "P1112": {
+    "category": "Ford-Specific",
+    "description": "IAT Sensor Intermittent",
+    "severity": "major"
+  },
+  "P1116": {
+    "category": "Ford-Specific",
+    "description": "ECT Sensor Out of Self-Test Range",
+    "severity": "major"
+  },
+  "P1117": {
+    "category": "Ford-Specific",
+    "description": "ECT Sensor Intermittent",
+    "severity": "major"
+  },
+  "P1124": {
+    "category": "Ford-Specific",
+    "description": "Throttle Position Sensor Out of Self-Test Range",
+    "severity": "major"
+  },
+  "P1125": {
+    "category": "Ford-Specific",
+    "description": "Throttle Position Sensor Intermittent",
+    "severity": "major"
+  },
+  "P1131": {
+    "category": "Ford-Specific",
+    "description": "Lack of HO2S Switches Indicates Lean (Bank 1)",
+    "severity": "major"
+  },
+  "P1132": {
+    "category": "Ford-Specific",
+    "description": "Lack of HO2S Switches Indicates Rich (Bank 1)",
+    "severity": "major"
+  },
+  "P1150": {
+    "category": "Ford-Specific",
+    "description": "Lack of HO2S Switches Indicates Lean (Bank 2)",
+    "severity": "major"
+  },
+  "P1151": {
+    "category": "Ford-Specific",
+    "description": "Lack of HO2S Switches Indicates Rich (Bank 2)",
+    "severity": "major"
+  },
+  "P1233": {
+    "category": "Ford-Specific",
+    "description": "Fuel Pump Driver Module Offline",
+    "severity": "major"
+  },
+  "P1235": {
+    "category": "Ford-Specific",
+    "description": "Fuel Pump Control Out of Range",
+    "severity": "major"
+  },
+  "P1237": {
+    "category": "Ford-Specific",
+    "description": "Fuel Pump Secondary Circuit",
+    "severity": "major"
+  },
+  "P1260": {
+    "category": "Ford-Specific",
+    "description": "Theft Detected \u2014 Engine Disabled",
+    "severity": "major"
+  },
+  "P1285": {
+    "category": "Ford-Specific",
+    "description": "Cylinder Head Overtemperature",
+    "severity": "major"
+  },
+  "P1289": {
+    "category": "Ford-Specific",
+    "description": "Cylinder Head Temperature Sensor High",
+    "severity": "major"
+  },
+  "P1336": {
+    "category": "Ford-Specific",
+    "description": "Crankshaft / Camshaft Sensor Range/Performance",
+    "severity": "major"
+  },
+  "P1391": {
+    "category": "Ford-Specific",
+    "description": "Glow Plug Circuit Low Input (Diesel)",
+    "severity": "major"
+  },
+  "P1450": {
+    "category": "Ford-Specific",
+    "description": "Unable to Bleed Up Fuel Tank Vacuum",
+    "severity": "major"
+  },
+  "P1451": {
+    "category": "Ford-Specific",
+    "description": "EVAP Canister Vent Solenoid Circuit",
+    "severity": "major"
+  },
+  "P1474": {
+    "category": "Ford-Specific",
+    "description": "Low Fan Control Circuit",
+    "severity": "major"
+  },
+  "P1500": {
+    "category": "Ford-Specific",
+    "description": "Vehicle Speed Sensor Intermittent",
+    "severity": "major"
+  },
+  "P1502": {
+    "category": "Ford-Specific",
+    "description": "VSS Tamper Detected",
+    "severity": "major"
+  },
+  "P1505": {
+    "category": "Ford-Specific",
+    "description": "Idle Air Control System At Adaptive Clip",
+    "severity": "major"
+  },
+  "P1506": {
+    "category": "Ford-Specific",
+    "description": "Idle Air Control Overspeed",
+    "severity": "major"
+  },
+  "P1507": {
+    "category": "Ford-Specific",
+    "description": "Idle Air Control Underspeed",
+    "severity": "major"
+  },
+  "P1635": {
+    "category": "Ford-Specific",
+    "description": "Tire/Axle Ratio Out of Range",
+    "severity": "major"
+  },
+  "P1714": {
+    "category": "Ford-Specific",
+    "description": "SSA Inductive Signature Malfunction",
+    "severity": "major"
+  },
+  "P1747": {
+    "category": "Ford-Specific",
+    "description": "EPC Solenoid Circuit",
+    "severity": "major"
+  },
+  "P1781": {
+    "category": "Ford-Specific",
+    "description": "4x4 Low Switch Out of Self-Test Range",
+    "severity": "major"
+  },
+  "P2008": {
+    "category": "Ford-Specific",
+    "description": "Intake Manifold Runner Control Circuit Open (Bank 1)",
+    "severity": "major"
+  },
+  "P2009": {
+    "category": "Ford-Specific",
+    "description": "IMRC Circuit Low (Bank 1)",
+    "severity": "major"
+  },
+  "P2106": {
+    "category": "Ford-Specific",
+    "description": "Throttle Actuator Control System - Forced Limited Power",
+    "severity": "major"
+  },
+  "P2110": {
+    "category": "Ford-Specific",
+    "description": "Throttle Actuator Control System - Forced Limited RPM",
+    "severity": "major"
+  },
+  "P2111": {
+    "category": "Ford-Specific",
+    "description": "Throttle Actuator Control - Stuck Open",
+    "severity": "major"
+  },
+  "P2112": {
+    "category": "Ford-Specific",
+    "description": "Throttle Actuator Control - Stuck Closed",
+    "severity": "major"
+  },
+  "P2122": {
+    "category": "Ford-Specific",
+    "description": "TPS D Circuit Low",
+    "severity": "major"
+  },
+  "P2123": {
+    "category": "Ford-Specific",
+    "description": "TPS D Circuit High",
+    "severity": "major"
+  },
+  "P2127": {
+    "category": "Ford-Specific",
+    "description": "TPS E Circuit Low",
+    "severity": "major"
+  },
+  "P2128": {
+    "category": "Ford-Specific",
+    "description": "TPS E Circuit High",
+    "severity": "major"
+  },
+  "P2135": {
+    "category": "Ford-Specific",
+    "description": "TPS A/B Voltage Correlation",
+    "severity": "major"
+  },
+  "P2138": {
+    "category": "Ford-Specific",
+    "description": "Accelerator Pedal Position D/E Correlation",
+    "severity": "major"
+  },
+  "P2196": {
+    "category": "Ford-Specific",
+    "description": "O2 Sensor Signal Stuck Rich (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P2197": {
+    "category": "Ford-Specific",
+    "description": "O2 Sensor Signal Stuck Lean (Bank 1 Sensor 1)",
+    "severity": "major"
+  },
+  "P2270": {
+    "category": "Ford-Specific",
+    "description": "O2 Sensor Signal Stuck Lean (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P2271": {
+    "category": "Ford-Specific",
+    "description": "O2 Sensor Signal Stuck Rich (Bank 1 Sensor 2)",
+    "severity": "major"
+  },
+  "P2279": {
+    "category": "Ford-Specific",
+    "description": "Intake Air System Leak",
+    "severity": "major"
+  },
+  "P2282": {
+    "category": "Ford-Specific",
+    "description": "Air Leak Between Throttle Body and Intake Valves",
+    "severity": "major"
+  },
+  "P2299": {
+    "category": "Ford-Specific",
+    "description": "Brake Pedal Position / Accelerator Pedal Position Incompatible",
+    "severity": "major"
+  },
+  "P242F": {
+    "category": "Ford-Specific",
+    "description": "Diesel Particulate Filter Restriction - Ash Accumulation",
+    "severity": "major"
+  },
+  "U0001": {
+    "category": "Network / Comms",
+    "description": "High Speed CAN Communication Bus",
+    "severity": "major"
+  },
+  "U0100": {
+    "category": "Network / Comms",
+    "description": "Lost Communication With ECM/PCM A",
+    "severity": "major"
+  },
+  "U0101": {
+    "category": "Network / Comms",
+    "description": "Lost Communication With TCM",
+    "severity": "major"
+  },
+  "U0121": {
+    "category": "Network / Comms",
+    "description": "Lost Communication With ABS Module",
+    "severity": "major"
+  },
+  "U0140": {
+    "category": "Network / Comms",
+    "description": "Lost Communication With Body Control Module",
+    "severity": "major"
+  },
+  "U0155": {
+    "category": "Network / Comms",
+    "description": "Lost Communication With Instrument Panel Cluster",
+    "severity": "major"
+  },
+  "U0401": {
+    "category": "Network / Comms",
+    "description": "Invalid Data Received From ECM/PCM A",
+    "severity": "major"
+  },
+  "U0402": {
+    "category": "Network / Comms",
+    "description": "Invalid Data Received From TCM",
+    "severity": "major"
+  }
 }

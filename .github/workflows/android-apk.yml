@@ -90,8 +90,10 @@ jobs:
         working-directory: ${{ steps.detect.outputs.dir }}
         run: |
           # Belt-and-suspenders: install Capacitor stack even if it didn't make it into package.json
-          yarn add @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/app@^6 @capacitor/preferences@^6 || true
-          yarn add @capacitor-community/bluetooth-le@^3.1.4 @e-is/capacitor-bluetooth-serial@^6.0.3 || true
+          yarn add @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/app@^6 || true
+          # NOTE: `bluetooth-serial` (Glavotaner) replaced the old `@e-is/capacitor-bluetooth-serial`
+          # in v22 because it auto-lists bonded devices AND can actively discover unpaired ones.
+          yarn add @capacitor-community/bluetooth-le@^3.1.4 bluetooth-serial@^1.0.0 idb-keyval@^6.2.5 || true
           # TypeScript only needed if someone uses capacitor.config.ts — harmless to install regardless
           yarn add --dev typescript@^5 || true
 
@@ -182,17 +184,24 @@ jobs:
           import sys
           path = sys.argv[1]
           with open(path) as f: src = f.read()
-          perms = """    <uses-permission android:name="android.permission.BLUETOOTH"/>
-              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+          # `neverForLocation` flag — REQUIRED by Google Play to assert we
+          # do not use BT scans to derive physical location. Without this
+          # Play Console refuses the upload of any app targeting API 31+.
+          perms = """    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
               <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
-              <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>
-              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s"/>
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
               <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
 
               <application"""
           out = src.replace("<application", perms, 1)
+          # Ensure xmlns:tools is declared on the manifest root (required for
+          # the tools:targetApi attribute we just added).
+          if "xmlns:tools=" not in out:
+              out = out.replace("<manifest ", "<manifest xmlns:tools=\"http://schemas.android.com/tools\" ", 1)
           with open(path, "w") as f: f.write(out)
-          print("Bluetooth permissions added.")
+          print("Bluetooth permissions added (with neverForLocation flag).")
           PY
           fi
           cat "$MANIFEST"
@@ -207,10 +216,24 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
+      - name: Build unsigned release AAB (Play Store bundle)
+        working-directory: ${{ steps.detect.outputs.dir }}/android
+        run: |
+          ./gradlew bundleRelease --no-daemon --stacktrace || \
+            echo "::warning::Unsigned release AAB build failed — sign it locally with a Play Store keystore for actual submission."
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: F150-TUNE-debug-apk
           path: ${{ steps.detect.outputs.dir }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload release AAB artifact (unsigned)
+        uses: actions/upload-artifact@v4
+        with:
+          name: F150-TUNE-release-aab-unsigned
+          path: ${{ steps.detect.outputs.dir }}/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: warn
           retention-days: 30

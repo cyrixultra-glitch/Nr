@@ -1,0 +1,34 @@
+{
+  "summary": "Iteration 7 — Frontend-only validation of BUILD_v22_AutoBT. All 7 priority features from main agent PASS end-to-end on the live preview URL: (1) Live Dash renders all 13 gauges with non-zero numeric values within ~4s of clicking DEMO (RPM=808, MPH=36, COOLANT=203°F, BOOST=-0.4psi, IAT=126°F, THROTTLE=10%, MAF=17g/s, BATTERY=14.2V, LOAD=18%, TIMING=21.1°, OIL TEMP=214°F, STFT=6.1%, LTFT=2.6%). (2) Onboarding modal appears when flag absent, walks 3 steps welcome→hardware→agree, 'I AGREE' closes modal and writes 'f150tune:onboarded:v1'='1'; reload with flag set keeps it hidden. (3) Sidebar nav-ecu and nav-about both present and route to /ecu and /about. (4) ECU Tools safety gate appears when ack flag absent; 'I UNDERSTAND' (ecu-safety-ack) dismisses gate and sets flag. After DEMO + READ ECU ID, ecu-id-results shows VIN=1FTFW1EG8GFA90140, Calibration ID=GR3A-14C204-CF, Software=1.0.4, Serial=FORD-PCM-2016-001, Hardware=Continental SIM2K-251, Spare=GL3A-12A650-LB. START STREAM populates 11/11 ford-pid-* cards with non-em-dash values (Spark advance 18°, Boost actual 19.9psi, AFR 12.56:1, Oil temp 195°F, etc.). (5) Write Frame Inspector with DID=F18B + data='41 42 43' produces frame '2E F1 8B 41 42 43' as expected; invalid hex 'XX' triggers 'Bad byte: XX' toast and clears the output panel. (6) Privacy/Terms/About pages all load with required testids; about-link-privacy navigates to /privacy. (7) Regression OK — /, /simulator, /ai, /compare all load with main-content and zero error boundaries; 4 tune cards visible on dashboard.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "ECU Tools /ecu", "issues": ["React hydration warning logged repeatedly in console: '<span> cannot be a child of <option>'. Originates from the Emergent visual-editor instrumentation wrapping option text in a <span data-ve-dynamic> inside the ECUTools vehicle <select> (line ~206). Not visible to end users and does not break functionality, but pollutes the console. Consider replacing the native <select> with a shadcn/ui Select (already used elsewhere) so the vehicle picker matches the rest of the app and avoids the option-text instrumentation hydration error."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Optional polish) Swap the native <select data-testid='ecu-vehicle-select'> in ECUTools.jsx for a shadcn Select to eliminate the recurring '<span> cannot be a child of <option>' hydration warning and match the styling of the rest of the app."
+  ],
+  "critical_code_review_comments": [
+    "Dash.jsx renders 13 Gauge components with the expected data-testids; DemoFeed now exposes engineLoad, stft, ltft, timing, oilTemp and they are wired correctly through the pollLoop.",
+    "ECUTools.jsx SafetyGate guarded by localStorage 'f150tune:ecu_tools_acknowledged' works correctly; cleanly toggles the main tool view on ack.",
+    "uds-client.buildWriteDIDFrame produces correctly-ordered bytes: [0x2E, DID_HIGH, DID_LOW, ...data]. Verified output '2E F1 8B 41 42 43' for DID=F18B+data=41 42 43.",
+    "Toast error handling in WriteDryRunPanel propagates parseInt failures correctly ('Bad byte: XX') and clears the output state — good UX.",
+    "Boot indicator now shows 'BOOT_OK · BUILD_v22_AutoBT · web' (visible top-left) — addresses the iteration_6 action item to surface the build tag.",
+    "Onboarding.jsx correctly closes on 'I AGREE' (writes flag) and is skipped on subsequent reloads — flag key 'f150tune:onboarded:v1' matches spec.",
+    "ford-pids.js delivers 11 PIDs; ForeignPidGrid renders all 11 cards and DemoFeed Mode 22 stream populates them within ~4s as required.",
+    "Privacy / Terms / About pages all have the required data-testids; about-link-privacy correctly navigates to /privacy via React Router <Link>.",
+    "NOTE (minor regression observation, not a blocker for this iteration): clicking the body of a tune-card on the dashboard no longer navigates to the editor — the EDIT button is the only path. Was not in scope of this iteration's request, but worth confirming with main agent if intentional."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100% — 7/7 priority features pass; 0 critical, 0 minor functional issues. 1 cosmetic console warning flagged."},
+  "test_credentials": "N/A — app has no auth",
+  "seed_data_creation": "Used the 2 vehicles already present in IndexedDB ('My truck' VIN=1FTFW1EG8GFA90140 and one other) and 4 existing tunes (Gui, EcoBoost Stage 2+ Unleashed, Dominator, Prt). No new data created.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All 13 Dash gauges work in DEMO mode (testids: gauge-rpm, gauge-speed, gauge-coolant, gauge-boost, gauge-iat, gauge-tps, gauge-maf, gauge-battery, gauge-load, gauge-timing, gauge-oil [NOT gauge-oil-temp], gauge-stft, gauge-ltft). The Oil Temp gauge uses testid 'gauge-oil' (singular) — the review request had it as 'Oil Temp'; confirmed working. ECU Tools full flow tested incl. Mode 22 stream (11/11 PIDs). The Emergent visual-editor instrumentation pollutes console with hydration warnings on native <select> elements — ignore those for functional testing. Boot indicator now reads 'BOOT_OK · BUILD_v22_AutoBT · web'.",
+  "rca of the issue": "N/A — no failures. The only flagged item is a benign hydration console warning caused by visual-editor instrumentation injecting <span data-ve-dynamic> inside native <option> children in ECUTools' vehicle selector."
+}

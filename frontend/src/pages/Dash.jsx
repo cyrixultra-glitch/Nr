@@ -197,6 +197,12 @@ export default function Dash() {
         const mafGs    = await safe(() => feedRef.current.readMAFgs());
         const mapK     = await safe(() => feedRef.current.readMAPkpa());
         const batV     = await safe(() => feedRef.current.readBatteryV());
+        // ── Extended telemetry (v23) ─────────────────────────────────────
+        const engineLoad = await safe(() => feedRef.current.readEngineLoad());
+        const stft       = await safe(() => feedRef.current.readSTFT());
+        const ltft       = await safe(() => feedRef.current.readLTFT());
+        const timing     = await safe(() => feedRef.current.readTimingAdv());
+        const oilTempC   = await safe(() => feedRef.current.readOilTempC());
         const sample = {
           rpm,
           speed: kphToMph(speedK),
@@ -206,6 +212,11 @@ export default function Dash() {
           maf: mafGs,
           boost: kpaToPsi(mapK),
           battery: batV,
+          engineLoad,
+          stft,
+          ltft,
+          timing,
+          oilTemp: cToF(oilTempC),
         };
         setData(sample);
 
@@ -381,6 +392,11 @@ export default function Dash() {
               <Gauge testid="gauge-tps"     label="THROTTLE" value={data.tps}     unit="%"   min={0} max={100}  warn={85}  danger={95}   size={170} />
               <Gauge testid="gauge-maf"     label="MAF"      value={data.maf}     unit="g/s" min={0} max={300}  warn={250} danger={280}  size={170} />
               <Gauge testid="gauge-battery" label="BATTERY"  value={data.battery} unit="V"   min={11} max={15}  warn={11.5} danger={11}  size={170} />
+              <Gauge testid="gauge-load"    label="LOAD"     value={data.engineLoad} unit="%" min={0} max={100} warn={80} danger={95} size={170} />
+              <Gauge testid="gauge-timing"  label="TIMING"   value={data.timing}  unit="°"   min={-10} max={45} warn={38} danger={42} size={170} />
+              <Gauge testid="gauge-oil"     label="OIL TEMP" value={data.oilTemp} unit="°F"  min={120} max={290} warn={250} danger={270} size={170} />
+              <Gauge testid="gauge-stft"    label="STFT"     value={data.stft}    unit="%"   min={-25} max={25} warn={10} danger={20} size={170} />
+              <Gauge testid="gauge-ltft"    label="LTFT"     value={data.ltft}    unit="%"   min={-25} max={25} warn={10} danger={20} size={170} />
             </div>
 
             {/* Record section — turns the dash into an auto-logger */}

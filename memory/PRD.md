@@ -106,13 +106,39 @@ MVP: full-stack tune builder with FastAPI + MongoDB + React, vehicle garage, AI 
 - Only AI features still hit the backend; UI clearly indicates this
 - Test agent verified: 0 /api/* calls after first launch
 
+### v22 AutoBT (Feb 22)
+- `bluetooth-serial` (Glavotaner) plugin replaces `@e-is/capacitor-bluetooth-serial`
+- Auto-lists bonded BT devices on Dash; active discovery of unpaired devices
+- 404 added to backend retry/wakeup list
+
+### v23 DashGauges + UDS + PlayStore (Feb 22) — CURRENT
+- Live Dash expanded from 8 → **13 gauges** (Engine Load, STFT, LTFT, Timing Advance, Oil Temp added)
+- New PIDs wired through `elm327-client.js` (PIDs 04, 06, 07, 0E, 5C) + DemoFeed
+- Local DTC database expanded from 52 → **296** standard/Ford codes
+- DTC parser count-byte fix (P0420 was being misread as P0204)
+- **ECU Tools page (`/ecu`)** — UDS over CAN scaffold
+  - `lib/obd/uds-client.js` — full UDS service request/response framing (0x10, 0x22, 0x27, 0x2E, 0x34/36/37, 0x3E)
+  - `lib/obd/ford-pids.js` — 11-PID Ford Mode 22 catalog (knock retard, boost desired, AFR, trans temp, etc.)
+  - ECU Identification readout (VIN, calibration ID, software version)
+  - Live Mode 22 telemetry streaming
+  - WriteDataByIdentifier dry-run frame inspector (builds but never sends flash bytes)
+  - Safety gate + clear "experimental / read-only" framing
+- **Play Store marketability**
+  - `pages/Privacy.jsx` — in-app privacy policy
+  - `pages/Terms.jsx` — in-app ToS with engine-damage liability disclaimer
+  - `pages/About.jsx` — feature grid, permissions justification, OSS credits
+  - `components/Onboarding.jsx` — 3-step first-run intro (welcome → hardware → agree)
+  - Sidebar nav: ECU Tools + About links added
+  - `/app/PLAY_STORE_LISTING.md` — listing copy, screenshot checklist, data safety form, signing instructions
+  - CI workflow updated: `neverForLocation` flag on BLUETOOTH_SCAN (required for Play Store API 31+), release AAB build step
+
 ## Backlog
-- P1: Quick-reconnect using Capacitor Preferences for last adapter (DONE in v17)
-- P1: Dyno graph compare overlays
 - P1: BYOK API keys for AI (let user paste their own OpenAI/Anthropic key, encrypted on-device)
+- P1: Dyno graph compare overlays (visually compare two tune simulations on the same chart)
 - P2: Cloud sync as premium feature (push local tunes back to backend, web-app continuity)
-- P2: Polish native UI affordances & Play Store metadata
-- P3: Direct OBD-II ECU write capability prep / Experimental UDS flashing
+- P2: Componentize `Dash.jsx` (~960 lines) — split into Gauges, ConnectionPanel, RecordPanel, DTCPanel
+- P2: App icon (512×512), feature graphic (1024×500), and 4+ phone screenshots for Play Store submission
+- P3: Ford seed/key license loader for UDS SecurityAccess (0x27) → enables real ECU writing
 
 ## API Surface (lib/api.js — current)
 - `listEngines()` → bundled JSON

@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse } from "lucide-react";
+import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse, Cpu, Info } from "lucide-react";
 import PWAInstallButton from "./PWAInstallButton";
 
 const NAV = [
@@ -10,6 +10,8 @@ const NAV = [
   { to: "/simulator", label: "Simulator", icon: Gauge, testid: "nav-simulator" },
   { to: "/ai", label: "AI Builder", icon: Sparkles, testid: "nav-ai" },
   { to: "/compare", label: "Compare", icon: GitCompare, testid: "nav-compare" },
+  { to: "/ecu", label: "ECU Tools", icon: Cpu, testid: "nav-ecu" },
+  { to: "/about", label: "About", icon: Info, testid: "nav-about" },
 ];
 
 export default function Layout({ children }) {

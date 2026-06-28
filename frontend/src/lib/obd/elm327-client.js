@@ -134,6 +134,45 @@ export class ELM327Client {
   async readMAFgs()     { const b = this._parseResponse(await this._send("0110"), "01", "10"); return (!b || b.length < 2) ? null : Math.round(((b[0] * 256) + b[1]) / 100); }
   async readMAPkpa()    { const b = this._parseResponse(await this._send("010B"), "01", "0B"); return b?.[0] ?? null; }
   async readBatteryV()  { const r = await this._send("ATRV"); const m = String(r).match(/(\d+\.\d+)/); return m ? parseFloat(m[1]) : null; }
+  // ── Extra gauges (added v23) ──────────────────────────────────────────────
+  // Engine Load: 0-100% (PID 04, single byte A, %=A*100/255)
+  async readEngineLoad()    { const b = this._parseResponse(await this._send("0104"), "01", "04"); return b?.[0] != null ? Math.round((b[0] * 100) / 255) : null; }
+  // Short-Term Fuel Trim Bank 1: -100% to +99.2% (PID 06, A, %=(A-128)*100/128)
+  async readSTFT()          { const b = this._parseResponse(await this._send("0106"), "01", "06"); return b?.[0] != null ? Math.round(((b[0] - 128) * 100 / 128) * 10) / 10 : null; }
+  // Long-Term Fuel Trim Bank 1: same formula as STFT (PID 07)
+  async readLTFT()          { const b = this._parseResponse(await this._send("0107"), "01", "07"); return b?.[0] != null ? Math.round(((b[0] - 128) * 100 / 128) * 10) / 10 : null; }
+  // Timing Advance °: -64 to 63.5 (PID 0E, A, °=(A-128)/2)
+  async readTimingAdv()     { const b = this._parseResponse(await this._send("010E"), "01", "0E"); return b?.[0] != null ? Math.round((b[0] - 128) / 2 * 10) / 10 : null; }
+  // Engine Oil Temp °C: -40 to 215 (PID 5C, A, °C=A-40)
+  async readOilTempC()      { const b = this._parseResponse(await this._send("015C"), "01", "5C"); return b?.[0] != null ? b[0] - 40 : null; }
+
+  /**
+   * Mode 22 (Ford / UDS) — manufacturer-specific Read Data By Identifier.
+   * `pidHex` is a 4-char hex string, e.g. "1940" for Spark Advance.
+   * Returns the raw byte array (after the `62 <pid>` echo), or null on
+   * NO DATA / negative response.
+   *
+   * This is the foundation for FORScan-style live data; the higher-level
+   * Ford PID catalog (ford-pids.js) wraps this with friendly decoders.
+   */
+  async read22Pid(pidHex) {
+    const pid = pidHex.toUpperCase().padStart(4, "0");
+    const raw = await this._send("22" + pid);
+    const stripped = String(raw).replace(/[\s>]/g, "").toUpperCase();
+    if (!stripped || /^NODATA|^STOPPED|^\?|7F22/.test(stripped)) return null;
+    // Look for the positive response marker: 62 <pid>
+    const marker = "62" + pid;
+    const idx = stripped.indexOf(marker);
+    if (idx < 0) return null;
+    const dataHex = stripped.slice(idx + marker.length);
+    const out = [];
+    for (let i = 0; i + 1 < dataHex.length; i += 2) {
+      const b = parseInt(dataHex.slice(i, i + 2), 16);
+      if (Number.isNaN(b)) break;
+      out.push(b);
+    }
+    return out;
+  }
 
   async scanDTCs() {
     const r = await this._send("03");

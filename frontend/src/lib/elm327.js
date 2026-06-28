@@ -5,6 +5,7 @@
  * New code should import from "../lib/obd" directly.
  */
 import { connectOBD, supportsBluetoothInThisContext } from "./obd";
+import { UDSClient } from "./obd/uds-client";
 
 export function isWebBluetoothSupported() {
   const s = supportsBluetoothInThisContext();
@@ -68,6 +69,16 @@ export class ELM327 {
   async readMAFgs()    { return this._client.readMAFgs(); }
   async readMAPkpa()   { return this._client.readMAPkpa(); }
   async readBatteryV() { return this._client.readBatteryV(); }
+  async readEngineLoad(){ return this._client.readEngineLoad(); }
+  async readSTFT()     { return this._client.readSTFT(); }
+  async readLTFT()     { return this._client.readLTFT(); }
+  async readTimingAdv(){ return this._client.readTimingAdv(); }
+  async readOilTempC() { return this._client.readOilTempC(); }
+  async read22Pid(pidHex) { return this._client.read22Pid(pidHex); }
+  /** Returns a UDSClient bound to this transport (for advanced ECU ops). */
+  uds() {
+    return new UDSClient(this._client);
+  }
   async scanDTCs()     { return this._client.scanDTCs(); }
   async clearDTCs()    { return this._client.clearDTCs(); }
 }
@@ -88,6 +99,11 @@ export class DemoFeed {
   async readMAFgs() { return Math.round(this._wave(15, 220, 5, 0.5)); }
   async readMAPkpa() { return Math.round(this._wave(98, 240, 5, 0)); }
   async readBatteryV() { return Math.round((13.8 + Math.sin(this.t / 20) * 0.4) * 10) / 10; }
+  async readEngineLoad() { return Math.round(this._wave(15, 95, 5, 1.5)); }
+  async readSTFT() { return Math.round(this._wave(-6, 8, 30, 0.2) * 10) / 10; }
+  async readLTFT() { return Math.round(this._wave(-3, 5, 60, 0.6) * 10) / 10; }
+  async readTimingAdv() { return Math.round(this._wave(8, 32, 8, 0.4) * 10) / 10; }
+  async readOilTempC() { return Math.round(this._wave(85, 105, 50, 7)); }
   async scanDTCs() { return ["P0299", "P0171"]; }
   async clearDTCs() { return true; }
   async disconnect() { this.connected = false; }
