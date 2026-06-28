@@ -9,6 +9,7 @@ import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { toast } from "sonner";
 import ExportModal from "../components/ExportModal";
+import TrustBadge from "../components/TrustBadge";
 
 const GOALS = ["Daily", "Tow", "Performance", "Economy", "Off-Road"];
 const OCTANES = [87, 89, 91, 93];
@@ -83,6 +84,8 @@ export default function Dashboard() {
       />
 
       <div className="p-8">
+        <TrustBadge />
+        <div className="h-6" aria-hidden="true" />
         {/* Vehicle filter chip */}
         {vehicleFilter && (
           <div className="flex items-center gap-3 mb-6" data-testid="vehicle-filter-chip">
