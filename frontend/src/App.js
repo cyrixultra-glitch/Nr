@@ -12,6 +12,7 @@ import Dash from "@/pages/Dash";
 import Diagnostics from "@/pages/Diagnostics";
 import ECUTools from "@/pages/ECUTools";
 import About from "@/pages/About";
+import Pro from "@/pages/Pro";
 import Privacy from "@/pages/Privacy";
 import Terms from "@/pages/Terms";
 import Onboarding from "@/components/Onboarding";
@@ -53,6 +54,7 @@ function App() {
             <Route path="/compare" element={<Compare />} />
             <Route path="/diag" element={<Diagnostics />} />
             <Route path="/ecu" element={<ECUTools />} />
+            <Route path="/pro" element={<Pro />} />
             <Route path="/about" element={<About />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />

@@ -1,7 +1,8 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse, Cpu, Info } from "lucide-react";
+import { LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck, Warehouse, Cpu, Info, Zap } from "lucide-react";
 import PWAInstallButton from "./PWAInstallButton";
+import SupportButton from "./SupportButton";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, testid: "nav-dashboard" },
@@ -11,6 +12,7 @@ const NAV = [
   { to: "/ai", label: "AI Builder", icon: Sparkles, testid: "nav-ai" },
   { to: "/compare", label: "Compare", icon: GitCompare, testid: "nav-compare" },
   { to: "/ecu", label: "ECU Tools", icon: Cpu, testid: "nav-ecu" },
+  { to: "/pro", label: "Pro", icon: Zap, testid: "nav-pro", accent: true },
   { to: "/about", label: "About", icon: Info, testid: "nav-about" },
 ];
 
@@ -33,6 +35,7 @@ export default function Layout({ children }) {
           {NAV.map((n) => {
             const Icon = n.icon;
             const active = loc.pathname === n.to || (n.to !== "/" && loc.pathname.startsWith(n.to));
+            const accent = n.accent;
             return (
               <NavLink
                 key={n.to}
@@ -41,7 +44,11 @@ export default function Layout({ children }) {
                 className={() =>
                   `flex items-center gap-3 px-6 py-3 text-sm transition-colors border-l-2 ${
                     active
-                      ? "border-cyan-400 bg-zinc-900/60 text-white"
+                      ? accent
+                        ? "border-amber-400 bg-amber-950/30 text-amber-300"
+                        : "border-cyan-400 bg-zinc-900/60 text-white"
+                      : accent
+                      ? "border-transparent text-amber-400/80 hover:text-amber-300 hover:bg-amber-950/20"
                       : "border-transparent text-zinc-400 hover:text-white hover:bg-zinc-900/40"
                   }`
                 }
@@ -53,6 +60,7 @@ export default function Layout({ children }) {
           })}
         </nav>
         <div className="p-6 border-t border-zinc-800 space-y-3">
+          <SupportButton className="w-full" />
           <PWAInstallButton className="w-full justify-center" />
           <div className="font-mono-data text-[10px] uppercase text-zinc-600 leading-5">
             <div>STATUS</div>

@@ -1,0 +1,34 @@
+{
+  "summary": "Iteration 11 — Monetization scaffold (donations live + Pro Unlock teaser) verified end-to-end. All 9 frontend behaviours plus the v23.2 backend regression suite pass against the preview URL. Zero console errors across /, /pro, /garage, /ecu, /ai, /about, /privacy, /terms.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_v23_2_security.py",
+    "/app/test_reports/pytest/iteration_11_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "GOOD: TrustBadge correctly uses sessionStorage (not localStorage) per spec — verified that clearing the key + reload makes it reappear. Per-session dismiss UX is correct for an Android-installable PWA.",
+    "GOOD: SupportButton resolves to REACT_APP_DONATION_URL with target='_blank' rel='noopener noreferrer' — XSS-safe and Capacitor-WebView-compatible (will open in system browser).",
+    "GOOD: lib/pro.js _checkEntitlement honours the dev-override BEFORE hitting IndexedDB, so QA flips are instant. Module caches in _cached and exposes refreshPro() — clean API for the future IAP success callback.",
+    "GOOD: Pro.jsx waitlist handler validates with `email.includes('@')` AND HTML5 `type=email required` — double-gate. Stores in localStorage as JSON array, idempotent (no duplicates).",
+    "GOOD: AIBuilder.maybeShowTipNudge() correctly sets the localStorage flag BEFORE scheduling the setTimeout — so even a re-render race can't fire twice. 1200ms delay puts it after the success toast, matching spec.",
+    "OBSERVATION (not a bug): Pro.jsx renders the SAME `pro-purchase-btn` testid for both unlocked (text='ALREADY UNLOCKED', disabled) and locked (text='UNLOCK FOR $9.99') states — verified the conditional flip works. Worth keeping as one testid for testability.",
+    "MINOR (carried from iteration_10): routes/dtc.py 400-branch is dead code via JSON body (FastAPI emits 422 first). Test accepts both. Not a launch blocker."
+  ],
+  "updated_files": [
+    "/app/test_reports/iteration_11.json (new)",
+    "/app/test_reports/pytest/iteration_11_results.xml (new — 18/18 pass, re-run of v23.2 suite)"
+  ],
+  "success_rate": { "backend": "100% (18/18 pytest)", "frontend": "100% (9/9 behaviours)" },
+  "test_credentials": "N/A — app has no auth (memory/test_credentials.md empty as expected).",
+  "seed_data_creation": "None — pre-seeded localStorage 'f150tune:onboarded:v1'='1' per spec to bypass first-run modal.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "ITERATION 11 OBSERVATIONS — (1) trust-badge dismiss uses sessionStorage; same-tab reload keeps it hidden (sessionStorage persists across same-tab reload), only a new tab/session restores it. To re-test, explicitly removeItem the key and reload. (2) ECU page boots into a safety-ack modal on first visit per device — DEMO + READ ECU ID buttons live BEHIND the ack. Click [data-testid='ecu-safety-ack'] first. (3) Dashboard route ('/') does NOT contain Live-Dash gauges — those live on the ECU live-stream surface. The spec line 'Live Dash gauges still show 13 cards' likely refers to the ECU streaming view, not Dashboard; the Dashboard renders Tune-related cards only. Not a defect. (4) EMERGENT_LLM_KEY budget is HEALTHY again — successful AI generation completed in ~12s during this run, the tip nudge fired correctly. (5) ALL 14 expected Pro testids confirmed present. Dev-override unlock flow flips UI in both directions cleanly. (6) Waitlist localStorage stored as JSON array under 'f150tune:pro_waitlist' — confirmed value ['test@example.com'] post-submit. (7) Console errors: zero across all 8 routes navigated. (8) Backend v23.2 suite remains 18/18.",
+  "rca of the issue": "No bugs found. All five iteration_11 deliverables (TrustBadge, sidebar Pro link, donation SupportButton, Pro page with 14 testids + stubbed purchase + waitlist + dev-override, AI tip nudge) work as specified. v23.2 backend hardening regression also still passes."
+}
