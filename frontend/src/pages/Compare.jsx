@@ -36,7 +36,7 @@ export default function Compare() {
         testid="compare-header"
       />
 
-      <div className="p-8">
+      <div className="p-4 sm:p-6 lg:p-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8" data-testid="compare-selectors">
           <PickTune label="TUNE A" value={aId} onChange={setAId} tunes={tunes} testid="pick-a" />
           <PickTune label="TUNE B" value={bId} onChange={setBId} tunes={tunes} testid="pick-b" />

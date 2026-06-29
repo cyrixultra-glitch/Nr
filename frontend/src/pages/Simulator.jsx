@@ -165,7 +165,7 @@ export default function Simulator() {
         </aside>
 
         {/* Dyno chart */}
-        <section className="lg:col-span-8 bg-[#0A0A0A] p-8" data-testid="dyno-section">
+        <section className="lg:col-span-8 bg-[#0A0A0A] p-4 sm:p-6 lg:p-8" data-testid="dyno-section">
           <div className="flex justify-between items-end mb-6">
             <div>
               <Lbl>DYNO_CURVE · HP & TQ VS RPM</Lbl>

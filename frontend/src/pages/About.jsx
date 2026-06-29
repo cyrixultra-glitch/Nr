@@ -24,9 +24,9 @@ export default function About() {
         subtitle="Offline-first tune management for the Ford F-Series."
       />
 
-      <div className="px-8 py-8 space-y-6 max-w-4xl">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6 max-w-4xl">
         {/* Hero card */}
-        <section className="border border-zinc-800 bg-zinc-950 p-8" data-testid="about-hero">
+        <section className="border border-zinc-800 bg-zinc-950 p-5 sm:p-8" data-testid="about-hero">
           <div className="flex items-center gap-3">
             <Truck className="w-7 h-7 text-cyan-400" />
             <div>

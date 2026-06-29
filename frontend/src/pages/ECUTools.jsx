@@ -187,7 +187,7 @@ export default function ECUTools() {
         }
       />
 
-      <div className="p-8 space-y-6">
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
         {/* Vehicle picker */}
         <section className="border border-zinc-800 bg-zinc-950 p-5">
           <div className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500">TARGET_VEHICLE</div>

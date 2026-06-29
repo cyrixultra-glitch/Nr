@@ -57,7 +57,7 @@ export default function Garage() {
         }
       />
 
-      <div className="p-8">
+      <div className="p-4 sm:p-6 lg:p-8">
         {/* VIN Lock notice */}
         <div className="border border-cyan-900 bg-cyan-950/30 p-5 mb-8 flex gap-4" data-testid="vin-notice">
           <ShieldAlert className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />

@@ -77,9 +77,9 @@ export default function Pro() {
         }
       />
 
-      <div className="p-8 max-w-5xl space-y-8">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-5xl space-y-6 sm:space-y-8">
         {/* Hero */}
-        <section className="border border-cyan-900/60 bg-gradient-to-br from-cyan-950/30 via-zinc-950 to-zinc-950 p-8" data-testid="pro-hero">
+        <section className="border border-cyan-900/60 bg-gradient-to-br from-cyan-950/30 via-zinc-950 to-zinc-950 p-5 sm:p-8" data-testid="pro-hero">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
             <div className="min-w-0">
               <div className="font-mono-data text-[10px] uppercase tracking-widest text-cyan-400">
