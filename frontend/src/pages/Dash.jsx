@@ -19,6 +19,35 @@ function buildRecCsv(samples) {
   return REC_CSV_HEADER + "\n" + rows.join("\n");
 }
 
+/**
+ * v23.6 fix: pattern-match the BT error message to a one-line user-facing
+ * hint. This is the difference between "Permission denied" (cryptic) and
+ * "Tap Android Settings → Apps → F150//TUNE → Permissions → enable Nearby
+ * Devices" (actionable). Keeps users out of the support inbox.
+ */
+function hintForBtError(msg) {
+  const m = String(msg || "").toLowerCase();
+  if (m.includes("permission") || m.includes("denied")) {
+    return "Open Android Settings → Apps → F150//TUNE → Permissions → enable Nearby Devices and Location. Then re-open the app.";
+  }
+  if (m.includes("not enabled") || m.includes("turn on") || m.includes("disabled")) {
+    return "Bluetooth is off on this phone. Pull down the quick-settings shade and tap Bluetooth on.";
+  }
+  if (m.includes("not paired") || m.includes("not bonded") || m.includes("no device")) {
+    return "Pair the OBD-II adapter from Android Settings → Bluetooth first (PIN is usually 1234 or 0000), then come back here.";
+  }
+  if (m.includes("timeout") || m.includes("timed out")) {
+    return "Adapter didn't respond. Make sure the truck's ignition is in ACC or RUN. Unplug the adapter for 10s and re-plug.";
+  }
+  if (m.includes("unable to connect") || m.includes("socket") || m.includes("rfcomm")) {
+    return "Adapter refused the connection. Another phone may already be paired — disconnect it, then retry.";
+  }
+  if (m.includes("plugin") || m.includes("native")) {
+    return "The Capacitor Bluetooth plugin isn't loaded. This usually means the APK was sideloaded mid-build — rebuild via 'Save to GitHub' → Actions → download the latest AAB/APK.";
+  }
+  return null;
+}
+
 export default function Dash() {
   const { id: vehicleId } = useParams();
   const nav = useNavigate();
@@ -43,6 +72,10 @@ export default function Dash() {
   // Bluetooth connection log (visible while connecting / on error)
   const [btLog, setBtLog] = useState([]);
   const [showBtHelp, setShowBtHelp] = useState(false);
+  // v23.6 fix: persistent connect-failure error block. The old code only
+  // fired a toast which on a moving truck is impossible to read in 4s.
+  // This sticks the failure reason + log on-screen until the user retries.
+  const [connectError, setConnectError] = useState(null);
   // Manual MAC entry (for adapters that don't appear in active discovery)
   const [manualMac, setManualMac] = useState("");
   const [manualInsecure, setManualInsecure] = useState(false);
@@ -131,6 +164,7 @@ export default function Dash() {
     setMode("connecting");
     stopRef.current = false;
     setBtLog([]);
+    setConnectError(null);
     try {
       if (kind === "bluetooth") {
         if (!isWebBluetoothSupported()) {
@@ -158,7 +192,15 @@ export default function Dash() {
       pollLoop();
     } catch (e) {
       console.error("Bluetooth connect failed:", e);
-      toast.error(e.message || "Connection failed");
+      const msg = e?.message || String(e) || "Connection failed";
+      // Stick the failure on-screen so the user can read it AND screenshot
+      // it for support. Includes the last few BT log lines for context.
+      setConnectError({
+        message: msg,
+        hint: hintForBtError(msg),
+        when: new Date().toLocaleTimeString(),
+      });
+      toast.error(msg);
       setShowBtHelp(true);
       setMode("idle");
     }
@@ -362,6 +404,13 @@ export default function Dash() {
 
       {/* Body */}
       <div className="p-4 sm:p-6">
+        {connectError && mode === "idle" && (
+          <ConnectErrorBanner
+            error={connectError}
+            btLog={btLog}
+            onDismiss={() => setConnectError(null)}
+          />
+        )}
         {mode === "idle" ? (
           <ConnectScreen
             vehicle={vehicle}
@@ -954,3 +1003,53 @@ function BluetoothLog({ log }) {
     </div>
   );
 }
+
+/**
+ * Persistent connect-failure banner. Doesn't go away until the user
+ * dismisses it or successfully connects — survives long enough to read
+ * inside a moving truck where toasts are useless.
+ */
+function ConnectErrorBanner({ error, btLog, onDismiss }) {
+  const recentLog = (btLog || []).slice(-5);
+  return (
+    <div
+      data-testid="bt-connect-error"
+      className="mb-4 border border-red-900/60 bg-red-950/20 p-4"
+      role="alert"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-mono-data text-[10px] uppercase tracking-widest text-red-400">
+            // CONNECT_FAILED · {error.when}
+          </div>
+          <div className="font-bold text-red-200 text-sm mt-1 break-words" data-testid="bt-connect-error-message">
+            {error.message}
+          </div>
+          {error.hint && (
+            <p className="text-zinc-300 text-xs mt-3 leading-relaxed">{error.hint}</p>
+          )}
+        </div>
+        <button
+          type="button"
+          data-testid="bt-connect-error-dismiss"
+          onClick={onDismiss}
+          aria-label="Dismiss error"
+          className="text-zinc-500 hover:text-white -m-1 p-1 flex-shrink-0"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+      {recentLog.length > 0 && (
+        <details className="mt-3" data-testid="bt-connect-error-log">
+          <summary className="font-mono-data text-[10px] uppercase tracking-widest text-zinc-500 cursor-pointer hover:text-white">
+            Show last {recentLog.length} BT log lines
+          </summary>
+          <pre className="mt-2 text-[10px] text-zinc-400 leading-snug whitespace-pre-wrap font-mono-data">
+            {recentLog.map((e) => `${e.t} ${e.msg}`).join("\n")}
+          </pre>
+        </details>
+      )}
+    </div>
+  );
+}
+

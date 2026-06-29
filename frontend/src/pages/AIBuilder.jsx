@@ -41,6 +41,45 @@ function maybeShowTipNudge() {
   }, 1200);
 }
 
+/**
+ * Extract a human-readable error message from whatever shape the API/network
+ * decided to throw. Handles:
+ *   • Axios-style `{ response: { status, data } }`
+ *   • CapacitorHttp native errors that bubble up as `{ status, data, message }`
+ *   • slowapi 429 responses (body shape: `{ error: "..." }`, NOT `{ detail }`)
+ *   • Plain `Error` objects (`.message`)
+ * Returns a tuple [shortLabel, longExplanation] so the UI can render a tight
+ * header + an actionable body.
+ */
+function extractError(e) {
+  const status = e?.response?.status ?? e?.status;
+  const body   = e?.response?.data   ?? e?.data;
+  const detail = body?.detail || body?.error || (typeof body === "string" ? body : null);
+
+  if (status === 429) {
+    return [
+      "Rate limit reached (20 / hour)",
+      "Free-tier AI is capped at 20 builds per hour per device. Wait a few minutes and retry — or unlock Pro for unlimited builds.",
+    ];
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    return [
+      "AI service temporarily unreachable",
+      detail || "The model endpoint timed out or is restarting. Try again in 30 seconds.",
+    ];
+  }
+  if (status === 500 && detail?.includes("EMERGENT_LLM_KEY")) {
+    return ["AI service not configured", "Server-side LLM key is missing — try BYOK in Pro for now."];
+  }
+  if (status === 400 || status === 422) {
+    return ["Bad request", detail || "Check your inputs and retry."];
+  }
+  if (status) {
+    return [`HTTP ${status}`, detail || e?.message || "Unknown error"];
+  }
+  return ["Network failure", e?.message || "Could not reach the AI service. Check your connection."];
+}
+
 export default function AIBuilder() {
   const [engines, setEngines] = useState([]);
   const [vehicles, setVehicles] = useState([]);
@@ -53,6 +92,12 @@ export default function AIBuilder() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // v23.6 fix: persistent inline error state. The old code only fired a
+  // toast (which on phones is a tiny pop-up that disappears in 4s — the
+  // user lands back on "READY. Awaiting parameters." and thinks the page
+  // is broken). Now we capture the error so the output panel renders it
+  // until the user retries or edits the prompt.
+  const [error, setError] = useState(null);
   const nav = useNavigate();
 
   useEffect(() => {
@@ -79,6 +124,7 @@ export default function AIBuilder() {
     if (!engineId) return;
     setLoading(true);
     setResult(null);
+    setError(null);
     try {
       const data = await api.aiSuggest({
         engine_id: engineId,
@@ -93,7 +139,10 @@ export default function AIBuilder() {
       // actually felt the value. Skipped entirely if dismissed.
       maybeShowTipNudge();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "AI generation failed");
+      const [label, body] = extractError(e);
+      setError({ label, body });
+      // Still show a brief toast for users who DO catch it.
+      toast.error(label);
     } finally {
       setLoading(false);
     }
@@ -238,11 +287,26 @@ export default function AIBuilder() {
               <span className="text-[10px] uppercase tracking-widest text-zinc-600">claude-sonnet-4-5 // tune.daemon</span>
             </div>
 
-            {!result && !loading && (
-              <div className="text-zinc-500">
+            {!result && !loading && !error && (
+              <div className="text-zinc-500" data-testid="ai-idle">
                 <div className="text-emerald-400 mb-2">$ tune.builder --init</div>
                 <div>READY. Awaiting parameters...</div>
                 <div className="mt-2 text-cyan-400 inline-flex">_<span className="blink">█</span></div>
+              </div>
+            )}
+
+            {error && !loading && (
+              <div className="text-red-300" data-testid="ai-error-block">
+                <div className="text-red-400 mb-2">$ tune.builder --error</div>
+                <div className="font-bold uppercase tracking-wider text-red-200 text-xs">// {error.label}</div>
+                <div className="mt-3 text-red-300/90 text-xs leading-relaxed whitespace-pre-wrap">{error.body}</div>
+                <Button
+                  data-testid="ai-error-retry"
+                  onClick={generate}
+                  className="mt-5 rounded-none bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-widest text-xs"
+                >
+                  <Zap className="w-3 h-3" /> RETRY
+                </Button>
               </div>
             )}
 

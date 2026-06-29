@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 14 — verified v23.6 UI-layer error-visibility fix for AI Builder + Dash BT. AI Builder happy path PASSES end-to-end: after GENERATE TUNE with engine=3.5L_ECOBOOST/goal=Performance/octane=93/prompt='daily tune', the result block renders within ~10s, ai-idle disappears, ai-error-block stays absent. Reload returns the page to idle cleanly. Backend /api/ai/suggest returns 200 + full body (params, rationale, tune_name, modifications). All 10 regression routes (/, /pro, /privacy, /terms, /about, /ecu, /garage, /editor, /simulator, /compare) load with ZERO console errors. Mobile drawer at 412x915 opens. Demo mode on /dash/<id> populates ALL 13 gauges (RPM=814, MPH=41, COOLANT=203, BOOST=-0.4, IAT=126, THROTTLE=8, MAF=15, BATTERY=14.2, LOAD=16, TIMING=22.6, OIL TEMP=214, STFT=5.9, LTFT=2.5) within 4s and shows no bt-connect-error banner.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/ai/suggest", "issue": "Could NOT trigger 429 with a 24-request burst from the test client — all 24 returned 200. Rate-limit keying may be per-IP and the preview ingress is not exposing the test runner's IP correctly, OR slowapi limit is higher than expected per source. This blocks an E2E proof that the UI's ai-error-block renders for a real 429 in headless Chrome. Manual / production verification recommended."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Dash BT connect-error banner", "issue": "Cannot be exercised end-to-end in headless Chrome — dash-connect-bt is correctly DISABLED (title='Web Bluetooth unavailable…') because navigator.bluetooth is undefined, so the user can never trigger the start() catch branch that calls setConnectError. The ConnectErrorBanner JSX + testids (bt-connect-error, bt-connect-error-message, bt-connect-error-dismiss, bt-connect-error-log) are correctly wired in Dash.jsx lines 1012-1054 and the state plumbing (line 78 setConnectError + line 198 catch block) is sound. Banner verification therefore requires native APK or a real BLE-capable Chrome — out of scope for the cloud testing env.", "affected_selectors": ["[data-testid='bt-connect-error']"]},
+      {"flow": "AI Builder rate-limit error block", "issue": "Backend did not 429 during a 24-request burst so the UI ai-error-block never surfaced. The code path in AIBuilder.jsx (extractError() lines 54-81 maps 429→'Rate limit reached (20 / hour)', catch on line 142 setError({label,body}), render on lines 298-311 with ai-error-block + ai-error-retry, AND the idle-vs-error gating on line 290 `!result && !loading && !error`) is correctly written. Could not be E2E-proven this iteration.", "affected_selectors": ["[data-testid='ai-error-block']", "[data-testid='ai-error-retry']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_14.json"],
+  "action_items": [
+    "Main agent: confirm slowapi rate-limit is enforced behind the preview ingress (key by X-Forwarded-For?), or temporarily lower the limit to 3/hour for testing to allow E2E proof of ai-error-block. Alternatively, add a dev-only ?force_error=429 query flag on /api/ai/suggest to make the error path testable in cloud env.",
+    "Main agent: BT banner is only triggerable on native (APK) or a real BLE Chrome — verify on phone before shipping. Source review confirms the wiring is correct."
+  ],
+  "critical_code_review_comments": [
+    "GOOD: AIBuilder.jsx idle-block now correctly gated `!result && !loading && !error` (line 290) — the bug where idle re-appeared next to a stale error toast is structurally impossible now.",
+    "GOOD: extractError() maps 429 (slowapi body shape `{error: ...}` not `{detail}`), 502/503/504, EMERGENT_LLM_KEY 500, 400/422, plain Error — all paths covered.",
+    "GOOD: Dash.jsx ConnectErrorBanner renders ONLY when mode==='idle' && connectError — won't fight the ConnectScreen or the gauges. Dismiss correctly clears state.",
+    "GOOD: hintForBtError() pattern-matches 6 common BT failure substrings (permission/denied, not enabled, not paired, timeout, unable to connect/socket/rfcomm, plugin/native) and returns null for unknowns — null-safe rendering on line 1028.",
+    "OBSERVATION (not a bug): the bt-connect-error-log is a <details> element (collapsed by default) — testid is on the <details> root so a simple .count() check finds it even when collapsed. Good for testability.",
+    "MINOR: AIBuilder.jsx — setError is cleared on retry (line 127 setError(null) inside generate()), but on a successful save→nav-away the error state persists if the user navigates back to /ai. Not a regression in this iteration; consider clearing on unmount or on prompt-change for polish."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "100% (AI suggest 200 + body verified; /api/vehicles 404 as designed)",
+    "frontend": "AI happy path PASS; AI error path NOT E2E proven (couldn't drain rate limit); Dash demo PASS (13/13 gauges); BT banner NOT E2E proven (dash-connect-bt disabled in headless — by design); 10/10 regression routes 0 console errors; mobile drawer opens"
+  },
+  "test_credentials": "N/A — no auth.",
+  "seed_data_creation": "Pre-seeded localStorage 'f150tune:onboarded:v1'='1'. Created one IndexedDB-stored vehicle 'BTTest' / VIN 1FTEW1EG7GFC12345 via Garage UI to access /dash/<id>.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 14 validated the v23.6 inline-error-visibility fix. The happy paths (AI generate + Dash demo + 10-route regression + mobile drawer) all PASS. The two failure-paths (AI 429 surfacing ai-error-block, Dash BT failure surfacing bt-connect-error banner) could NOT be exercised end-to-end in cloud headless Chrome because (a) backend's slowapi limit didn't trigger from the test runner IP after 24 burst requests, and (b) dash-connect-bt is correctly disabled when navigator.bluetooth is undefined, blocking the only UI path that calls setConnectError. Both code paths were verified by source review (AIBuilder.jsx lines 54-81/127/142/290/298-311; Dash.jsx lines 78/198-206/407-413/1012-1054). Vehicles persist in IndexedDB (not API) — POST /api/vehicles returns 404 (by design, per security regression). For BT banner E2E, native APK is required.",
+  "rca of the issue": "Original bugs: (a) AI Builder catch block only fired a 4s toast on mobile, leaving the user staring at 'READY. Awaiting parameters' with no indication of failure. (b) Dash BT connect-error suffered the same toast-only failure mode. Fix is purely UI-layer: persistent inline error blocks with actionable hints, retry button (AI), dismiss button (BT), and a log expander (BT). The output panel on AIBuilder now gates the idle block on `!error`, so an idle/error visual collision is impossible. Source review confirms both fixes are correctly wired and gated; happy paths and idle states still render correctly. Cloud env limitations prevent E2E proof of the new error blocks themselves, but all enabling logic is verified."
+}
