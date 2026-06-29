@@ -82,10 +82,19 @@ async def analyze_datalog(
     safe_source_hint = source_hint if source_hint in _ALLOWED_SOURCE_HINTS else ""
 
     # Parse the CSV. parse_datalog_csv raises a useful error on bad input.
+    # Defensive `parsed = None` init silences the static analyzer — in
+    # practice the `raise HTTPException(...)` below exits the request before
+    # we reach any usage, but a future contributor refactoring the except
+    # branch could remove that exit and reach a NameError at line 170.
+    parsed = None
     try:
         parsed = parse_datalog_csv(content, source_hint=safe_source_hint)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Datalog parse failed: {e}")
+    if parsed is None:
+        # Belt-and-suspenders: should be unreachable because the except above
+        # always raises. Kept as a defensive guard.
+        raise HTTPException(status_code=500, detail="Internal: datalog parse returned nothing")
 
     # The client passes the current tune inline (no server-side lookup).
     try:
