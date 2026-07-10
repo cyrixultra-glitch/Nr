@@ -51,22 +51,26 @@ app.include_router(api_router)
 #   (a) the app is stateless — no cookies, no Authorization headers, no auth
 #   (b) wildcard + credentials is rejected by browsers and historically has
 #       been a source of cross-site issues.
-# Default allowlist covers the preview domain and the Capacitor APK's
-# `https://localhost` origin. Override via CORS_ORIGINS in /app/backend/.env
-# for production deployments.
+# Default allowlist covers the Capacitor APK's `https://localhost` origin and
+# `capacitor://localhost`. Emergent preview + production domains are matched
+# via CORS_ORIGIN_REGEX so deploys work without env changes.
 _default_origins = ",".join([
-    "https://truck-tune-builder-1.preview.emergentagent.com",
     "https://localhost",
     "http://localhost",
     "capacitor://localhost",
 ])
 _origins_env = os.environ.get("CORS_ORIGINS", _default_origins)
 allow_origins = [o.strip() for o in _origins_env.split(",") if o.strip()]
+allow_origin_regex = os.environ.get(
+    "CORS_ORIGIN_REGEX",
+    r"^https://([a-z0-9-]+\.)?(emergent\.host|emergentagent\.com|preview\.emergentagent\.com)$",
+)
 
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=False,
     allow_origins=allow_origins,
+    allow_origin_regex=allow_origin_regex,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Accept"],
 )
