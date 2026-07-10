@@ -134,7 +134,17 @@ MVP: full-stack tune builder with FastAPI + MongoDB + React, vehicle garage, AI 
   - `/app/PLAY_STORE_LISTING.md` — listing copy, screenshot checklist, data safety form, signing instructions
   - CI workflow updated: `neverForLocation` flag on BLUETOOTH_SCAN (required for Play Store API 31+), release AAB build step
 
-### v23.1 Security Hardening (Feb 22) — CURRENT
+### v23.2 CI Auto-Signing (Feb 24) — CURRENT
+- **Play Store-ready signed builds on every push** — `.github/workflows/android-apk.yml` now:
+  - Reads 4 GitHub secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+  - Decodes the upload keystore, then signs the release AAB with `jarsigner` (SHA256withRSA / SHA-256)
+  - Uses `bundletool` to extract a universal APK from the AAB, then re-aligns (`zipalign`) and signs with `apksigner` (v1+v2+v3 schemes)
+  - Uploads 3 artifacts: `F150-TUNE-release-aab-unsigned` (kept for safety), `F150-TUNE-release-aab-signed` (Play Console upload), `F150-TUNE-release-apk-signed` (universal sideload APK)
+  - Skips signing gracefully if secrets are missing (unsigned build still works)
+  - Scrubs decoded keystore + intermediate files after signing
+- **New doc:** `/app/GITHUB_SIGNING_SETUP.md` — copy-paste guide for the user to add the 4 secrets, incl. Termux base64 command, keytool alias lookup, troubleshooting, and password rotation guidance
+
+### v23.1 Security Hardening (Feb 22)
 - **SEC-001 (HIGH)** — Removed server-side persistence of user data.
   - Deleted `routes/vehicles.py`, `routes/tunes.py`, `routes/stock_files.py`, `routes/exports.py`, `routes/x4.py`
   - Rewrote `routes/datalogs.py` → single stateless `POST /api/datalogs/analyze` (file + tune_blob inline → AI → response; ZERO DB writes)
@@ -149,12 +159,16 @@ MVP: full-stack tune builder with FastAPI + MongoDB + React, vehicle garage, AI 
 - **Privacy.jsx is now technically accurate** without any wording changes
 
 ## Backlog
+- P1: Inject `REACT_APP_DONATION_URL` once user shares BMC / Stripe / Ko-fi link
+- P1: Wire Google Play Billing (`@capacitor-community/in-app-purchases`) once `f150tune.pro.unlock` SKU exists in Play Console
+- P1: Direct OBD-II ECU write / experimental UDS flashing logic
 - P1: BYOK API keys for AI (let user paste their own OpenAI/Anthropic key, encrypted on-device)
 - P1: Dyno graph compare overlays (visually compare two tune simulations on the same chart)
+- P2: "Email this log to support" button in Bluetooth error banner (pre-fill with device state + last error)
 - P2: Cloud sync as premium feature (push local tunes back to backend, web-app continuity)
-- P2: Componentize `Dash.jsx` (~960 lines) — split into Gauges, ConnectionPanel, RecordPanel, DTCPanel
-- P2: App icon (512×512), feature graphic (1024×500), and 4+ phone screenshots for Play Store submission
+- P2: Componentize `Dash.jsx` (~1000 lines) — split into Gauges, ConnectionPanel, RecordPanel, DTCPanel
 - P3: Ford seed/key license loader for UDS SecurityAccess (0x27) → enables real ECU writing
+- P3: Rotate keystore password (currently `love1.2` — typed in plain chat, must be regenerated before public Play Store submission)
 
 ## API Surface (lib/api.js — current)
 - `listEngines()` → bundled JSON
