@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ELM327, DemoFeed, isWebBluetoothSupported } from "../lib/elm327";
 import { FORD_PIDS, pidsForEngine } from "../lib/obd/ford-pids";
 import { UDS_DIDS } from "../lib/obd/uds-client";
+import { recallAdapter } from "../lib/obd/saved-adapter";
 import { api } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Bluetooth, Activity, PowerOff, ArrowLeft, Cpu, ShieldAlert, RefreshCw, Copy, FileCode } from "lucide-react";
@@ -73,18 +74,32 @@ export default function ECUTools() {
           toast.error("Bluetooth not available in this context — install the Android app");
           setMode("idle"); return;
         }
+        // Reuse the last successfully-connected adapter (saved by the Live
+        // Dash flow). Native Classic transport can't dial a device without
+        // a MAC — Web Bluetooth (BLE) opens its own picker and doesn't need one.
+        const saved = await recallAdapter().catch(() => null);
+        const connectOpts = saved?.address
+          ? { address: saved.address, name: saved.name, insecure: !!saved.insecure }
+          : {};
+
         const elm = new ELM327();
-        const info = await elm.connect({});
+        const info = await elm.connect(connectOpts);
         elmRef.current = elm;
-        setAdapterName(info?.name || "ELM327");
-        toast.success(`Connected: ${info?.name || "ELM327"}`);
+        setAdapterName(info?.name || saved?.name || "ELM327");
+        toast.success(`Connected: ${info?.name || saved?.name || "ELM327"}`);
       } else {
         elmRef.current = new DemoFeed();
         setAdapterName("DEMO_MODE");
       }
       setMode(kind);
     } catch (e) {
-      toast.error(e?.message || "Connection failed");
+      const msg = e?.message || "Connection failed";
+      // If the error is "requires an address", give the user a clear next step.
+      if (/requires an address|paired device|pick a paired/i.test(msg)) {
+        toast.error("Connect Bluetooth from Live Dash first — it remembers your adapter so ECU Tools can reuse it.");
+      } else {
+        toast.error(msg);
+      }
       setMode("idle");
     }
   };
