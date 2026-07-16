@@ -17,6 +17,10 @@ const META_STORE = createStore("f150tune-meta-db", "meta");
 // SEC-001 (v23): stock files moved off the server and into IndexedDB so
 // firmware binaries and VINs never leave the device.
 const STOCK_FILE_STORE = createStore("f150tune-stock-files-db", "stock_files");
+// Recorded live-dash datalogs — full CSV + summary stats stored locally.
+// Backend never sees these; only the AI analysis endpoint sees them
+// transiently (and doesn't persist).
+const DATALOG_STORE = createStore("f150tune-datalogs-db", "datalogs");
 
 const uid = () => (typeof crypto !== "undefined" && crypto.randomUUID)
   ? crypto.randomUUID()
@@ -237,4 +241,53 @@ export async function getMeta(key) {
 export async function setMeta(key, value) {
   await set(key, value, META_STORE);
   return value;
+}
+
+// ── DATALOGS ────────────────────────────────────────────────────────────────
+// Live-dash recordings: full CSV + row count + duration. Kept locally in
+// IndexedDB. Rows can be large (thousands of samples) so we store the raw
+// CSV text — a 10-minute drive @ 5Hz ≈ 3000 rows ≈ ~200KB, well within
+// IndexedDB's quota (which is typically 50%+ of free disk on Android).
+export async function listDatalogs(vehicleId = null) {
+  const ks = await keys(DATALOG_STORE);
+  const items = await Promise.all(ks.map((k) => get(k, DATALOG_STORE)));
+  const filtered = items.filter(Boolean).filter((d) => !vehicleId || d.vehicle_id === vehicleId);
+  return filtered.sort((a, b) => (b.recorded_at || "").localeCompare(a.recorded_at || ""));
+}
+
+export async function getDatalog(id) {
+  return (await get(id, DATALOG_STORE)) || null;
+}
+
+export async function createDatalog(body) {
+  const rec = {
+    id: uid(),
+    vehicle_id: body.vehicle_id || null,
+    tune_id: body.tune_id || null,
+    filename: body.filename || `datalog-${Date.now()}.csv`,
+    csv: body.csv || "",             // full CSV text
+    row_count: body.row_count || 0,
+    duration_s: body.duration_s || 0,
+    engine_id: body.engine_id || null,
+    source: body.source || "live",   // "live" | "demo" | "import"
+    notes: body.notes || "",
+    analyzed: false,
+    ai_result: null,
+    recorded_at: nowIso(),
+  };
+  await set(rec.id, rec, DATALOG_STORE);
+  return rec;
+}
+
+export async function updateDatalog(id, patch) {
+  const existing = await getDatalog(id);
+  if (!existing) throw new Error("Datalog not found");
+  const updated = { ...existing, ...patch, id };
+  await set(id, updated, DATALOG_STORE);
+  return updated;
+}
+
+export async function deleteDatalog(id) {
+  await del(id, DATALOG_STORE);
+  return { deleted: true };
 }

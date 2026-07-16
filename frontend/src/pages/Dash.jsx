@@ -10,6 +10,7 @@ import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLi
 import { toast } from "sonner";
 import PWAInstallButton from "../components/PWAInstallButton";
 import BluetoothDiagnostic from "../components/BluetoothDiagnostic";
+import * as localDb from "../lib/local-db";
 
 const REC_CSV_HEADER = "Time,RPM(RPM),Vehicle Speed (MPH),ECT,IAT,Boost(psi),TPS(%),MAF";
 
@@ -317,7 +318,7 @@ export default function Dash() {
       toast.success("Recording started — drive normally");
       return;
     }
-    // Stop → build CSV → upload → maybe analyze
+    // Stop → build CSV → SAVE LOCALLY → optionally analyze with AI
     recordingRef.current = false;
     setRecording(false);
     const samples = recBufferRef.current;
@@ -330,6 +331,29 @@ export default function Dash() {
     const filename = `live_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv`;
     const file = new File([blob], filename, { type: "text/csv" });
 
+    // ── Persist locally FIRST — always. Users kept losing datalogs when the
+    //    AI analysis path failed (network error, LLM key exhausted, etc.);
+    //    saving first means the recording survives regardless of what
+    //    happens next.
+    let savedRec = null;
+    try {
+      const durationS = Math.max(0, Math.round((Date.now() - (recStartRef.current || Date.now())) / 1000));
+      savedRec = await localDb.createDatalog({
+        vehicle_id: vehicleId,
+        filename,
+        csv,
+        row_count: samples.length,
+        duration_s: durationS,
+        engine_id: vehicle?.engine_id || null,
+        source: mode === "demo" ? "demo" : "live",
+      });
+      toast.success(`Datalog saved — ${samples.length} samples, ${durationS}s`);
+    } catch (e) {
+      console.error("Failed to persist datalog to IndexedDB:", e);
+      toast.error("Couldn't save datalog locally: " + (e?.message || e));
+      return;
+    }
+
     setUploading(true);
     try {
       if (autoAnalyze) {
@@ -338,17 +362,19 @@ export default function Dash() {
           const result = await api.analyzeDatalog(vehicleId, file);
           // SEC-001: the analyze endpoint is stateless and never persists the
           // datalog. The suggested params come back inline; we apply them by
-          // updating the most-recent tune locally.
+          // updating the most-recent tune locally, and stamp the AI result
+          // back onto the saved datalog record so it stays paired.
           if (result?.tune_id && result?.suggested_params) {
             await api.updateTune(result.tune_id, { params: result.suggested_params });
+          }
+          if (savedRec?.id) {
+            await localDb.updateDatalog(savedRec.id, { analyzed: true, ai_result: result });
           }
           toast.success("AI refinement applied to most-recent tune");
           nav(`/garage/${vehicleId}`);
         } catch (e) {
           toast.error(e?.response?.data?.detail || e?.message || "AI analysis failed");
         }
-      } else {
-        toast.success(`Datalog recorded — ${samples.length} samples`);
       }
     } catch (e) {
       toast.error(e?.response?.data?.detail || e?.message || "Upload failed");
