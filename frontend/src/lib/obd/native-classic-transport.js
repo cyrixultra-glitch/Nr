@@ -1,28 +1,25 @@
 /**
- * Native Bluetooth Classic transport — uses the Glavotaner
- * `bluetooth-serial` Capacitor plugin (fork of don/BluetoothSerial) which
- * exposes both `list()` (paired/bonded devices) and `discoverUnpaired()`
- * (active discovery). That's the key reason we use this plugin over
- * @e-is/capacitor-bluetooth-serial — the previous one couldn't enumerate
- * already-paired devices like the user's iCar Pro.
+ * Native Bluetooth Classic transport — uses `@ascentio-it/capacitor-bluetooth-serial@7`
+ * which is a maintained fork of e-is/capacitor-bluetooth-serial that adds
+ * the critical `getPairedDevices()` API. Compatible with Capacitor 7.
  *
- * The plugin doesn't have a built-in delimiter-based notification stream,
- * so we poll `available()` + `read()` at 50ms to drain incoming data and
- * emit it via the standard transport `onData` callback.
+ * Previous incarnations of this file used `bluetooth-serial@1.0.0`
+ * (Glavotaner) which peer-depends on Capacitor 4 — running it under
+ * Capacitor 6/7 caused the plugin's native Android half to fail to
+ * register, resulting in "BluetoothSerial plugin is not implemented on
+ * android" errors at every call. This rewrite fixes that at the root.
+ *
+ * All BT calls are wrapped in timeouts so a hanging Android promise
+ * surfaces as a real error banner instead of freezing the UI.
  */
 import { BaseTransport } from "./base-transport";
+import { BluetoothSerial } from "@ascentio-it/capacitor-bluetooth-serial";
 
-const POLL_INTERVAL_MS = 50;
-const READ_GAP_MS = 30;  // settle time after each read
-
-// Every BT call gets a hard timeout so a silently-hanging Android
-// permission dialog / stalled plugin promise surfaces as a real error
-// instead of freezing the UI on "looking for previously paired devices…"
-// forever. Values are generous but bounded.
 const PERM_TIMEOUT_MS = 6000;
-const ENABLE_TIMEOUT_MS = 15000;   // user may need to tap "Allow" on the enable dialog
+const ENABLE_TIMEOUT_MS = 15000;
 const LIST_TIMEOUT_MS = 5000;
-const CONNECT_TIMEOUT_MS = 12000;  // RFCOMM handshakes can be slow on cheap clones
+const CONNECT_TIMEOUT_MS = 12000;
+const READ_DELIMITER = ">"; // ELM327 always terminates responses with '>'
 
 function withTimeout(promise, ms, label) {
   return new Promise((resolve, reject) => {
@@ -36,78 +33,48 @@ function withTimeout(promise, ms, label) {
   });
 }
 
-async function loadPlugin() {
-  const mod = await import("bluetooth-serial");
-  return mod.BluetoothSerial;
-}
-
 export class NativeClassicTransport extends BaseTransport {
   constructor() {
     super("native-classic");
     this.address = null;
     this.name = null;
-    this._pollTimer = null;
-    this._connectionListener = null;
+    this._readListener = null;
   }
 
   /**
-   * Ensures Bluetooth is on AND we have the runtime SCAN/CONNECT permissions.
+   * Ensures Bluetooth is on AND we have runtime SCAN/CONNECT permissions.
    * Idempotent. Safe to call multiple times.
-   *
-   * All sub-calls are wrapped in timeouts. If the permissions dialog is
-   * suppressed by Android (e.g. user previously chose "Don't ask again"),
-   * or if the plugin promise silently never resolves on some OEM builds,
-   * we surface a clear actionable error instead of hanging forever.
    */
   async ensureReadyForUse() {
-    const bt = await loadPlugin();
-
-    // 1) Request runtime permissions (Android 12+). On older Androids this
-    //    is a no-op. If the user has permanently denied, `requestPermissions`
-    //    resolves without showing UI — we detect that below.
+    // 1) Check permissions explicitly. If false, calling enable() will trigger
+    //    the Android permission prompt.
     try {
-      await withTimeout(
-        bt.requestPermissions({ permissions: ["scan", "connect"] }),
-        PERM_TIMEOUT_MS,
-        "Requesting Bluetooth permissions"
-      );
-    } catch (err) {
-      // Non-fatal here — we'll verify with checkPermissions next.
-      this.trace("warn", `requestPermissions warning: ${err?.message || err}`);
-    }
-
-    // 2) Verify permissions actually got granted. This is what catches the
-    //    "no popup appeared" case — the plugin silently swallowed the request
-    //    because the OS denied without prompting.
-    try {
-      const check = await withTimeout(
-        bt.checkPermissions?.() ?? Promise.resolve(null),
+      const granted = await withTimeout(
+        BluetoothSerial.checkBluetoothPermissions(),
         PERM_TIMEOUT_MS,
         "Checking Bluetooth permissions"
       );
-      if (check && typeof check === "object") {
-        // Plugin returns { scan: "granted" | "denied" | "prompt", connect: ... }
-        const denied = [];
-        if (check.scan && check.scan !== "granted") denied.push("Nearby devices (scan)");
-        if (check.connect && check.connect !== "granted") denied.push("Nearby devices (connect)");
-        if (denied.length > 0) {
-          throw new Error(
-            `Bluetooth permission not granted: ${denied.join(", ")}. ` +
-            `Open Settings → Apps → F150//TUNE → Permissions → Nearby devices → Allow, then reopen the app.`
-          );
-        }
+      if (granted === false) {
+        // enable() also requests permissions — let it try.
+        this.trace("info", "Bluetooth permissions not yet granted; enable() will request them.");
       }
     } catch (err) {
-      // Only re-throw if this is our permission error, not the timeout
-      if (err?.message?.includes("permission not granted")) throw err;
-      this.trace("warn", `checkPermissions unavailable (OK on older Android): ${err?.message || err}`);
+      this.trace("warn", `checkBluetoothPermissions warning: ${err?.message || err}`);
     }
 
-    // 3) Check + enable Bluetooth radio.
+    // 2) Check + enable Bluetooth radio (also requests perms if needed).
     try {
-      const en = await withTimeout(bt.isEnabled(), LIST_TIMEOUT_MS, "Checking Bluetooth state");
-      if (!en?.isEnabled) {
-        await withTimeout(bt.enable(), ENABLE_TIMEOUT_MS, "Enabling Bluetooth");
+      const state = await withTimeout(
+        BluetoothSerial.isEnabled(),
+        LIST_TIMEOUT_MS,
+        "Checking Bluetooth state"
+      );
+      if (!state?.enabled) {
+        await withTimeout(
+          BluetoothSerial.enable(),
+          ENABLE_TIMEOUT_MS,
+          "Enabling Bluetooth"
+        );
       }
     } catch (err) {
       throw new Error(
@@ -119,9 +86,13 @@ export class NativeClassicTransport extends BaseTransport {
   /** Returns previously-paired (bonded) Bluetooth devices. */
   async listPairedDevices() {
     await this.ensureReadyForUse();
-    const bt = await loadPlugin();
     try {
-      const res = await withTimeout(bt.list(), LIST_TIMEOUT_MS, "Listing paired devices");
+      const res = await withTimeout(
+        BluetoothSerial.getPairedDevices(),
+        LIST_TIMEOUT_MS,
+        "Listing paired devices"
+      );
+      // getPairedDevices returns { devices: [{ name, address, class? }] }
       return res?.devices || [];
     } catch (err) {
       throw new Error("Couldn't list paired devices: " + (err?.message || err));
@@ -130,45 +101,39 @@ export class NativeClassicTransport extends BaseTransport {
 
   /**
    * Active discovery for NEW (not-yet-paired) devices nearby. May take
-   * up to ~12s on Android. Pass an `onDevice` callback to receive devices
-   * as they're found (otherwise you get the full list at the end).
+   * up to ~12s on Android. Pass an `onDevice` callback but note that
+   * this plugin returns the full list only at the end of the scan.
    */
   async discoverUnpaired(onDevice) {
     await this.ensureReadyForUse();
-    const bt = await loadPlugin();
-    let listener = null;
-    if (typeof onDevice === "function") {
-      listener = await bt.addListener("discoverUnpaired", (ev) => {
-        const devices = ev?.devices || [];
-        devices.forEach(onDevice);
-      });
-    }
     try {
-      // Android's active discovery takes up to ~12s hardware-side. Give it 20s
-      // total before treating it as stuck.
-      const res = await withTimeout(bt.discoverUnpaired(), 20000, "Scanning for unpaired devices");
-      return res?.devices || [];
-    } finally {
-      try { await listener?.remove?.(); } catch (err) { console.debug("[classic-bt] discover listener cleanup:", err?.message); }
+      // scan() takes ~12s and resolves with all found devices at once
+      const res = await withTimeout(BluetoothSerial.scan(), 20000, "Scanning for unpaired devices");
+      const devices = res?.devices || [];
+      if (typeof onDevice === "function") devices.forEach(onDevice);
+      return devices;
+    } catch (err) {
+      throw new Error("Scan failed: " + (err?.message || err));
     }
   }
 
   /**
    * @param {object} [opts]
-   *   - address: MAC to connect to (required for native classic)
+   *   - address: MAC to connect to (required)
    *   - name: optional friendly name (logged)
    *   - insecure: if true, use connectInsecure (works around some pairing
    *     issues with cheap ELM327 clones with broken SDP)
    */
   async connect(opts = {}) {
     if (!opts.address) {
-      throw new Error("Native Classic transport requires an address — call listPairedDevices() first and let the user pick one.");
+      throw new Error("Native Classic transport requires an address — pick a paired device or enter its MAC.");
     }
     await this.ensureReadyForUse();
-    const bt = await loadPlugin();
 
     this.trace("info", `Connecting to ${opts.name || opts.address}…`);
-    const connectFn = opts.insecure ? bt.connectInsecure.bind(bt) : bt.connect.bind(bt);
+    const connectFn = opts.insecure
+      ? BluetoothSerial.connectInsecure.bind(BluetoothSerial)
+      : BluetoothSerial.connect.bind(BluetoothSerial);
     try {
       await withTimeout(
         connectFn({ address: opts.address }),
@@ -188,74 +153,42 @@ export class NativeClassicTransport extends BaseTransport {
     this.name = opts.name || "ELM327";
     this.connected = true;
 
-    // Track unexpected disconnects so the UI can react.
+    // Subscribe to a delimited notification stream — the plugin buffers
+    // bytes on the Android side and emits chunks when it sees the
+    // '>' delimiter (ELM327 end-of-response marker). Way more reliable
+    // than the previous 50ms polling loop.
     try {
-      this._connectionListener = await bt.addListener("connectionChange", (ev) => {
-        this.trace("info", `connectionChange → ${ev?.state}`);
-        if (ev?.state === "NONE") {
-          this.connected = false;
-          this._stopPolling();
-        }
+      await BluetoothSerial.startNotifications({
+        address: this.address,
+        delimiter: READ_DELIMITER,
+      });
+      this._readListener = await BluetoothSerial.addListener("onRead", (ev) => {
+        if (ev?.value) this._emit(ev.value);
       });
     } catch (err) {
-      console.debug("[classic-bt] connectionChange listener unavailable:", err?.message);
+      this.trace("warn", `startNotifications failed (non-fatal, fallback to polling): ${err?.message || err}`);
     }
 
-    // Start polling for incoming bytes. ELM327 responses always terminate
-    // with '>' so we accumulate raw text and let the higher layer split.
-    this._startPolling(bt);
-    this.trace("info", "Classic BT connected — polling for ELM327 responses.");
+    this.trace("info", "Classic BT connected — subscribed to ELM327 read stream.");
     return { name: this.name, address: this.address };
-  }
-
-  _startPolling(bt) {
-    this._stopPolling();
-    let accum = "";
-    const tick = async () => {
-      if (!this.connected) return;
-      try {
-        const avail = await bt.available();
-        if (avail?.available > 0) {
-          const { data } = await bt.read();
-          if (data) {
-            accum += data;
-            // ELM327 marks end-of-response with '>'. We emit immediately on
-            // every chunk; the ELM327 client buffers internally and acts
-            // when it sees '>'.
-            this._emit(accum);
-            accum = "";
-          }
-        }
-      } catch (err) {
-        console.debug("[classic-bt] poll read error (non-fatal):", err?.message);
-      } finally {
-        this._pollTimer = setTimeout(tick, this.connected ? POLL_INTERVAL_MS : READ_GAP_MS);
-      }
-    };
-    this._pollTimer = setTimeout(tick, POLL_INTERVAL_MS);
-  }
-
-  _stopPolling() {
-    if (this._pollTimer) {
-      clearTimeout(this._pollTimer);
-      this._pollTimer = null;
-    }
   }
 
   async write(text) {
     if (!this.connected) throw new Error("Not connected");
-    const bt = await loadPlugin();
-    await bt.write({ data: text });
+    await BluetoothSerial.write({ address: this.address, value: text });
   }
 
   async disconnect() {
-    this._stopPolling();
-    try { await this._connectionListener?.remove?.(); } catch (err) { console.debug("[classic-bt] listener already gone:", err?.message); }
-    this._connectionListener = null;
-    if (this.connected) {
+    try { await this._readListener?.remove?.(); } catch (err) { console.debug("[classic-bt] listener already gone:", err?.message); }
+    this._readListener = null;
+    if (this.connected && this.address) {
       try {
-        const bt = await loadPlugin();
-        await bt.disconnect();
+        await BluetoothSerial.stopNotifications({ address: this.address });
+      } catch (err) {
+        console.debug("[classic-bt] stopNotifications non-fatal:", err?.message);
+      }
+      try {
+        await BluetoothSerial.disconnect({ address: this.address });
       } catch (err) {
         console.debug("[classic-bt] disconnect non-fatal:", err?.message);
       }

@@ -12,6 +12,7 @@ import React, { useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { CheckCircle2, XCircle, Loader2, Circle, Stethoscope, ExternalLink } from "lucide-react";
+import { BluetoothSerial } from "@ascentio-it/capacitor-bluetooth-serial";
 
 const CHECK_TIMEOUT_MS = 6000;
 
@@ -57,10 +58,12 @@ const CHECKS = [
     id: "plugin",
     label: "Bluetooth Serial plugin loaded",
     run: async () => {
-      const mod = await withTimeout(import("bluetooth-serial"), CHECK_TIMEOUT_MS);
-      const bt = mod?.BluetoothSerial;
-      if (!bt) throw new Error("Plugin didn't expose BluetoothSerial. APK may be stale — rebuild via GitHub Actions.");
-      return { ok: true, detail: "Glavotaner bluetooth-serial ready" };
+      if (!BluetoothSerial || typeof BluetoothSerial.isEnabled !== "function") {
+        throw new Error("Plugin didn't expose BluetoothSerial. APK may be stale — rebuild via GitHub Actions.");
+      }
+      // Probe an actual native call to catch the "JS-only stub, no native impl" case.
+      await withTimeout(BluetoothSerial.isEnabled(), CHECK_TIMEOUT_MS);
+      return { ok: true, detail: "@ascentio-it/capacitor-bluetooth-serial ready" };
     },
     fix: null,
   },
@@ -68,25 +71,14 @@ const CHECKS = [
     id: "permissions",
     label: "Nearby devices permission granted",
     run: async () => {
-      const { BluetoothSerial: bt } = await import("bluetooth-serial");
-      // First, request perms (idempotent). Android auto-declines to prompt again
-      // if the user permanently denied — that's the case we want to catch.
-      try {
-        await withTimeout(bt.requestPermissions({ permissions: ["scan", "connect"] }), CHECK_TIMEOUT_MS);
-      } catch (err) {
-        // Old Androids may not have this — soft-fail here, we verify with checkPermissions
+      const granted = await withTimeout(
+        BluetoothSerial.checkBluetoothPermissions(),
+        CHECK_TIMEOUT_MS
+      );
+      if (granted === false) {
+        throw new Error("Denied. Tap Open App Settings below and enable Nearby devices.");
       }
-      if (typeof bt.checkPermissions !== "function") {
-        return { ok: true, detail: "Older Android — perms auto-granted at install time" };
-      }
-      const c = await withTimeout(bt.checkPermissions(), CHECK_TIMEOUT_MS);
-      const denied = [];
-      if (c.scan && c.scan !== "granted") denied.push(`scan=${c.scan}`);
-      if (c.connect && c.connect !== "granted") denied.push(`connect=${c.connect}`);
-      if (denied.length > 0) {
-        throw new Error(`Denied: ${denied.join(", ")}. Tap Open App Settings below and enable Nearby devices.`);
-      }
-      return { ok: true, detail: "scan=granted, connect=granted" };
+      return { ok: true, detail: "checkBluetoothPermissions() → granted" };
     },
     fix: { label: "OPEN APP SETTINGS", action: openAppSettings },
   },
@@ -94,9 +86,8 @@ const CHECKS = [
     id: "enabled",
     label: "Bluetooth radio is ON",
     run: async () => {
-      const { BluetoothSerial: bt } = await import("bluetooth-serial");
-      const state = await withTimeout(bt.isEnabled(), CHECK_TIMEOUT_MS);
-      if (!state?.isEnabled) {
+      const state = await withTimeout(BluetoothSerial.isEnabled(), CHECK_TIMEOUT_MS);
+      if (!state?.enabled) {
         throw new Error("Bluetooth is turned off. Pull down the quick-settings shade and tap the Bluetooth tile.");
       }
       return { ok: true, detail: "Radio enabled" };
@@ -107,8 +98,7 @@ const CHECKS = [
     id: "paired",
     label: "At least one Bluetooth device paired",
     run: async () => {
-      const { BluetoothSerial: bt } = await import("bluetooth-serial");
-      const res = await withTimeout(bt.list(), CHECK_TIMEOUT_MS);
+      const res = await withTimeout(BluetoothSerial.getPairedDevices(), CHECK_TIMEOUT_MS);
       const devices = res?.devices || [];
       if (devices.length === 0) {
         throw new Error("No paired devices. In Android Settings → Bluetooth, pair your OBD-II adapter first (PIN 1234 or 0000).");
