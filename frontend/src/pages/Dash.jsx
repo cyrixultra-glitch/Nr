@@ -48,6 +48,32 @@ function hintForBtError(msg) {
   return null;
 }
 
+/**
+ * Opens the Android app-info screen so the user can grant Nearby Devices
+ * permission with one tap instead of hunting through settings. Uses the
+ * Capacitor App plugin if available, falls back to a manual instruction toast.
+ */
+async function openAppSettings() {
+  try {
+    // Prefer the App plugin's opener when available (Capacitor 6+)
+    const capMod = await import("@capacitor/app").catch(() => null);
+    // Some plugin builds expose openSettings, others don't.
+    if (capMod?.App?.openSettings) {
+      await capMod.App.openSettings();
+      return;
+    }
+  } catch (err) {
+    console.warn("[dash] openAppSettings via @capacitor/app failed:", err?.message);
+  }
+  // Fallback: intent URL that Android understands directly.
+  try {
+    const pkg = "com.f150tune.app";
+    window.location.href = `intent://settings#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`;
+  } catch (err) {
+    toast.error("Open Android Settings → Apps → F150//TUNE → Permissions → Nearby devices → Allow.");
+  }
+}
+
 export default function Dash() {
   const { id: vehicleId } = useParams();
   const nav = useNavigate();
@@ -707,8 +733,18 @@ function PairedDevicesPicker({ devices, scanInProgress, scanError, onRefresh, on
       )}
 
       {scanError && (
-        <div className="px-4 py-3 border-b border-zinc-900 bg-red-950/40 text-red-300 text-xs font-mono-data">
-          {scanError}
+        <div className="px-4 py-3 border-b border-zinc-900 bg-red-950/40 text-red-300 text-xs font-mono-data" data-testid="bt-scan-error">
+          <div className="leading-relaxed break-words">{scanError}</div>
+          {/permission|nearby|allow|settings/i.test(scanError) && (
+            <button
+              type="button"
+              data-testid="open-app-settings-btn"
+              onClick={openAppSettings}
+              className="mt-3 w-full text-[10px] uppercase tracking-widest text-cyan-300 border border-cyan-800 bg-cyan-950/30 hover:bg-cyan-900/40 px-3 py-2"
+            >
+              ⚙  OPEN APP SETTINGS
+            </button>
+          )}
         </div>
       )}
 

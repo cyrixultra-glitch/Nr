@@ -15,6 +15,27 @@ import { BaseTransport } from "./base-transport";
 const POLL_INTERVAL_MS = 50;
 const READ_GAP_MS = 30;  // settle time after each read
 
+// Every BT call gets a hard timeout so a silently-hanging Android
+// permission dialog / stalled plugin promise surfaces as a real error
+// instead of freezing the UI on "looking for previously paired devices…"
+// forever. Values are generous but bounded.
+const PERM_TIMEOUT_MS = 6000;
+const ENABLE_TIMEOUT_MS = 15000;   // user may need to tap "Allow" on the enable dialog
+const LIST_TIMEOUT_MS = 5000;
+const CONNECT_TIMEOUT_MS = 12000;  // RFCOMM handshakes can be slow on cheap clones
+
+function withTimeout(promise, ms, label) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms — Android didn't respond. Open Settings → Apps → F150//TUNE → Permissions → Nearby devices → Allow, then retry.`));
+    }, ms);
+    promise.then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); }
+    );
+  });
+}
+
 async function loadPlugin() {
   const mod = await import("bluetooth-serial");
   return mod.BluetoothSerial;
@@ -32,20 +53,61 @@ export class NativeClassicTransport extends BaseTransport {
   /**
    * Ensures Bluetooth is on AND we have the runtime SCAN/CONNECT permissions.
    * Idempotent. Safe to call multiple times.
+   *
+   * All sub-calls are wrapped in timeouts. If the permissions dialog is
+   * suppressed by Android (e.g. user previously chose "Don't ask again"),
+   * or if the plugin promise silently never resolves on some OEM builds,
+   * we surface a clear actionable error instead of hanging forever.
    */
   async ensureReadyForUse() {
     const bt = await loadPlugin();
-    // Request both perms up-front so neither scan nor connect later fail.
+
+    // 1) Request runtime permissions (Android 12+). On older Androids this
+    //    is a no-op. If the user has permanently denied, `requestPermissions`
+    //    resolves without showing UI — we detect that below.
     try {
-      await bt.requestPermissions({ permissions: ["scan", "connect"] });
+      await withTimeout(
+        bt.requestPermissions({ permissions: ["scan", "connect"] }),
+        PERM_TIMEOUT_MS,
+        "Requesting Bluetooth permissions"
+      );
     } catch (err) {
-      // Older Androids (<12) auto-grant — non-fatal
+      // Non-fatal here — we'll verify with checkPermissions next.
       this.trace("warn", `requestPermissions warning: ${err?.message || err}`);
     }
+
+    // 2) Verify permissions actually got granted. This is what catches the
+    //    "no popup appeared" case — the plugin silently swallowed the request
+    //    because the OS denied without prompting.
     try {
-      const en = await bt.isEnabled();
+      const check = await withTimeout(
+        bt.checkPermissions?.() ?? Promise.resolve(null),
+        PERM_TIMEOUT_MS,
+        "Checking Bluetooth permissions"
+      );
+      if (check && typeof check === "object") {
+        // Plugin returns { scan: "granted" | "denied" | "prompt", connect: ... }
+        const denied = [];
+        if (check.scan && check.scan !== "granted") denied.push("Nearby devices (scan)");
+        if (check.connect && check.connect !== "granted") denied.push("Nearby devices (connect)");
+        if (denied.length > 0) {
+          throw new Error(
+            `Bluetooth permission not granted: ${denied.join(", ")}. ` +
+            `Open Settings → Apps → F150//TUNE → Permissions → Nearby devices → Allow, then reopen the app.`
+          );
+        }
+      }
+    } catch (err) {
+      // Only re-throw if this is our permission error, not the timeout
+      if (err?.message?.includes("permission not granted")) throw err;
+      this.trace("warn", `checkPermissions unavailable (OK on older Android): ${err?.message || err}`);
+    }
+
+    // 3) Check + enable Bluetooth radio.
+    try {
+      const en = await withTimeout(bt.isEnabled(), LIST_TIMEOUT_MS, "Checking Bluetooth state");
       if (!en?.isEnabled) {
-        await bt.enable();
+        await withTimeout(bt.enable(), ENABLE_TIMEOUT_MS, "Enabling Bluetooth");
       }
     } catch (err) {
       throw new Error(
@@ -59,7 +121,7 @@ export class NativeClassicTransport extends BaseTransport {
     await this.ensureReadyForUse();
     const bt = await loadPlugin();
     try {
-      const res = await bt.list();
+      const res = await withTimeout(bt.list(), LIST_TIMEOUT_MS, "Listing paired devices");
       return res?.devices || [];
     } catch (err) {
       throw new Error("Couldn't list paired devices: " + (err?.message || err));
@@ -82,7 +144,9 @@ export class NativeClassicTransport extends BaseTransport {
       });
     }
     try {
-      const res = await bt.discoverUnpaired();
+      // Android's active discovery takes up to ~12s hardware-side. Give it 20s
+      // total before treating it as stuck.
+      const res = await withTimeout(bt.discoverUnpaired(), 20000, "Scanning for unpaired devices");
       return res?.devices || [];
     } finally {
       try { await listener?.remove?.(); } catch (err) { console.debug("[classic-bt] discover listener cleanup:", err?.message); }
@@ -106,7 +170,11 @@ export class NativeClassicTransport extends BaseTransport {
     this.trace("info", `Connecting to ${opts.name || opts.address}…`);
     const connectFn = opts.insecure ? bt.connectInsecure.bind(bt) : bt.connect.bind(bt);
     try {
-      await connectFn({ address: opts.address });
+      await withTimeout(
+        connectFn({ address: opts.address }),
+        CONNECT_TIMEOUT_MS,
+        `Connecting to ${opts.name || opts.address}`
+      );
     } catch (err) {
       const hint = opts.insecure
         ? ""
