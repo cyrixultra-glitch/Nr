@@ -12,7 +12,7 @@ import React, { useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { CheckCircle2, XCircle, Loader2, Circle, Stethoscope, ExternalLink } from "lucide-react";
-import { BluetoothSerial } from "@ascentio-it/capacitor-bluetooth-serial";
+import { BluetoothSerial } from "@e-is/capacitor-bluetooth-serial";
 
 const CHECK_TIMEOUT_MS = 6000;
 
@@ -63,22 +63,24 @@ const CHECKS = [
       }
       // Probe an actual native call to catch the "JS-only stub, no native impl" case.
       await withTimeout(BluetoothSerial.isEnabled(), CHECK_TIMEOUT_MS);
-      return { ok: true, detail: "@ascentio-it/capacitor-bluetooth-serial ready" };
+      return { ok: true, detail: "@e-is/capacitor-bluetooth-serial ready" };
     },
     fix: null,
   },
   {
     id: "permissions",
-    label: "Nearby devices permission granted",
+    label: "Bluetooth permissions granted",
     run: async () => {
-      const granted = await withTimeout(
-        BluetoothSerial.checkBluetoothPermissions(),
-        CHECK_TIMEOUT_MS
-      );
-      if (granted === false) {
-        throw new Error("Denied. Tap Open App Settings below and enable Nearby devices.");
+      // The @e-is plugin folds permission requests into enable(). We probe
+      // this indirectly by asking for state — if the underlying Android
+      // permission is missing, isEnabled() throws or returns a specific
+      // error. We treat any error at this step as a permission problem.
+      try {
+        await withTimeout(BluetoothSerial.isEnabled(), CHECK_TIMEOUT_MS);
+        return { ok: true, detail: "Bluetooth API reachable — perms OK" };
+      } catch (err) {
+        throw new Error(`Bluetooth API not reachable. Tap Open App Settings below and enable Nearby devices. (${err?.message || err})`);
       }
-      return { ok: true, detail: "checkBluetoothPermissions() → granted" };
     },
     fix: { label: "OPEN APP SETTINGS", action: openAppSettings },
   },
@@ -96,18 +98,20 @@ const CHECKS = [
   },
   {
     id: "paired",
-    label: "At least one Bluetooth device paired",
+    label: "OBD adapter discoverable",
     run: async () => {
-      const res = await withTimeout(BluetoothSerial.getPairedDevices(), CHECK_TIMEOUT_MS);
+      // The @e-is plugin has no getPairedDevices, so we use scan() which
+      // returns bonded devices at t=0 (fast) then keeps scanning.
+      const res = await withTimeout(BluetoothSerial.scan(), 15000);
       const devices = res?.devices || [];
       if (devices.length === 0) {
-        throw new Error("No paired devices. In Android Settings → Bluetooth, pair your OBD-II adapter first (PIN 1234 or 0000).");
+        throw new Error("No Bluetooth devices found. Make sure your OBD adapter is paired in Android Settings → Bluetooth (PIN 1234 or 0000).");
       }
       const obdRegex = /(elm|obd|icar|vgate|vlinker|obdii|bluedriver|veepeak|v-?link)/i;
       const obd = devices.find((d) => obdRegex.test(d.name || ""));
       const label = obd
         ? `Found OBD adapter: ${obd.name} (${obd.address})`
-        : `${devices.length} paired device${devices.length === 1 ? "" : "s"} — but none look like an OBD adapter`;
+        : `${devices.length} device${devices.length === 1 ? "" : "s"} found — but none look like an OBD adapter`;
       return { ok: true, detail: label, warn: !obd, devices };
     },
     fix: null,

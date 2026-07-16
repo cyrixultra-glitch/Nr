@@ -1,23 +1,22 @@
 /**
- * Native Bluetooth Classic transport — uses `@ascentio-it/capacitor-bluetooth-serial@7`
- * which is a maintained fork of e-is/capacitor-bluetooth-serial that adds
- * the critical `getPairedDevices()` API. Compatible with Capacitor 7.
+ * Native Bluetooth Classic transport — uses `@e-is/capacitor-bluetooth-serial@6.0.3`
+ * which is Capacitor 6-compatible.
  *
- * Previous incarnations of this file used `bluetooth-serial@1.0.0`
- * (Glavotaner) which peer-depends on Capacitor 4 — running it under
- * Capacitor 6/7 caused the plugin's native Android half to fail to
- * register, resulting in "BluetoothSerial plugin is not implemented on
- * android" errors at every call. This rewrite fixes that at the root.
+ * NOTE: this plugin does NOT expose a `getPairedDevices()` API. On Android
+ * we work around this by calling `scan()` which triggers Android's
+ * `BluetoothAdapter.startDiscovery()` — that emits ALL bonded devices
+ * immediately at the top of the scan (before any actual discovery) then
+ * finds new ones over the ~12s window. We surface both.
  *
  * All BT calls are wrapped in timeouts so a hanging Android promise
  * surfaces as a real error banner instead of freezing the UI.
  */
 import { BaseTransport } from "./base-transport";
-import { BluetoothSerial } from "@ascentio-it/capacitor-bluetooth-serial";
+import { BluetoothSerial } from "@e-is/capacitor-bluetooth-serial";
 
-const PERM_TIMEOUT_MS = 6000;
 const ENABLE_TIMEOUT_MS = 15000;
 const LIST_TIMEOUT_MS = 5000;
+const SCAN_TIMEOUT_MS = 20000;
 const CONNECT_TIMEOUT_MS = 12000;
 const READ_DELIMITER = ">"; // ELM327 always terminates responses with '>'
 
@@ -42,27 +41,11 @@ export class NativeClassicTransport extends BaseTransport {
   }
 
   /**
-   * Ensures Bluetooth is on AND we have runtime SCAN/CONNECT permissions.
-   * Idempotent. Safe to call multiple times.
+   * Ensures Bluetooth is enabled + permissions are granted. `enable()` in
+   * the @e-is plugin also requests runtime permissions if needed on
+   * Android 12+, so we let it do both jobs. Idempotent.
    */
   async ensureReadyForUse() {
-    // 1) Check permissions explicitly. If false, calling enable() will trigger
-    //    the Android permission prompt.
-    try {
-      const granted = await withTimeout(
-        BluetoothSerial.checkBluetoothPermissions(),
-        PERM_TIMEOUT_MS,
-        "Checking Bluetooth permissions"
-      );
-      if (granted === false) {
-        // enable() also requests permissions — let it try.
-        this.trace("info", "Bluetooth permissions not yet granted; enable() will request them.");
-      }
-    } catch (err) {
-      this.trace("warn", `checkBluetoothPermissions warning: ${err?.message || err}`);
-    }
-
-    // 2) Check + enable Bluetooth radio (also requests perms if needed).
     try {
       const state = await withTimeout(
         BluetoothSerial.isEnabled(),
@@ -78,43 +61,43 @@ export class NativeClassicTransport extends BaseTransport {
       }
     } catch (err) {
       throw new Error(
-        "Bluetooth couldn't be enabled. Open Android Settings → Bluetooth and turn it on, then try again. (" + (err?.message || err) + ")"
+        "Bluetooth couldn't be enabled or permission denied. Open Android Settings → Apps → F150//TUNE → Permissions → Nearby devices → Allow, then retry. (" + (err?.message || err) + ")"
       );
-    }
-  }
-
-  /** Returns previously-paired (bonded) Bluetooth devices. */
-  async listPairedDevices() {
-    await this.ensureReadyForUse();
-    try {
-      const res = await withTimeout(
-        BluetoothSerial.getPairedDevices(),
-        LIST_TIMEOUT_MS,
-        "Listing paired devices"
-      );
-      // getPairedDevices returns { devices: [{ name, address, class? }] }
-      return res?.devices || [];
-    } catch (err) {
-      throw new Error("Couldn't list paired devices: " + (err?.message || err));
     }
   }
 
   /**
-   * Active discovery for NEW (not-yet-paired) devices nearby. May take
-   * up to ~12s on Android. Pass an `onDevice` callback but note that
-   * this plugin returns the full list only at the end of the scan.
+   * Returns paired (bonded) Bluetooth devices.
+   *
+   * The @e-is plugin doesn't have a dedicated getPairedDevices() API, so
+   * we use `scan()` — on Android, `BluetoothAdapter.startDiscovery` emits
+   * ALL currently-bonded devices at t=0 before finding new ones. We
+   * surface the full merged list here.
    */
-  async discoverUnpaired(onDevice) {
+  async listPairedDevices() {
     await this.ensureReadyForUse();
     try {
-      // scan() takes ~12s and resolves with all found devices at once
-      const res = await withTimeout(BluetoothSerial.scan(), 20000, "Scanning for unpaired devices");
-      const devices = res?.devices || [];
-      if (typeof onDevice === "function") devices.forEach(onDevice);
-      return devices;
+      const res = await withTimeout(
+        BluetoothSerial.scan(),
+        SCAN_TIMEOUT_MS,
+        "Discovering Bluetooth devices"
+      );
+      // scan() returns { devices: [{ name, address, class? }] }
+      // The list includes bonded devices first, then newly-discovered ones.
+      return res?.devices || [];
     } catch (err) {
-      throw new Error("Scan failed: " + (err?.message || err));
+      throw new Error("Couldn't list Bluetooth devices: " + (err?.message || err));
     }
+  }
+
+  /**
+   * Active discovery — alias for listPairedDevices in this plugin since
+   * scan() already surfaces both bonded + unbonded.
+   */
+  async discoverUnpaired(onDevice) {
+    const devices = await this.listPairedDevices();
+    if (typeof onDevice === "function") devices.forEach(onDevice);
+    return devices;
   }
 
   /**
@@ -154,9 +137,8 @@ export class NativeClassicTransport extends BaseTransport {
     this.connected = true;
 
     // Subscribe to a delimited notification stream — the plugin buffers
-    // bytes on the Android side and emits chunks when it sees the
-    // '>' delimiter (ELM327 end-of-response marker). Way more reliable
-    // than the previous 50ms polling loop.
+    // bytes on the Android side and emits chunks when it sees the '>'
+    // delimiter (ELM327 end-of-response marker). Cleaner than polling.
     try {
       await BluetoothSerial.startNotifications({
         address: this.address,
@@ -166,7 +148,7 @@ export class NativeClassicTransport extends BaseTransport {
         if (ev?.value) this._emit(ev.value);
       });
     } catch (err) {
-      this.trace("warn", `startNotifications failed (non-fatal, fallback to polling): ${err?.message || err}`);
+      this.trace("warn", `startNotifications failed (non-fatal): ${err?.message || err}`);
     }
 
     this.trace("info", "Classic BT connected — subscribed to ELM327 read stream.");

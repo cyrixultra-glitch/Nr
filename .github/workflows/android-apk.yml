@@ -51,7 +51,7 @@ jobs:
         uses: android-actions/setup-android@v3.2.2
         with:
           accept-android-sdk-licenses: true
-          packages: "platforms;android-35 build-tools;35.0.0 platform-tools"
+          packages: "platforms;android-34 build-tools;34.0.0 platform-tools"
 
       - name: Fallback — install Android SDK manually if the action failed
         if: steps.android_sdk.outcome == 'failure'
@@ -69,7 +69,7 @@ jobs:
           rm cli.zip
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
           # Persist for subsequent steps
           echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
@@ -90,12 +90,11 @@ jobs:
         working-directory: ${{ steps.detect.outputs.dir }}
         run: |
           # Belt-and-suspenders: install Capacitor stack even if it didn't make it into package.json.
-          # We use Capacitor 7 because @ascentio-it/capacitor-bluetooth-serial@7 is the only
-          # actively-maintained Classic BT plugin with `getPairedDevices()` — the previously-used
-          # `bluetooth-serial` (Glavotaner) was pinned to Capacitor 4 which caused native
-          # registration to silently fail on Cap 6+.
-          yarn add @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/app@^7 @capacitor/preferences@^7 || true
-          yarn add @capacitor-community/bluetooth-le@^3.1.4 @ascentio-it/capacitor-bluetooth-serial@^7 idb-keyval@^6.2.5 || true
+          # Capacitor 6 chosen because @e-is/capacitor-bluetooth-serial@6.0.3 is a stable Cap 6-compatible
+          # Classic BT plugin. The previous `bluetooth-serial` (Glavotaner) was pinned to Cap 4 which caused
+          # native registration to silently fail on Cap 6, leaving only the JS stub.
+          yarn add @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/app@^6 @capacitor/preferences@^6 || true
+          yarn add @capacitor-community/bluetooth-le@^3.1.4 @e-is/capacitor-bluetooth-serial@^6.0.3 idb-keyval@^6.2.5 || true
           # TypeScript only needed if someone uses capacitor.config.ts — harmless to install regardless
           yarn add --dev typescript@^5 || true
 
@@ -389,7 +388,7 @@ jobs:
 
           # Re-align + re-sign with apksigner for v2/v3 signature scheme
           # (bundletool signs with v1 only, which Android 11+ warns about)
-          BUILD_TOOLS_DIR="$ANDROID_HOME/build-tools/35.0.0"
+          BUILD_TOOLS_DIR="$ANDROID_HOME/build-tools/34.0.0"
           if [ ! -d "$BUILD_TOOLS_DIR" ]; then
             BUILD_TOOLS_DIR=$(ls -d $ANDROID_HOME/build-tools/*/ | head -n1)
           fi
