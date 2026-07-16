@@ -6,9 +6,10 @@ import { rememberAdapter, recallAdapter, forgetAdapter } from "../lib/obd/saved-
 import { listPairedBluetoothDevices, discoverUnpairedBluetoothDevices } from "../lib/obd";
 import Gauge from "../components/Gauge";
 import { Button } from "../components/ui/button";
-import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles, ExternalLink } from "lucide-react";
+import { Bluetooth, Activity, PowerOff, Search, AlertTriangle, ArrowLeft, ScanLine, Smartphone, Trash2, Circle, Square, Sparkles, ExternalLink, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import PWAInstallButton from "../components/PWAInstallButton";
+import BluetoothDiagnostic from "../components/BluetoothDiagnostic";
 
 const REC_CSV_HEADER = "Time,RPM(RPM),Vehicle Speed (MPH),ECT,IAT,Boost(psi),TPS(%),MAF";
 
@@ -692,6 +693,7 @@ function ConnectScreen({ vehicle, showBtHelp, btLog, manualMac, setManualMac, ma
 function PairedDevicesPicker({ devices, scanInProgress, scanError, onRefresh, onScanNearby, onPick }) {
   const isLoading = devices === null;
   const isEmpty = Array.isArray(devices) && devices.length === 0;
+  const [showDiag, setShowDiag] = useState(false);
   return (
     <div className="mt-5 border border-zinc-800 bg-zinc-950" data-testid="paired-devices-picker">
       <div className="px-4 py-3 border-b border-zinc-900 flex items-center justify-between">
@@ -705,6 +707,14 @@ function PairedDevicesPicker({ devices, scanInProgress, scanError, onRefresh, on
         </div>
         <div className="flex gap-1.5">
           <button
+            data-testid="bt-diagnose-btn"
+            onClick={() => setShowDiag(true)}
+            className="text-[10px] text-cyan-400 hover:text-cyan-300 uppercase tracking-widest font-mono-data px-2 py-1 border border-cyan-900 bg-cyan-950/20 flex items-center gap-1"
+          >
+            <Stethoscope className="w-3 h-3" />
+            DIAGNOSE
+          </button>
+          <button
             data-testid="refresh-paired-btn"
             onClick={onRefresh}
             disabled={isLoading}
@@ -714,6 +724,8 @@ function PairedDevicesPicker({ devices, scanInProgress, scanError, onRefresh, on
           </button>
         </div>
       </div>
+
+      <BluetoothDiagnostic open={showDiag} onOpenChange={setShowDiag} />
 
       {isLoading && (
         <div className="px-4 py-6 text-center text-xs text-zinc-500 font-mono-data">
