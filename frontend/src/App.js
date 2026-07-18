@@ -15,6 +15,10 @@ import About from "@/pages/About";
 import Pro from "@/pages/Pro";
 import Privacy from "@/pages/Privacy";
 import Terms from "@/pages/Terms";
+import Support from "@/pages/Support";
+import PaymentSuccess from "@/pages/PaymentSuccess";
+import PaymentCancel from "@/pages/PaymentCancel";
+import Download from "@/pages/Download";
 import Onboarding from "@/components/Onboarding";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
@@ -58,6 +62,10 @@ function App() {
             <Route path="/about" element={<About />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/support" element={<Support />} />
+            <Route path="/payment/success" element={<PaymentSuccess />} />
+            <Route path="/payment/cancel" element={<PaymentCancel />} />
+            <Route path="/download" element={<Download />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <Onboarding />

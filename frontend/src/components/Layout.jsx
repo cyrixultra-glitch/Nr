@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Settings2, Gauge, Sparkles, GitCompare, Truck,
-  Warehouse, Cpu, Info, Zap, Menu, X,
+  Warehouse, Cpu, Info, Zap, Menu, X, Download,
 } from "lucide-react";
 import PWAInstallButton from "./PWAInstallButton";
 import SupportButton from "./SupportButton";
@@ -31,7 +31,8 @@ const NAV = [
   { to: "/ai", label: "AI Builder", icon: Sparkles, testid: "nav-ai" },
   { to: "/compare", label: "Compare", icon: GitCompare, testid: "nav-compare" },
   { to: "/ecu", label: "ECU Tools", icon: Cpu, testid: "nav-ecu" },
-  { to: "/pro", label: "Pro", icon: Zap, testid: "nav-pro", accent: true },
+  { to: "/support", label: "Support", icon: Zap, testid: "nav-support", accent: true },
+  { to: "/download", label: "Download", icon: Download, testid: "nav-download" },
   { to: "/about", label: "About", icon: Info, testid: "nav-about" },
 ];
 

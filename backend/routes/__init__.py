@@ -10,6 +10,7 @@ from .datalogs import router as datalogs_router
 from .dtc import router as dtc_router
 from .simulate import router as simulate_router
 from .ai_suggest import router as ai_router
+from .payments import router as payments_router
 
 ALL_ROUTERS = [
     catalog_router,
@@ -17,4 +18,5 @@ ALL_ROUTERS = [
     dtc_router,
     simulate_router,
     ai_router,
+    payments_router,
 ]
