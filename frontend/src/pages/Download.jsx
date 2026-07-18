@@ -7,19 +7,15 @@
  */
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, ShieldCheck, Smartphone, AlertTriangle, Github } from "lucide-react";
+import { Download, ShieldCheck, Smartphone, AlertTriangle } from "lucide-react";
 import Layout, { PageHeader } from "../components/Layout";
 import { Button } from "../components/ui/button";
 
-// Where to serve the APK from. Priority order:
-//  1) REACT_APP_DOWNLOAD_URL — auto-injected by the GitHub Actions workflow
-//     to the "latest release" URL of the repo (e.g.
-//     https://github.com/<owner>/<repo>/releases/latest/download/app-release-signed.apk).
-//     This is the recommended path — no manual re-uploads ever.
-//  2) /downloads/f150tune-latest.apk — legacy manual-drop fallback, in case
-//     the repo isn't public or someone wants to self-host the APK.
+// Where the signed APK is served from. The APK is manually dropped at
+// `/app/frontend/public/downloads/f150tune-latest.apk` (see the folder's
+// README.txt). Override via REACT_APP_DOWNLOAD_URL if you ever want to
+// point at a Google Drive share, self-hosted server, etc.
 const DOWNLOAD_URL = process.env.REACT_APP_DOWNLOAD_URL || "/downloads/f150tune-latest.apk";
-const GITHUB_RELEASES_URL = process.env.REACT_APP_GITHUB_RELEASES_URL || "";
 
 export default function DownloadPage() {
   const nav = useNavigate();
@@ -50,14 +46,6 @@ export default function DownloadPage() {
               <Download className="w-4 h-4 mr-2" /> DOWNLOAD APK
             </Button>
           </a>
-
-          {GITHUB_RELEASES_URL && (
-            <a href={GITHUB_RELEASES_URL} target="_blank" rel="noreferrer" data-testid="github-releases-link">
-              <Button variant="outline" className="w-full mt-2 bg-transparent border-zinc-700 text-zinc-300 hover:text-white font-mono-data uppercase tracking-widest text-xs">
-                <Github className="w-3.5 h-3.5 mr-2" /> ALL RELEASES ON GITHUB
-              </Button>
-            </a>
-          )}
 
           <div className="mt-6 space-y-4">
             <div>
