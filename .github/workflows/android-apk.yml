@@ -3,7 +3,12 @@ name: Build Android APK
 on:
   push:
     branches: [main, master]
+    tags: ["v*"]     # tag push (e.g. `v1.0.0`) → publishes signed artifacts as a GitHub Release
   workflow_dispatch:
+
+# Needed for the "Create GitHub Release" step (softprops/action-gh-release)
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -102,6 +107,7 @@ jobs:
         working-directory: ${{ steps.detect.outputs.dir }}
         env:
           BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder-1.preview.emergentagent.com' }}
+          REPO_SLUG: ${{ github.repository }}
         run: |
           if [ -z "$BACKEND_URL" ]; then
             echo "::error::BACKEND_URL is empty — refusing to build a broken APK"
@@ -113,9 +119,16 @@ jobs:
           # the bundle. CRA inlines this at compile time — runtime checks
           # would be too late (Capacitor global isn't installed when index.js
           # first runs).
+          # REACT_APP_DOWNLOAD_URL is auto-derived from the current repo so
+          # the /download page always points at the latest release without
+          # any hardcoding.
+          DOWNLOAD_URL="https://github.com/${REPO_SLUG}/releases/latest/download/app-release-signed.apk"
+          RELEASES_URL="https://github.com/${REPO_SLUG}/releases"
           {
             echo "REACT_APP_BACKEND_URL=$BACKEND_URL"
             echo "REACT_APP_PLATFORM=android"
+            echo "REACT_APP_DOWNLOAD_URL=$DOWNLOAD_URL"
+            echo "REACT_APP_GITHUB_RELEASES_URL=$RELEASES_URL"
           } > .env.production.local
           cp .env.production.local .env
           echo "Wrote .env files:"
@@ -126,6 +139,8 @@ jobs:
         env:
           REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'https://truck-tune-builder-1.preview.emergentagent.com' }}
           REACT_APP_PLATFORM: "android"
+          REACT_APP_DOWNLOAD_URL: "https://github.com/${{ github.repository }}/releases/latest/download/app-release-signed.apk"
+          REACT_APP_GITHUB_RELEASES_URL: "https://github.com/${{ github.repository }}/releases"
           CI: "false"   # treat eslint warnings as warnings, not errors
         run: |
           echo "Building with REACT_APP_BACKEND_URL=$REACT_APP_BACKEND_URL"
@@ -425,3 +440,43 @@ jobs:
           rm -f /tmp/upload.jks /tmp/app-release-aligned.apk /tmp/app-release-universal.apk /tmp/app-release-universal.apks
           rm -rf /tmp/apks-extracted
           echo "✓ Temporary signing files scrubbed"
+
+      # ---------------------------------------------------------------
+      # GITHUB RELEASE PUBLISHING
+      # ---------------------------------------------------------------
+      # Fires ONLY when the workflow was triggered by a git tag matching `v*`
+      # (e.g. `git tag v1.0.0 && git push --tags`). Regular pushes to
+      # main/master still produce artifacts on the workflow run — this step
+      # is what makes them publicly downloadable via a stable URL like:
+      #   https://github.com/<owner>/<repo>/releases/latest/download/app-release-signed.apk
+      #
+      # The Download page in the frontend uses that exact URL pattern, so
+      # every new tag automatically becomes the "latest" download.
+      - name: Stage release assets
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing_check.outputs.have_secrets == 'true'
+        working-directory: ${{ steps.detect.outputs.dir }}
+        run: |
+          mkdir -p /tmp/release-assets
+          cp android/app/build/outputs/bundle/release/app-release-signed.aab /tmp/release-assets/app-release-signed.aab
+          cp /tmp/app-release-signed.apk /tmp/release-assets/app-release-signed.apk
+          ls -lh /tmp/release-assets/
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing_check.outputs.have_secrets == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          # The tag itself (`v1.2.3`) becomes the release name by default.
+          # generate_release_notes uses PRs/commits since the last tag.
+          generate_release_notes: true
+          files: |
+            /tmp/release-assets/app-release-signed.apk
+            /tmp/release-assets/app-release-signed.aab
+          body: |
+            **F150//TUNE Android release**
+
+            - `app-release-signed.apk` → direct sideload (universal, all architectures)
+            - `app-release-signed.aab` → Play Store upload bundle
+
+            To install the APK on your phone: tap the download → open the file → Android will prompt for "Install from unknown sources" → tap Install.
+
+            The signing certificate is stable across releases, so once your device trusts one, it trusts all future updates.

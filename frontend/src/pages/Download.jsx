@@ -11,12 +11,14 @@ import { Download, ShieldCheck, Smartphone, AlertTriangle, Github } from "lucide
 import Layout, { PageHeader } from "../components/Layout";
 import { Button } from "../components/ui/button";
 
-// Point this at the current signed release. Two easy hosting options:
-//  A) drop the .apk in /app/frontend/public/downloads/f150tune-latest.apk
-//     → served at /downloads/f150tune-latest.apk
-//  B) link the latest GitHub Release asset
-//     → https://github.com/<you>/<repo>/releases/latest/download/app-release-signed.apk
-const DOWNLOAD_URL = "/downloads/f150tune-latest.apk";
+// Where to serve the APK from. Priority order:
+//  1) REACT_APP_DOWNLOAD_URL — auto-injected by the GitHub Actions workflow
+//     to the "latest release" URL of the repo (e.g.
+//     https://github.com/<owner>/<repo>/releases/latest/download/app-release-signed.apk).
+//     This is the recommended path — no manual re-uploads ever.
+//  2) /downloads/f150tune-latest.apk — legacy manual-drop fallback, in case
+//     the repo isn't public or someone wants to self-host the APK.
+const DOWNLOAD_URL = process.env.REACT_APP_DOWNLOAD_URL || "/downloads/f150tune-latest.apk";
 const GITHUB_RELEASES_URL = process.env.REACT_APP_GITHUB_RELEASES_URL || "";
 
 export default function DownloadPage() {
