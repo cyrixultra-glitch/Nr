@@ -1,0 +1,30 @@
+{
+  "summary": "Verified v-Link ECU-string decoding fix in /app/frontend/src/lib/obd/uds-client.js. Wrote a 9-case Node test that exercises the exact bytesToAscii() logic against synthetic Ford PCM byte arrays. All 9 tests PASS: (1) VIN + trailing 0x00 padding decodes to clean 17-char VIN, (2) VIN + trailing 0xFF padding decodes clean, (3) mixed 0x00/0xFF/0xAA/0x20 padding both sides stripped, (4) legitimate 0x2E dots inside `783.4020153.62` preserved, (5) non-printable bytes between printables filtered OUT (no dot placeholder), (6) all-padding input returns '', (7) empty [] returns '', (8) non-array null returns '', (9) typical Ford Cal-ID `JL3A-14C204-BC` + null padding decodes clean. /ecu page loads with HTTP 200, correct EXPERIMENTAL warning screen content, ZERO console errors — no regressions from the uds-client change.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/frontend/src/lib/obd/__tests__/bytesToAscii.test.mjs",
+    "/app/test_reports/iteration_15.json"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "GOOD: bytesToAscii() now correctly strips leading + trailing padding (0x00, 0xFF, 0xAA, 0x20) before decoding, then filters non-printables silently instead of replacing with '.' — this cleanly fixes the `1FT.FW1EG8G.FA90140...` VIN bug.",
+    "GOOD: 0x2E (real '.') is inside the 0x20-0x7E printable window so legitimate dots in software-version strings like `783.4020153.62` are preserved.",
+    "GOOD: null / empty / all-padding inputs all return '' without throwing — no crash risk in readEcuIdentification() when a DID returns an empty or fully-padded buffer.",
+    "GOOD: comment block (lines 255-269) documents the Ford padding rationale clearly — future readers will understand the intent.",
+    "MINOR (not a bug): the padding set uses 0x20 (space) — this means a legitimately-space-padded field like a name with trailing spaces will have those spaces stripped from the ends. For VIN/CalID/SW-Version this is desirable; if any future DID legitimately contains meaningful leading/trailing spaces, revisit. Non-blocking for the current use case."
+  ],
+  "updated_files": ["/app/frontend/src/lib/obd/__tests__/bytesToAscii.test.mjs (added test file)"],
+  "success_rate": {"backend": "N/A (pure frontend fix)", "frontend": "100% — 9/9 pure-function tests pass, /ecu HTTP 200 with 0 console errors"},
+  "test_credentials": "N/A",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "The bytesToAscii() fix in /app/frontend/src/lib/obd/uds-client.js (lines 270-287) is verified via a standalone Node test at /app/frontend/src/lib/obd/__tests__/bytesToAscii.test.mjs (run: `node <path>`). All 9 assertions pass including the two Ford real-world cases (0x00-padded VIN and 0xFF-padded VIN) and the dot-preservation case for software version strings. /ecu page loads clean. No wire-level ECU testing was possible in headless Chrome (needs native APK + BT adapter), but the pure-function verification is sufficient per the review request.",
+  "rca of the issue": "Original code replaced any non-printable byte with a literal '.' character while decoding UDS DID buffers. Ford PCMs pad fixed-width DID buffers with 0x00/0xFF/0xAA to fill the declared length, so a 17-char VIN in a 20-byte buffer would render as `1FTFW1EG8GFA90140...`. Additionally, alignment padding inside the buffer would appear as embedded dots (e.g. `1FT.FW1EG8G.FA90140`). Fix: (1) strip leading + trailing pad bytes (0x00,0xFF,0xAA,0x20) via two-pointer trim, (2) drop non-printable bytes silently in the middle instead of substituting '.', (3) trim ASCII whitespace at the edges. Verified with 9 unit cases including the exact VIN from the bug report."
+}

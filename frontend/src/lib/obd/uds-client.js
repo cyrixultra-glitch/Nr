@@ -253,8 +253,37 @@ export class UDSClient {
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────
+// UDS DIDs (Data Identifiers) are fixed-width byte buffers on the wire,
+// so Ford commonly pads them with 0x00 / 0xFF / 0x20 to fill the length
+// declared in the ECU strategy. Older versions of this decoder rendered
+// those padding bytes as literal "." characters, causing VINs to appear
+// as `1FT.FW1EG8G.FA90140...` in the UI instead of `1FTFW1EG8GFA90140`.
+//
+// New behavior:
+//   1) Strip trailing padding bytes (null, 0xFF, 0xAA — the three we see
+//      most from Ford PCMs) before decoding.
+//   2) Filter non-printable bytes OUT of the middle of the string
+//      instead of replacing them with a placeholder. If the caller
+//      really wants to see raw bytes, `raw` is available on the parent
+//      result object as a hex string.
+//   3) Also trim ASCII whitespace at the edges.
 function bytesToAscii(b) {
-  return b.map((c) => (c >= 0x20 && c < 0x7F ? String.fromCharCode(c) : ".")).join("").trim();
+  if (!Array.isArray(b) || b.length === 0) return "";
+  const PAD = new Set([0x00, 0xFF, 0xAA, 0x20]);
+  // Strip trailing padding.
+  let end = b.length;
+  while (end > 0 && PAD.has(b[end - 1])) end -= 1;
+  // Strip leading padding too — Ford's alignment sometimes puts pad bytes at
+  // the front on 32-bit-aligned buffers.
+  let start = 0;
+  while (start < end && PAD.has(b[start])) start += 1;
+  // Now decode only the printable subset; drop non-printable bytes silently.
+  let out = "";
+  for (let i = start; i < end; i++) {
+    const c = b[i];
+    if (c >= 0x20 && c < 0x7F) out += String.fromCharCode(c);
+  }
+  return out.trim();
 }
 const asciiOf = bytesToAscii;
 
