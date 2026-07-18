@@ -64,7 +64,7 @@ export default function ExportModal({ open, onOpenChange, tune }) {
             <div className="font-mono-data text-xs flex-1">
               <div className="text-amber-400 uppercase tracking-widest text-[10px]">NO_VIN_LINKED</div>
               <div className="text-zinc-300 mt-1">
-                This tune isn't linked to a vehicle. Your SCT X4 / HP Tuners workflow needs the VIN baked into the strategy.
+                This tune isn&apos;t linked to a vehicle. Your SCT X4 / HP Tuners workflow needs the VIN baked into the strategy.
               </div>
               <Link to="/garage" className="text-amber-300 hover:text-white underline mt-1 inline-block">→ Register a vehicle in Garage</Link>
             </div>

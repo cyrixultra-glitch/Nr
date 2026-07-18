@@ -23,6 +23,8 @@ export default function PaymentSuccess() {
   const [attempts, setAttempts] = useState(0);
 
   useEffect(() => {
+    // Guard against missing session_id up-front so React's exhaustive-deps
+    // sees a stable early-return.
     if (!sessionId) { setState("failed"); return; }
     let cancelled = false;
     let attempt = 0;
@@ -39,7 +41,7 @@ export default function PaymentSuccess() {
             pro_unlock: true,
             session_id: sessionId,
             paid_at: new Date().toISOString(),
-          }).catch(() => {});
+          }).catch((persistErr) => console.warn("[payment] entitlement persistence failed:", persistErr?.message));
           return;
         }
         if (data.payment_status === "failed" || data.payment_status === "expired") {
@@ -57,6 +59,8 @@ export default function PaymentSuccess() {
     }
     poll();
     return () => { cancelled = true; };
+    // API_BASE, MAX_POLLS, POLL_INTERVAL_MS are module-level constants (never
+    // change between renders). Kept out of deps intentionally.
   }, [sessionId]);
 
   const copyClaim = async () => {

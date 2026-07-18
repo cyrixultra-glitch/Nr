@@ -106,7 +106,7 @@ export default function AIBuilder() {
       setVehicles(v);
       if (!engineId && e.length) setEngineId(e[0].id);
     });
-  }, []); // eslint-disable-line
+  }, []);
 
   const handleVehicleChange = (vid) => {
     if (vid === "__none__") {

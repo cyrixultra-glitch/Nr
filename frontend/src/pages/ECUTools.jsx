@@ -57,12 +57,22 @@ export default function ECUTools() {
     }).catch(() => { /* offline-first — fine */ });
     return () => {
       pollStopRef.current = true;
-      try { elmRef.current?.disconnect?.(); } catch { /* noop */ }
+      try {
+        elmRef.current?.disconnect?.();
+      } catch (err) {
+        // Cleanup on unmount — non-fatal if adapter already dropped.
+        console.debug("[ecu] unmount disconnect ignored:", err?.message);
+      }
     };
   }, []);
 
   const acknowledge = () => {
-    try { localStorage.setItem(SAFETY_KEY, "1"); } catch { /* private mode */ }
+    try {
+      localStorage.setItem(SAFETY_KEY, "1");
+    } catch (err) {
+      // Private browsing mode disables localStorage. Persistence is best-effort.
+      console.debug("[ecu] safety flag localStorage write failed:", err?.message);
+    }
     setAcknowledged(true);
   };
 
@@ -107,7 +117,11 @@ export default function ECUTools() {
   const disconnect = async () => {
     pollStopRef.current = true;
     setPollingLive(false);
-    try { await elmRef.current?.disconnect?.(); } catch { /* noop */ }
+    try {
+      await elmRef.current?.disconnect?.();
+    } catch (err) {
+      console.debug("[ecu] disconnect ignored:", err?.message);
+    }
     elmRef.current = null;
     setMode("idle");
     setAdapterName("");

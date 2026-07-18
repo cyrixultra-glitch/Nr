@@ -18,7 +18,6 @@ if (!BACKEND_URL || BACKEND_URL === "undefined" || BACKEND_URL === "null") {
   const msg = "REACT_APP_BACKEND_URL is missing from the build. " +
     "Set it in your GitHub repo as a Variable (Settings → Secrets and variables → Actions → Variables) " +
     "or in frontend/.env before building.";
-  // eslint-disable-next-line no-console
   console.error("[F150//TUNE]", msg);
   throw new Error(msg);
 }

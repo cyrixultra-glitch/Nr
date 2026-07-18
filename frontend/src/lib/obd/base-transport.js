@@ -25,7 +25,6 @@ export class BaseTransport {
   // Subclasses override
   async isAvailable() { return true; }
   async connect() { throw new Error("connect() not implemented"); }
-  // eslint-disable-next-line no-unused-vars
   async write(_text) { throw new Error("write() not implemented"); }
   async disconnect() { this.connected = false; }
 }

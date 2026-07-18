@@ -29,11 +29,15 @@ function showFatalError(err) {
   try {
     const root = document.getElementById("root");
     if (!root) return;
-    const safeStack = String(err?.stack || err?.message || err || "Unknown error")
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const backend = process.env.REACT_APP_BACKEND_URL || "(empty / not set)";
-    const platform = (() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })();
-    const buildTag = "BUILD_v22_AutoBT_2026-02-22";  // bump this every code change so we KNOW the new APK is the one installed
+    // Escape everything we splice into innerHTML. Even values we "trust"
+    // (buildTag, env vars) get sanitized so a poisoned build config or
+    // hostile env override can't inject <script>.
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const safeStack = esc(err?.stack || err?.message || err || "Unknown error");
+    const backend = esc(process.env.REACT_APP_BACKEND_URL || "(empty / not set)");
+    const platform = esc((() => { try { return window.Capacitor?.getPlatform?.() || "web"; } catch { return "?"; } })());
+    const buildTag = esc("BUILD_v22_AutoBT_2026-02-22");  // bump this every code change so we KNOW the new APK is the one installed
+    const userAgent = esc(navigator.userAgent || "?");
     const errText = String(err?.message || err || "");
     const isColdStartHint = /\b50[234]\b/.test(errText);
     root.innerHTML = `
@@ -44,7 +48,7 @@ function showFatalError(err) {
           <div><span style="color:#71717a;">build:</span> ${buildTag}</div>
           <div><span style="color:#71717a;">platform:</span> ${platform}</div>
           <div><span style="color:#71717a;">backend_url:</span> ${backend}</div>
-          <div><span style="color:#71717a;">ua:</span> ${(navigator.userAgent || "?").replace(/</g, "&lt;")}</div>
+          <div><span style="color:#71717a;">ua:</span> ${userAgent}</div>
         </div>
         <pre style="background:#18181b;padding:10px;border:1px solid #27272a;white-space:pre-wrap;color:#fca5a5;font-size:11px;max-height:30vh;overflow:auto;">${safeStack}</pre>
 
@@ -95,7 +99,12 @@ function showFatalError(err) {
 async function runInlineDiagnostics() {
   const out = document.getElementById("_f150_diag_out");
   if (!out) return;
-  out.innerHTML = '<div style="color:#71717a;font-size:11px;">Running…</div>';
+  // "Running…" indicator — build with DOM APIs, no innerHTML for user-visible text.
+  out.replaceChildren();
+  const runningEl = document.createElement("div");
+  runningEl.style.cssText = "color:#71717a;font-size:11px;";
+  runningEl.textContent = "Running…";
+  out.appendChild(runningEl);
 
   const backend = process.env.REACT_APP_BACKEND_URL;
   const apiBase = `${backend}/api`;
@@ -131,7 +140,11 @@ async function runInlineDiagnostics() {
         const resp = await fetch(url, { method: "GET", headers: { Accept: "application/json" } });
         const text = await resp.text().catch(() => "");
         const headers = {};
-        try { resp.headers.forEach((v, k) => { headers[k] = v; }); } catch (_e) { /* nothing */ }
+        try {
+          resp.headers.forEach((v, k) => { headers[k] = v; });
+        } catch (headerErr) {
+          console.debug("[diag] header iteration failed:", headerErr?.message);
+        }
         rows.push(diagRow("fetch", "GET", url, resp.status, Date.now() - t0, text, headers));
       } catch (e) {
         rows.push(diagRow("fetch", "GET", url, "ERR", Date.now() - t0, String(e?.message || e), null));
@@ -196,7 +209,13 @@ try {
   const backend = process.env.REACT_APP_BACKEND_URL || "(empty)";
   bootEl.textContent = `BOOT_OK · BUILD_v22_AutoBT · ${platform}`;
   document.body.appendChild(bootEl);
-  setTimeout(() => { try { bootEl.remove(); } catch { /* nothing */ } }, 8000);
+  setTimeout(() => {
+    try {
+      bootEl.remove();
+    } catch (removeErr) {
+      console.debug("[boot] indicator removal ignored:", removeErr?.message);
+    }
+  }, 8000);
 } catch (err) {
   console.warn("boot indicator failed:", err);
 }

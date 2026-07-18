@@ -117,7 +117,7 @@ export default function Dashboard() {
             <div className="flex-1">
               <div className="font-mono-data text-[10px] uppercase tracking-widest text-amber-400">VIN_NOT_REGISTERED</div>
               <p className="text-sm text-zinc-300 mt-1">
-                Tunes exported without a linked vehicle won't carry a VIN — your SCT/HP Tuners workflow needs that to flash.
+                Tunes exported without a linked vehicle won&apos;t carry a VIN — your SCT/HP Tuners workflow needs that to flash.
               </p>
             </div>
             <Button

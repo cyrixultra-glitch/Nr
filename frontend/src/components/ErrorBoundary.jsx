@@ -16,7 +16,6 @@ export default class ErrorBoundary extends React.Component {
   componentDidCatch(err, info) {
     this.setState({ err, info });
     // Also log to console — visible via chrome://inspect when USB-debugging the APK
-    // eslint-disable-next-line no-console
     console.error("[ErrorBoundary] React tree crashed:", err, info?.componentStack);
   }
   render() {

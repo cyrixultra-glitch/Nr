@@ -53,7 +53,7 @@ export default function Diagnostics() {
     setRunning(false);
   };
 
-  useEffect(() => { run(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { run(); }, []);
 
   return (
     <div style={S.page}>

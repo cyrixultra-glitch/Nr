@@ -55,7 +55,11 @@ export default function Pro() {
       const prev = JSON.parse(localStorage.getItem("f150tune:pro_waitlist") || "[]");
       if (!prev.includes(email)) prev.push(email);
       localStorage.setItem("f150tune:pro_waitlist", JSON.stringify(prev));
-    } catch { /* private mode */ }
+    } catch (err) {
+      // localStorage can throw in private browsing mode or when quota is exceeded.
+      // Waitlist email is not critical — surfacing an error would just confuse the user.
+      console.debug("[pro] waitlist localStorage write failed:", err?.message);
+    }
     toast.success("Locked in — we'll ping you at launch.");
     e.currentTarget.reset();
   };
@@ -204,6 +208,10 @@ function TrustPoint({ title, children }) {
 /** Exported for the dev console — sets the local Pro override so you can
  *  preview unlocked UI without buying. */
 export function __devUnlockPro() {
-  try { localStorage.setItem("_f150_dev_pro", "1"); } catch { /* */ }
+  try {
+    localStorage.setItem("_f150_dev_pro", "1");
+  } catch (err) {
+    console.debug("[pro] dev unlock write failed:", err?.message);
+  }
   return refreshPro();
 }

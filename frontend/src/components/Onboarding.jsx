@@ -23,11 +23,19 @@ export default function Onboarding() {
     try {
       const seen = localStorage.getItem(KEY);
       if (!seen) setOpen(true);
-    } catch { /* private mode */ }
+    } catch (err) {
+      // Private browsing mode blocks localStorage. Default to showing onboarding.
+      console.debug("[onboarding] localStorage read failed, showing onboarding:", err?.message);
+      setOpen(true);
+    }
   }, []);
 
   const dismiss = () => {
-    try { localStorage.setItem(KEY, "1"); } catch { /* noop */ }
+    try {
+      localStorage.setItem(KEY, "1");
+    } catch (err) {
+      console.debug("[onboarding] localStorage write failed:", err?.message);
+    }
     setOpen(false);
   };
 

@@ -877,7 +877,7 @@ function NativeManualConnectPanel({ manualMac, setManualMac, manualInsecure, set
       {open && (
         <div className="px-4 pb-4 space-y-3 border-t border-zinc-900">
           <div className="text-[11px] text-zinc-500 leading-relaxed mt-3">
-            Find the MAC in <span className="text-white">Android Settings → Bluetooth → (your paired adapter) → ⚙ (gear icon) → "Device address"</span>. Format: <code className="text-cyan-300">AA:BB:CC:DD:EE:FF</code>.
+            Find the MAC in <span className="text-white">Android Settings → Bluetooth → (your paired adapter) → ⚙ (gear icon) → &quot;Device address&quot;</span>. Format: <code className="text-cyan-300">AA:BB:CC:DD:EE:FF</code>.
           </div>
           <input
             data-testid="manual-mac-input"
@@ -933,7 +933,7 @@ function NativeBluetoothHelpPanel() {
           <ol className="list-decimal list-inside text-zinc-300 space-y-0.5 text-[11px]">
             <li><strong className="text-white">Ignition is ON</strong> (radio works) — adapter draws power from the OBD port</li>
             <li>Adapter LED is lit — solid or slow blink</li>
-            <li>You've <strong className="text-white">paired it once in Android Settings → Bluetooth</strong> (PIN <code className="text-cyan-300">1234</code> or <code className="text-cyan-300">0000</code>)</li>
+            <li>You&apos;ve <strong className="text-white">paired it once in Android Settings → Bluetooth</strong> (PIN <code className="text-cyan-300">1234</code> or <code className="text-cyan-300">0000</code>)</li>
             <li>You granted Bluetooth + Nearby devices permissions when prompted</li>
           </ol>
         </div>
@@ -950,10 +950,10 @@ function NativeBluetoothHelpPanel() {
         <div className="border-t border-zinc-900 pt-2">
           <div className="text-cyan-400 uppercase tracking-widest text-[10px] mb-1">STILL FAILING?</div>
           <ul className="list-disc list-inside text-zinc-400 space-y-0.5 text-[11px]">
-            <li>Open <span className="text-white">MANUAL_CONNECT</span> above and paste the adapter's MAC from Android Settings</li>
+            <li>Open <span className="text-white">MANUAL_CONNECT</span> above and paste the adapter&apos;s MAC from Android Settings</li>
             <li>Try the <span className="text-amber-400">insecure</span> socket checkbox — common workaround for cheap ELM clones with broken SDP</li>
             <li>Unpair, power-cycle the adapter (unplug from OBD port for 10s), re-pair, then retry</li>
-            <li>If the LED isn't lit at all, check the OBD-II fuse and that the ignition is actually ON</li>
+            <li>If the LED isn&apos;t lit at all, check the OBD-II fuse and that the ignition is actually ON</li>
           </ul>
         </div>
       </div>

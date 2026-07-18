@@ -77,6 +77,11 @@ async def create_checkout(req: CheckoutRequest):
     if req.email:
         kwargs["customer_email"] = req.email
 
+    # Initialized to None to satisfy static analysis — every branch inside
+    # the try block below assigns it before the outer `except` re-raises,
+    # so this defensive default is only reached if a Stripe call raises a
+    # non-StripeError (e.g. network reset) that escapes the outer handler.
+    session = None
     try:
         if TAX_MODE == "full":
             try:
@@ -98,6 +103,11 @@ async def create_checkout(req: CheckoutRequest):
             session = stripe.checkout.Session.create(**kwargs)
     except stripe.error.StripeError as e:
         raise HTTPException(500, f"Stripe error: {e.user_message or str(e)}")
+
+    if session is None:
+        # Belt-and-suspenders — should be unreachable, but never trust
+        # third-party SDK behavior across versions.
+        raise HTTPException(500, "Stripe returned no session (unexpected — please retry)")
 
     await _txns.insert_one({
         "session_id": session.id,

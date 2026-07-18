@@ -206,7 +206,7 @@ function CreateVehicleModal({ open, onOpenChange, catalog, onCreated }) {
     if (modelDef && !modelDef.engines.includes(engineId)) {
       setEngineId(modelDef.engines[0]);
     }
-  }, [model]); // eslint-disable-line
+  }, [model]);
 
   const submit = async () => {
     if (!name.trim() || !vin.trim() || !engineId) {

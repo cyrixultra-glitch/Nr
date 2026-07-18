@@ -4,7 +4,6 @@
  */
 let _cap = null;
 try {
-  // eslint-disable-next-line global-require
   _cap = require("@capacitor/core").Capacitor;
 } catch {
   _cap = null;
